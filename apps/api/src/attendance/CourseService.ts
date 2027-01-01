@@ -45,12 +45,18 @@ export class CourseService {
     private readonly clock: Clock,
   ) {}
 
+  private static requireDetails(code: string, name: string): void {
+    if (!code.trim() || !name.trim()) throw new DomainError('INVALID_COURSE', 'צריך קוד ושם לקורס');
+  }
+
   async create(lecturerId: string, code: string, name: string): Promise<Course> {
+    CourseService.requireDetails(code, name);
     if (await this.courses.findByLecturerAndCode(lecturerId, code)) throw new ConflictError('COURSE_EXISTS', 'כבר יש לך קורס עם הקוד הזה');
     return this.courses.create({ code, name, lecturerId });
   }
 
   async update(course: Course, code: string, name: string): Promise<Course> {
+    CourseService.requireDetails(code, name);
     const same = code === course.code ? null : await this.courses.findByLecturerAndCode(course.lecturerId, code);
     if (same) throw new ConflictError('COURSE_EXISTS', 'כבר יש לך קורס עם הקוד הזה');
     return this.courses.update(course.id, { code, name });

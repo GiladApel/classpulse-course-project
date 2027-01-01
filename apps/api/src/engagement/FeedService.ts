@@ -31,7 +31,8 @@ export class FeedService {
     return this.create(course.id, undefined, author, text, anonymous);
   }
 
-  private create(courseId: string, sessionId: string | undefined, author: Participant, text: string, anonymous: boolean): Promise<FeedPost> {
+  private async create(courseId: string, sessionId: string | undefined, author: Participant, text: string, anonymous: boolean): Promise<FeedPost> {
+    if (!text.trim()) throw new DomainError('EMPTY_POST', 'כתבו משהו לפני השליחה');
     return this.posts.create({
       courseId,
       sessionId,
