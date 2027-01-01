@@ -106,7 +106,7 @@ function ConceptsOfClass({ concepts }: { concepts: (Concept & { level: number })
           <li key={c.id}>
             <ConceptBar {...c} note={<span className="tabular-nums">{c.weak > 0 ? `${c.weak} מתוך ${c.students} מתקשים` : `${Math.round(c.level * 100)}%`}</span>}>
               <Button variant="secondary" size="sm" className="mb-2" onClick={() => setAsking(c)}>
-                שאלות לתרגול
+                שאלות לתרגול היומי
               </Button>
             </ConceptBar>
           </li>

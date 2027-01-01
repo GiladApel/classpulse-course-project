@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { api, type Schemas } from '../lib/api';
+import { api, ApiError, type Schemas } from '../lib/api';
 import { CircleCheck, CircleX } from '../lib/icons';
 import { canRemind, remindersOn, turnOffReminders, turnOnReminders } from '../lib/reminders';
 import { useAction } from '../lib/useAction';
@@ -10,6 +10,9 @@ import { Bidi } from './ui/Bidi';
 type Daily = Schemas['DailyPractice'];
 type Question = Daily['questions'][number];
 type Result = Schemas['PracticeResult'];
+
+/** The question cannot be answered any more; the student goes on to the next one, or to the end. */
+const MOVED_ON = ['QUESTION_GONE', 'NOT_DUE', 'PRACTICE_DONE'];
 
 const DAY_MS = 24 * 3600_000;
 
@@ -34,6 +37,8 @@ export default function DailyPractice({ courseId, onDone }: { courseId: string; 
     api.get('/courses/{id}/daily', { path: { id: courseId } }).then(setDaily, (e) => console.error('daily', e));
   }, [courseId]);
   useEffect(load, [load]);
+  // Stops the reminders of a student who used this browser before and did not sign out.
+  useEffect(() => void remindersOn().catch((e) => console.error('reminders', e)), []);
 
   const close = () => {
     setOpen(false);
@@ -50,13 +55,13 @@ export default function DailyPractice({ courseId, onDone }: { courseId: string; 
 
   if (!daily) return null;
   const { questions, done, nextDay } = daily;
-  if (questions.length === 0 && done === 0) return null;
+  if (questions.length === 0 && done === 0 && !nextDay) return null;
   const left = questions.length === 1 ? 'שאלה קצרה אחת' : `${questions.length} שאלות קצרות`;
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 className="font-semibold">התרגול של היום</h2>
-        <p className="text-sm text-zinc-600">{questions.length > 0 ? left : nextDay ? `סיימת להיום. השאלות הבאות ${whenNext(nextDay)}.` : 'סיימת להיום.'}</p>
+        <p className="text-sm text-zinc-600">{questions.length > 0 ? left : `${done > 0 ? 'סיימת להיום.' : 'אין שאלות להיום.'}${nextDay ? ` השאלות הבאות ${whenNext(nextDay)}.` : ''}`}</p>
       </div>
       {questions.length > 0 && <Button onClick={() => setOpen(true)}>{done > 0 ? 'המשך' : 'התחלה'}</Button>}
       <Dialog open={open && (questions.length > 0 || done > 0)} onClose={close} title="התרגול של היום">
@@ -68,9 +73,9 @@ export default function DailyPractice({ courseId, onDone }: { courseId: string; 
 
 function Questions({ courseId, questions, onClose }: { courseId: string; questions: Question[]; onClose: () => void }) {
   const [at, setAt] = useState(0);
-  const [right, setRight] = useState(0);
+  const [score, setScore] = useState({ right: 0, total: 0 });
   const question = questions[at];
-  if (!question) return <Finished total={questions.length} right={right} onClose={onClose} />;
+  if (!question) return <Finished {...score} onClose={onClose} />;
   return (
     <>
       <p className="text-sm text-zinc-600 tabular-nums">
@@ -82,29 +87,51 @@ function Questions({ courseId, questions, onClose }: { courseId: string; questio
         question={question}
         last={at === questions.length - 1}
         onNext={(correct) => {
-          setRight(right + (correct ? 1 : 0));
+          setScore({ right: score.right + (correct ? 1 : 0), total: score.total + 1 });
           setAt(at + 1);
         }}
+        onSkip={(toEnd) => setAt(toEnd ? questions.length : at + 1)}
       />
     </>
   );
 }
 
-function OneQuestion({ courseId, question, last, onNext }: { courseId: string; question: Question; last: boolean; onNext: (correct: boolean) => void }) {
+interface OneQuestionProps {
+  courseId: string;
+  question: Question;
+  last: boolean;
+  onNext: (correct: boolean) => void;
+  onSkip: (toEnd: boolean) => void;
+}
+
+function OneQuestion({ courseId, question, last, onNext, onSkip }: OneQuestionProps) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [moved, setMoved] = useState<ApiError | null>(null);
   const { run, busy, error } = useAction();
   const next = useRef<HTMLButtonElement>(null);
-  useEffect(() => next.current?.focus(), [result]);
+  const heading = useRef<HTMLParagraphElement>(null);
+  // The button that had the focus is gone, so a screen reader starts from the new question.
+  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => next.current?.focus(), [result, moved]);
 
   const answer = (optionIndex: number) => {
     setChosen(optionIndex);
-    return run(async () => setResult(await api.post('/courses/{id}/daily', { path: { id: courseId }, body: { key: question.key, optionIndex } })));
+    return run(async () => {
+      try {
+        const marked = await api.post('/courses/{id}/daily', { path: { id: courseId }, body: { key: question.key, optionIndex } });
+        setChosen(marked.chosenIndex);
+        setResult(marked);
+      } catch (e) {
+        if (!(e instanceof ApiError && MOVED_ON.includes(e.code))) throw e;
+        setMoved(e);
+      }
+    });
   };
 
   return (
     <>
-      <p className="text-lg font-medium">
+      <p ref={heading} tabIndex={-1} className="text-lg font-medium outline-none">
         <Bidi>{question.question}</Bidi>
       </p>
       <ul className="flex flex-col gap-2">
@@ -114,7 +141,7 @@ function OneQuestion({ courseId, question, last, onNext }: { courseId: string; q
           const look = correct ? 'border-ok bg-ok-soft' : wrong ? 'border-bad-line bg-bad-soft' : result ? 'border-zinc-200 text-zinc-600' : 'border-zinc-300 hover:bg-zinc-50';
           return (
             <li key={i}>
-              <button onClick={() => void answer(i)} disabled={busy || !!result} className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-start ${look}`}>
+              <button onClick={() => void answer(i)} disabled={busy || !!result || !!moved} className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-start ${look}`}>
                 {/* One flex item: Bidi may return several pieces. */}
                 <span>
                   <Bidi>{option}</Bidi>
@@ -133,7 +160,13 @@ function OneQuestion({ courseId, question, last, onNext }: { courseId: string; q
             <strong>{result.correct ? 'נכון.' : 'לא הפעם, והשאלה עוד תחזור.'}</strong> <Bidi>{result.explanation}</Bidi>
           </p>
         )}
+        {moved && <p className="text-zinc-700">{moved.message}</p>}
       </div>
+      {moved && (
+        <Button ref={next} className="self-end" onClick={() => onSkip(moved.code === 'PRACTICE_DONE')}>
+          {last || moved.code === 'PRACTICE_DONE' ? 'סיום' : 'השאלה הבאה'}
+        </Button>
+      )}
       {result && (
         <Button ref={next} className="self-end" onClick={() => onNext(result.correct)}>
           {last ? 'סיום' : 'השאלה הבאה'}

@@ -19,6 +19,7 @@ beforeAll(() => {
   };
   HTMLDialogElement.prototype.close = function () {
     this.open = false;
+    this.dispatchEvent(new Event('close')); // as browsers do
   };
 });
 beforeEach(() => Object.values(state).forEach((f) => f.mockReset()));
@@ -37,7 +38,7 @@ describe('DailyPractice', () => {
 
   it('is one line; the questions come one at a time and each is marked with an icon and words', async () => {
     state.get.mockResolvedValueOnce({ questions: [question(1), question(2)], done: 0, nextDay: null }).mockResolvedValue({ questions: [], done: 2, nextDay: null });
-    state.post.mockResolvedValueOnce({ correct: false, correctIndex: 1, explanation: 'כי ככה' }).mockResolvedValueOnce({ correct: true, correctIndex: 0, explanation: '' });
+    state.post.mockResolvedValueOnce({ chosenIndex: 0, correct: false, correctIndex: 1, explanation: 'כי ככה' }).mockResolvedValueOnce({ chosenIndex: 0, correct: true, correctIndex: 0, explanation: '' });
     const { onDone } = show();
     expect(await screen.findByText('2 שאלות קצרות')).toBeTruthy();
     expect(screen.queryByText('שאלה אלף')).toBeNull();
@@ -52,6 +53,7 @@ describe('DailyPractice', () => {
     expect(screen.queryByText('שאלה בית')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'השאלה הבאה' }));
+    expect(document.activeElement!.textContent).toBe('שאלה בית'); // a screen reader goes on from the new question
     fireEvent.click(screen.getByRole('button', { name: 'ראשונה' }));
     fireEvent.click(await screen.findByRole('button', { name: 'סיום' }));
     expect(screen.getByText('1 מתוך 2 נכונות.')).toBeTruthy();
@@ -62,12 +64,42 @@ describe('DailyPractice', () => {
 
   it('a failed answer can be sent again', async () => {
     state.get.mockResolvedValue({ questions: [question(1)], done: 0, nextDay: null });
-    state.post.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce({ correct: true, correctIndex: 0, explanation: '' });
+    state.post.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce({ chosenIndex: 0, correct: true, correctIndex: 0, explanation: '' });
     show('/course/c1?practice=1'); // the reminder's link opens the questions
     fireEvent.click(await screen.findByRole('button', { name: 'ראשונה' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'ראשונה' }));
     expect(await screen.findByText('נכון.')).toBeTruthy();
+  });
+
+  it('a question that was deleted meanwhile is passed over, and a set finished on another device ends', async () => {
+    const { ApiError } = await import('../lib/api');
+    state.get.mockResolvedValue({ questions: [question(1), question(2), question(3)], done: 0, nextDay: null });
+    state.post.mockRejectedValueOnce(new ApiError(409, 'QUESTION_GONE', 'השאלה הזאת כבר לא בתרגול')).mockRejectedValueOnce(new ApiError(409, 'PRACTICE_DONE', 'סיימת את התרגול להיום'));
+    show('/course/c1?practice=1');
+    fireEvent.click(await screen.findByRole('button', { name: 'ראשונה' }));
+    expect(await screen.findByText('השאלה הזאת כבר לא בתרגול')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'השאלה הבאה' }));
+    expect(screen.getByText('שאלה בית')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ראשונה' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'סיום' }));
+    expect(screen.getByText('סיימת להיום.')).toBeTruthy();
+    expect(screen.queryByText(/נכונות/)).toBeNull(); // nothing was answered here
+  });
+
+  it('a repeated answer shows the first choice, which is the one that counts', async () => {
+    state.get.mockResolvedValue({ questions: [question(1)], done: 0, nextDay: null });
+    state.post.mockResolvedValueOnce({ chosenIndex: 0, correct: false, correctIndex: 1, explanation: '' });
+    show('/course/c1?practice=1');
+    fireEvent.click(await screen.findByRole('button', { name: 'שנייה' }));
+    expect((await screen.findByLabelText('לא נכון')).closest('button')!.textContent).toBe('ראשונה');
+  });
+
+  it('on a day with nothing due says when the next questions come', async () => {
+    state.get.mockResolvedValue({ questions: [], done: 0, nextDay: '2099-01-01' });
+    show('/course/c1?practice=1');
+    expect(await screen.findByText(/^אין שאלות להיום. השאלות הבאות ב/)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('shows nothing in a course without questions, and says when to come back', async () => {

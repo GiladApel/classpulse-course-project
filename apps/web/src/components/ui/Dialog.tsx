@@ -18,7 +18,8 @@ export function Dialog({ open, onClose, title, children, footer }: { open: boole
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // Fires also after `open` turned false and the effect closed it; the owner already knows then.
+      onClose={() => open && onClose()}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby={titleId}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl bg-white p-0 text-zinc-950 shadow-xl"

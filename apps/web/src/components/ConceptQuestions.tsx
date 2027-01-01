@@ -11,7 +11,7 @@ type Draft = Schemas['QuizDrafts']['drafts'][number];
 /** Lecturer: the practice questions of one concept. The AI drafts them from the course's material, and the lecturer publishes. */
 export default function ConceptQuestions({ concept, onClose }: { concept: { id: string; name: string } | null; onClose: () => void }) {
   return (
-    <Dialog open={!!concept} onClose={onClose} title={concept ? `שאלות לתרגול: ${concept.name}` : ''}>
+    <Dialog open={!!concept} onClose={onClose} title={concept ? `שאלות לתרגול היומי: ${concept.name}` : ''}>
       {concept && <Questions key={concept.id} path={{ id: concept.id }} />}
     </Dialog>
   );
@@ -56,7 +56,7 @@ function Questions({ path: { id } }: { path: { id: string } }) {
   return (
     <>
       <ErrorText>{list.error}</ErrorText>
-      {published.length === 0 && drafts.length === 0 && <p className="text-zinc-600">עוד אין שאלות למושג הזה. ה-AI יציע שאלות מהחומר שפרסמת, ורק מה שתאשרו יגיע לסטודנטים.</p>}
+      {published.length === 0 && drafts.length === 0 && <p className="text-zinc-600">עוד אין שאלות למושג הזה. ה-AI יציע שאלות מהחומר שפורסם בקורס, ורק מה שתפרסמו יגיע לסטודנטים.</p>}
       {published.length > 0 && (
         <ul className="divide-y divide-zinc-100">
           {published.map((q) => (

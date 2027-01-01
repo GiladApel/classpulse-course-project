@@ -54,7 +54,7 @@ export default function ConceptSettings({ courseId }: { courseId: string }) {
         variant="ghost"
         items={[
           { label: 'אישור', hidden: c.status === 'accepted', onSelect: () => void change(() => api.post('/courses/{id}/concepts/accept', { path, body: { ids: [c.id] } })) },
-          { label: 'שאלות לתרגול', hidden: c.status !== 'accepted', onSelect: () => setAsking(c) },
+          { label: 'שאלות לתרגול היומי', hidden: c.status !== 'accepted', onSelect: () => setAsking(c) },
           { label: 'שינוי שם', onSelect: () => void rename(c) },
           { label: 'הסרה', danger: true, onSelect: () => void remove(c) },
         ]}
