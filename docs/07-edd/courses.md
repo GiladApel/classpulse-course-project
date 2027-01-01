@@ -134,7 +134,7 @@ classDiagram
 
 **Timetable.** `setTimetable` replaces the weekly slots as a whole; times are `HH:MM`, a slot must end after it starts, and two slots on one day may not overlap (string comparison of `HH:MM` is time order).
 
-**Editing and deleting a course.** `update` changes the code and the name; a code another course of the same lecturer has is refused (`COURSE_EXISTS`). `remove` refuses while any lesson of the course is live (`SESSION_ACTIVE`), then deletes the course record: PocketBase relations cascade to its lessons (and their attendance, challenges, polls, posts and content), roster rows, timetable slots, course-forum posts, homework and hand-ins. Only the course's lecturer may do either (`getOwnedCourse`).
+**Editing and deleting a course.** `update` changes the code and the name; a code another course of the same lecturer has is refused (`COURSE_EXISTS`). `remove` refuses while any lesson of the course is live (`SESSION_ACTIVE`), then deletes the course record: PocketBase relations cascade to its lessons (and their attendance, challenges, polls, posts and content), roster rows, timetable slots, course-forum posts, homework and hand-ins. Only the course's lecturer may do either (`staffCourse`).
 
 **Admins.** Not a database role: `ADMIN_EMAILS` in the server configuration lists them, so nobody can make themselves an admin, and the `users` update rule stops users from changing their own `role`. An admin cannot change their own role, so the last admin cannot lock themselves out.
 
@@ -164,7 +164,7 @@ sequenceDiagram
   participant PB as PocketBase
 
   L->>API: POST /courses/:id/roster (Excel or CSV file, or pasted text)
-  API->>SS: getOwnedCourse(courseId, lecturerId)
+  API->>SS: staffCourse(courseId, lecturerId)
   API->>CS: importRoster(course, file)
   CS->>RP: fromFile(data)
   RP-->>CS: rows (email, optional ID, name) and skipped lines

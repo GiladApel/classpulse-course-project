@@ -31,8 +31,9 @@ describe('CourseService', () => {
     slots = new InMemoryCourseSlotRepository();
     people = [];
     const enrollments = new InMemoryEnrollmentRepository();
-    const linker = new StudentLinker(enrollments, new InMemoryUserRepository(people), () => '000000000777');
-    service = new CourseService(courses, enrollments, slots, attendance, sessions, new RosterParser(), linker, new FixedClock(T0));
+    const users = new InMemoryUserRepository(people);
+    const linker = new StudentLinker(enrollments, users, () => '000000000777');
+    service = new CourseService(courses, enrollments, slots, attendance, sessions, new RosterParser(), linker, users, new FixedClock(T0));
     course = await service.create('lect1', 'I2SE', 'הנדסת תוכנה');
     sessionId = (await sessions.create(makeSession({ courseId: course.id }))).id;
   });

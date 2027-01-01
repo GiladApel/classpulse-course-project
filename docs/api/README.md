@@ -32,6 +32,10 @@
 | PUT | `/courses/{id}/enrollments/{eid}` | lecturer | Fix a roster email |
 | DELETE | `/courses/{id}/enrollments/{eid}` | lecturer | Remove a student |
 | PUT | `/courses/{id}/timetable` | lecturer | Replace the weekly timetable |
+| GET | `/courses/{id}/signed-in` | lecturer | The roster students who have an account, with the name they signed in with |
+| GET | `/courses/{id}/assistants` | lecturer | The course's teaching assistants |
+| POST | `/courses/{id}/assistants` | lecturer | Add a teaching assistant by the email they sign in with |
+| DELETE | `/courses/{id}/assistants/{uid}` | lecturer | Remove a teaching assistant |
 
 ## Lessons
 

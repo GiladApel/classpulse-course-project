@@ -19,6 +19,7 @@ import { PeopleDetector } from './ai/PeopleDetector.js';
 import { AttendanceExportService } from './attendance/AttendanceExportService.js';
 import { AttendanceService } from './attendance/AttendanceService.js';
 import { CourseService } from './attendance/CourseService.js';
+import { CourseStaff } from './attendance/CourseStaff.js';
 import { DeviceBindingRule } from './attendance/DeviceBindingRule.js';
 import { DuplicateStudentRule } from './attendance/DuplicateStudentRule.js';
 import { LessonAccess } from './attendance/LessonAccess.js';
@@ -121,6 +122,7 @@ export interface Container {
   sessions: SessionService;
   courses: CourseService;
   linker: StudentLinker;
+  staff: CourseStaff;
   attendance: AttendanceService;
   exports: AttendanceExportService;
   commentsExport: CommentsExportService;
@@ -205,7 +207,8 @@ export function buildContainer(p: Ports): Container {
   ];
   const attendance = new AttendanceService(rules, p.attendanceRepo, p.clock);
   const linker = new StudentLinker(p.enrollmentRepo, p.userRepo);
-  const courses = new CourseService(p.courseRepo, p.enrollmentRepo, p.slotRepo, p.attendanceRepo, p.sessionRepo, new RosterParser(), linker, p.clock);
+  const courses = new CourseService(p.courseRepo, p.enrollmentRepo, p.slotRepo, p.attendanceRepo, p.sessionRepo, new RosterParser(), linker, p.userRepo, p.clock);
+  const staff = new CourseStaff(p.courseRepo, p.userRepo, p.enrollmentRepo);
   // The forum, polls and "I'm lost" are open to the whole course; attendance and challenges stay with those in the room.
   const lesson = new LessonAccess(attendance, p.sessionRepo, courses);
   const confusion = new ConfusionMeter(p.lostRepo, { requireParticipant: (s, n) => lesson.requireParticipant(s, n), presentCount: (s) => attendance.presentCount(s) }, p.clock);
@@ -261,6 +264,7 @@ export function buildContainer(p: Ports): Container {
     sessions: new SessionService(p.sessionRepo, p.courseRepo, tokens, p.clock, p.headcountRepo, p.challengeRepo),
     courses,
     linker,
+    staff,
     attendance,
     exports: new AttendanceExportService(p.attendanceRepo, p.courseRepo, p.userRepo, p.exporters),
     commentsExport: new CommentsExportService(p.postRepo, p.feedbackRepo, p.courseRepo, p.exporters),

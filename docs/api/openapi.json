@@ -3,7 +3,7 @@
   "info": {
     "title": "ClassPulse Campus API",
     "version": "2.0.0",
-    "description": "Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer` or `admin`) is listed with its security; without one, any signed-in user may call it."
+    "description": "Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer`, `assistant` of a course, or `admin`) is listed with its security; without one, any signed-in user may call it."
   },
   "servers": [
     {
@@ -243,6 +243,25 @@
           "starts",
           "ends",
           "room"
+        ]
+      },
+      "StaffMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
         ]
       },
       "Session": {
@@ -2758,7 +2777,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -2878,7 +2898,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -2960,7 +2981,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3041,7 +3063,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3115,7 +3138,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3171,7 +3195,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3287,12 +3312,251 @@
         }
       }
     },
-    "/sessions": {
+    "/courses/{id}/signed-in": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer",
+              "assistant"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "The roster students who have an account, with the name they signed in with",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "studentNumber": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "studentNumber",
+                      "name"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/assistants": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer",
+              "assistant"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "The course's teaching assistants",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffMember"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "security": [
           {
             "bearer": [
               "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Add a teaching assistant by the email they sign in with",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMember"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/assistants/{uid}": {
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Remove a teaching assistant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "uid",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3356,7 +3620,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3404,7 +3669,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3470,7 +3736,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3518,7 +3785,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3599,7 +3867,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3674,7 +3943,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3820,7 +4090,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3876,7 +4147,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3944,7 +4216,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -3992,7 +4265,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4061,7 +4335,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4140,7 +4415,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4265,7 +4541,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4359,7 +4636,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4593,7 +4871,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4659,7 +4938,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4847,7 +5127,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4895,7 +5176,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -4943,7 +5225,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5000,7 +5283,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5103,7 +5387,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5170,7 +5455,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5284,7 +5570,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5371,7 +5658,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5443,7 +5731,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5491,7 +5780,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5539,7 +5829,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5587,7 +5878,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5635,7 +5927,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5683,7 +5976,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5749,7 +6043,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5831,7 +6126,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5877,7 +6173,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5943,7 +6240,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -5991,7 +6289,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6179,7 +6478,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6227,7 +6527,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6324,7 +6625,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6372,7 +6674,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6418,7 +6721,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6466,7 +6770,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6542,7 +6847,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6610,7 +6916,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6658,7 +6965,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6750,7 +7058,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6816,7 +7125,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6940,7 +7250,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -6988,7 +7299,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7025,7 +7337,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7119,7 +7432,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7167,7 +7481,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7241,7 +7556,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7315,7 +7631,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7371,7 +7688,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7570,7 +7888,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7616,7 +7935,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7707,7 +8027,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],
@@ -7755,7 +8076,8 @@
         "security": [
           {
             "bearer": [
-              "lecturer"
+              "lecturer",
+              "assistant"
             ]
           }
         ],

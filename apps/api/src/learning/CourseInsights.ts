@@ -4,6 +4,7 @@ import type { Session } from '../attendance/types.js';
 import type { AssignmentRepository, SubmissionRepository } from '../content/repositories.js';
 import type { LearningEvent } from '../events/types.js';
 import type { Clock } from '../infra/Clock.js';
+import { isStaff } from '../attendance/CourseStaff.js';
 import type { QuizQuestionRepository } from '../practice/repositories.js';
 import type { ConceptMap, TaggedItem } from './ConceptMap.js';
 import { CourseCache } from './CourseCache.js';
@@ -81,7 +82,7 @@ export class CourseInsights {
   constructor(
     private readonly events: LearningEventReader,
     private readonly map: Pick<ConceptMap, 'ensure' | 'revision' | 'list' | 'items'>,
-    private readonly courses: Pick<CourseRepository, 'get' | 'listByLecturer'>,
+    private readonly courses: Pick<CourseRepository, 'get' | 'listByStaff'>,
     private readonly sessions: Pick<SessionRepository, 'listByCourse'>,
     private readonly enrollments: Pick<EnrollmentRepository, 'listByCourse'>,
     private readonly attendance: Pick<AttendanceRepository, 'listBySession'>,
@@ -104,10 +105,10 @@ export class CourseInsights {
   }
 
   /** How many students need attention in each of the lecturer's courses, for the line on the home page. */
-  async attention(lecturerId: string): Promise<{ courseId: string; flagged: number }[]> {
+  async attention(userId: string): Promise<{ courseId: string; flagged: number }[]> {
     const result = [];
     // One course at a time: a lecturer's whole semester at once is too much for a small server.
-    for (const { id } of await this.courses.listByLecturer(lecturerId)) result.push({ courseId: id, flagged: (await this.ofClass(id)).flagged.length });
+    for (const { id } of await this.courses.listByStaff(userId)) result.push({ courseId: id, flagged: (await this.ofClass(id)).flagged.length });
     return result;
   }
 
@@ -199,7 +200,7 @@ export class CourseInsights {
 
   /**
    * The class: the roster, or everyone who attended when there is none. A roster row whose student never signed in and
-   * never attended has nothing to judge by, so it is left out; so is the lecturer, who may have tried the check-in. A
+   * never attended has nothing to judge by, so it is left out; so are the lecturer and the assistants, who may have tried the check-in. A
    * student counts from the roster date or the first lesson attended, whichever came first.
    */
   private async students(courseId: string, attendance: Map<string, Set<string>>, lessons: Session[]): Promise<Student[]> {
@@ -207,8 +208,8 @@ export class CourseInsights {
     for (const lesson of lessons) for (const s of attendance.get(lesson.id) ?? []) if (!first.has(s)) first.set(s, lesson);
     const rows = (await this.enrollments.listByCourse(courseId)).filter((e) => e.studentNumber);
     const accounts = new Map((await this.users.listByStudentNumbers([...new Set([...first.keys(), ...rows.map((e) => e.studentNumber)])])).map((u) => [u.studentNumber, u]));
-    const lecturerId = (await this.courses.get(courseId))?.lecturerId;
-    const isStudent = (number: string) => accounts.get(number)?.id !== lecturerId || !lecturerId;
+    const course = await this.courses.get(courseId);
+    const isStudent = (number: string) => !course || !isStaff(course, accounts.get(number)?.id ?? '');
 
     const roster = rows.filter((e) => isStudent(e.studentNumber) && (accounts.has(e.studentNumber) || first.has(e.studentNumber)));
     if (roster.length > 0) {

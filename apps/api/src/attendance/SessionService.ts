@@ -3,6 +3,7 @@ import type { ChallengeRepository, HeadcountRepository } from '../challenge/repo
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, ForbiddenError, NotFoundError } from '../shared/errors.js';
 import type { QrTokenService } from './QrTokenService.js';
+import { isStaff } from './CourseStaff.js';
 import type { CourseRepository, SessionRepository } from './repositories.js';
 import type { Course, Session } from './types.js';
 
@@ -33,13 +34,11 @@ export class SessionService {
     private readonly challenges: Pick<ChallengeRepository, 'purgeImages'>,
   ) {}
 
-  async start(lecturerId: string, input: StartSessionInput): Promise<Session> {
-    const course = await this.courses.get(input.courseId);
-    if (!course) throw new NotFoundError('Course');
-    if (course.lecturerId !== lecturerId) throw new ForbiddenError('Not your course');
+  async start(userId: string, input: StartSessionInput): Promise<Session> {
+    const course = await this.staffCourse(input.courseId, userId);
     return this.sessions.create({
       courseId: course.id,
-      lecturerId,
+      lecturerId: course.lecturerId,
       title: input.title.trim() || `הרצאה ${(await this.sessions.countByCourse(course.id)) + 1}`,
       status: 'active',
       startedAt: this.clock.now(),
@@ -99,15 +98,23 @@ export class SessionService {
     return course;
   }
 
-  async getOwnedCourse(courseId: string, lecturerId: string): Promise<Course> {
+  /** The course, for its lecturer and its teaching assistants only. */
+  async staffCourse(courseId: string, userId: string): Promise<Course> {
     const course = await this.getCourse(courseId);
-    if (course.lecturerId !== lecturerId) throw new ForbiddenError('Not your course');
+    if (!isStaff(course, userId)) throw new ForbiddenError('Not your course');
     return course;
   }
 
-  async getOwned(sessionId: string, lecturerId: string): Promise<Session> {
+  /** The course, for its lecturer only: deleting it and choosing its assistants. */
+  async ownCourse(courseId: string, lecturerId: string): Promise<Course> {
+    const course = await this.getCourse(courseId);
+    if (course.lecturerId !== lecturerId) throw new ForbiddenError('Only the lecturer of the course');
+    return course;
+  }
+
+  async staffSession(sessionId: string, userId: string): Promise<Session> {
     const session = await this.get(sessionId);
-    if (session.lecturerId !== lecturerId) throw new ForbiddenError('Not your session');
+    await this.staffCourse(session.courseId, userId);
     return session;
   }
 }

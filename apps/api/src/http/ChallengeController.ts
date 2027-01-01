@@ -5,7 +5,7 @@ import type { ChallengeManager } from '../challenge/ChallengeManager.js';
 import type { ChallengeData, Headcount } from '../challenge/types.js';
 import { ConflictError } from '../shared/errors.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, file, form, Id, json, lecturer, ok, optionalText, signedIn } from './contract.js';
+import { created, createRouter, file, form, Id, json, staff, ok, optionalText, signedIn } from './contract.js';
 import { recordDto } from './dto.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
@@ -45,14 +45,14 @@ export class ChallengeController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/headcounts',
-        ...lecturer,
+        ...staff,
         tags: ['Attendance checks'],
         summary: 'Class photo → count and boxes',
         request: { params: Id, body: form({ photo: file('An image, up to 15 MB') }, 'photo') },
         responses: created(S.Headcount),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         const body = await c.req.parseBody();
         const photo = body.photo;
         if (!(photo instanceof File)) throw new ValidationError('photo file is required');
@@ -67,7 +67,7 @@ export class ChallengeController {
       createRoute({
         method: 'post',
         path: '/headcounts/{id}/detect',
-        ...lecturer,
+        ...staff,
         tags: ['Attendance checks'],
         summary: 'Run the detection again on the same photo (before a check used it, while the lesson runs)',
         request: { params: Id },
@@ -75,7 +75,7 @@ export class ChallengeController {
       }),
       async (c) => {
         const headcount = await this.challenges.getHeadcount(c.req.param('id'));
-        const session = await this.sessions.getOwned(headcount.sessionId, c.get('user').id);
+        const session = await this.sessions.staffSession(headcount.sessionId, c.get('user').id);
         const result = await this.challenges.redetect(session, headcount.id);
         return c.json({ ...result, headcount: headcountDto(result.headcount) }, 200);
       },
@@ -85,7 +85,7 @@ export class ChallengeController {
       createRoute({
         method: 'put',
         path: '/headcounts/{id}/boxes',
-        ...lecturer,
+        ...staff,
         tags: ['Attendance checks'],
         summary: 'Replace the person boxes (before a check used the photo)',
         request: { params: Id, body: json(z.object({ boxes: z.array(S.Box) })) },
@@ -93,7 +93,7 @@ export class ChallengeController {
       }),
       async (c) => {
         const headcount = await this.challenges.getHeadcount(c.req.param('id'));
-        const session = await this.sessions.getOwned(headcount.sessionId, c.get('user').id);
+        const session = await this.sessions.staffSession(headcount.sessionId, c.get('user').id);
         const result = await this.challenges.correctBoxes(session, headcount.id, c.req.valid('json').boxes);
         return c.json({ ...result, headcount: headcountDto(result.headcount) }, 200);
       },
@@ -103,14 +103,14 @@ export class ChallengeController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/challenges',
-        ...lecturer,
+        ...staff,
         tags: ['Attendance checks'],
         summary: 'Launch a Visual Ping',
         request: { params: Id, body: json(z.object({ type: z.enum(['visual_ping']), headcountId: optionalText(50), afterClass: z.boolean().optional() })) },
         responses: created(S.Challenge),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         const b = c.req.valid('json');
         return c.json(challengeDto(await this.challenges.launch(session, b.type, b.headcountId || undefined, { afterClass: b.afterClass === true })), 201);
       },
@@ -120,7 +120,7 @@ export class ChallengeController {
       createRoute({
         method: 'post',
         path: '/challenges/{id}/close',
-        ...lecturer,
+        ...staff,
         tags: ['Attendance checks'],
         summary: 'Close a challenge early',
         request: { params: Id },
@@ -156,7 +156,7 @@ export class ChallengeController {
       createRoute({
         method: 'post',
         path: '/attendance/{id}/confirm',
-        ...lecturer,
+        ...staff,
         tags: ['Attendance checks'],
         summary: 'Keep a flagged record',
         request: { params: Id },
@@ -164,7 +164,7 @@ export class ChallengeController {
       }),
       async (c) => {
         const record = await this.attendance.get(c.req.param('id'));
-        await this.sessions.getOwned(record.sessionId, c.get('user').id);
+        await this.sessions.staffSession(record.sessionId, c.get('user').id);
         return c.json(recordDto(await this.attendance.confirm(record.id)), 200);
       },
     );
@@ -174,7 +174,7 @@ export class ChallengeController {
 
   private async ownedChallenge(challengeId: string, lecturerId: string): Promise<ChallengeData> {
     const challenge = await this.challenges.get(challengeId);
-    await this.sessions.getOwned(challenge.sessionId, lecturerId);
+    await this.sessions.staffSession(challenge.sessionId, lecturerId);
     return challenge;
   }
 }

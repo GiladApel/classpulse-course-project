@@ -1,6 +1,6 @@
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { createMiddleware } from 'hono/factory';
-import { type AppEnv, requireLecturer } from './auth.js';
+import { type AppEnv, requireLecturer, requireStaff } from './auth.js';
 import { ValidationError } from './errors.js';
 
 /** Building blocks for the routes of the API contract (FR-API-01): every route is described where it is handled. */
@@ -16,10 +16,11 @@ export const createRouter = () =>
   });
 
 /** Who may call a route. OpenAPI 3.1 lists the needed role next to the security scheme. */
-export const needsRole = (...roles: ('lecturer' | 'admin')[]) => [{ bearer: roles as string[] }];
+export const needsRole = (...roles: ('lecturer' | 'assistant' | 'admin')[]) => [{ bearer: roles as string[] }];
 export const signedIn = { security: needsRole() };
-/** The handler still checks that the course or the lesson is theirs. */
 export const lecturer = { middleware: requireLecturer, security: needsRole('lecturer') };
+/** The lecturer of a course or its teaching assistant. The handler still checks that this course or lesson is theirs. */
+export const staff = { middleware: requireStaff, security: needsRole('lecturer', 'assistant') };
 
 /** For a route whose JSON body is optional: a request that says JSON but carries nothing counts as one without a body. */
 export const emptyBodyAllowed = createMiddleware<AppEnv>(async (c, next) => {

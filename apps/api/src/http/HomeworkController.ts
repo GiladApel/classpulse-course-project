@@ -6,7 +6,7 @@ import type { FileInput } from '../content/repositories.js';
 import type { Assignment, AssignmentInsights, Submission } from '../content/types.js';
 import { ForbiddenError } from '../shared/errors.js';
 import { type AppEnv } from './auth.js';
-import { accepted, created, createRouter, file, form, Id, json, lecturer, ok, signedIn } from './contract.js';
+import { accepted, created, createRouter, file, form, Id, json, staff, ok, signedIn } from './contract.js';
 import { participant } from './EngagementController.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
@@ -84,7 +84,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/courses/{id}/assignments',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Publish homework',
         request: { params: Id, body: form(
@@ -95,7 +95,7 @@ export class HomeworkController {
         responses: created(S.Assignment),
       }),
       async (c) => {
-        const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);
+        const course = await this.sessions.staffCourse(c.req.param('id'), c.get('user').id);
         const body = await c.req.parseBody();
         const file = body.file;
         if (!(file instanceof File) || file.size === 0) throw new ValidationError('file is required');
@@ -121,7 +121,7 @@ export class HomeworkController {
       createRoute({
         method: 'get',
         path: '/assignments/{id}/rubric',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'The hidden rubric and notes',
         request: { params: Id },
@@ -137,7 +137,7 @@ export class HomeworkController {
       createRoute({
         method: 'put',
         path: '/assignments/{id}/rubric',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Rebuild with new notes',
         request: { params: Id, body: json(z.object({ notes: z.string().nullish() })) },
@@ -153,7 +153,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/assignments/{id}/guide/retry',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Retry a failed rubric',
         request: { params: Id },
@@ -169,7 +169,7 @@ export class HomeworkController {
       createRoute({
         method: 'delete',
         path: '/assignments/{id}',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Delete homework',
         request: { params: Id },
@@ -224,7 +224,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/submissions/{id}/final/retry',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Retry grading',
         request: { params: Id },
@@ -242,7 +242,7 @@ export class HomeworkController {
       createRoute({
         method: 'get',
         path: '/assignments/{id}/submissions',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: "All students' checks and hand-ins",
         request: { params: Id },
@@ -283,7 +283,7 @@ export class HomeworkController {
       createRoute({
         method: 'get',
         path: '/assignments/{id}/chart',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Chart of graded hand-ins',
         request: { params: Id },
@@ -299,7 +299,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/assignments/{id}/insights',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Build common mistakes and similar pairs',
         request: { params: Id },
@@ -315,7 +315,7 @@ export class HomeworkController {
       createRoute({
         method: 'get',
         path: '/assignments/{id}/insights',
-        ...lecturer,
+        ...staff,
         tags: ['Homework'],
         summary: 'Read them',
         request: { params: Id },
@@ -332,7 +332,7 @@ export class HomeworkController {
 
   private async ownedAssignment(id: string, lecturerId: string): Promise<Assignment> {
     const assignment = await this.homework.getAssignment(id);
-    await this.sessions.getOwnedCourse(assignment.courseId, lecturerId);
+    await this.sessions.staffCourse(assignment.courseId, lecturerId);
     return assignment;
   }
 

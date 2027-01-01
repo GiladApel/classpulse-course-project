@@ -258,7 +258,7 @@ describe('HomeworkAnalysisService', () => {
   let llm: MockProvider;
   let fx: typeof DEFAULT_FIXTURES;
   let svc: HomeworkAnalysisService;
-  const course = { id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturerId: 'lect1' };
+  const course = { id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturerId: 'lect1', assistantIds: [] };
   const inCourse = new Set(['1', '2', '3', '4']);
   const student = (n: string) => ({ id: `u${n}`, studentNumber: n, name: `סטודנט ${n}` });
   const homeworkPdf = { data: Buffer.from('%PDF-1.4 homework'), filename: 'hw.pdf', mimeType: 'application/pdf' };

@@ -15,6 +15,7 @@ export const User = z.object({ id: z.string(), name: z.string(), email: z.string
 export const RosterLink = z.object({ studentNumber: z.string(), courses: z.number().int() }).openapi('RosterLink');
 
 export const Course = z.object({ id: z.string(), code: z.string(), name: z.string() }).openapi('Course');
+export const StaffMember = z.object({ id: z.string(), name: z.string(), email: z.string() }).openapi('StaffMember');
 export const Enrollment = z.object({ id: z.string(), email: z.string(), studentNumber: z.string(), name: z.string() }).openapi('Enrollment');
 export const RosterImport = z
   .object({

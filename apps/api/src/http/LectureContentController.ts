@@ -4,7 +4,7 @@ import { MAX_MATERIAL_BYTES, type MaterialService } from '../content/MaterialSer
 import type { PracticeService } from '../content/PracticeService.js';
 import type { Material, PracticeQuestion } from '../content/types.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, file, form, formSchema, Id, json, lecturer, ok, optionalText, text } from './contract.js';
+import { created, createRouter, file, form, formSchema, Id, json, staff, ok, optionalText, text } from './contract.js';
 import { ValidationError } from './errors.js';
 import { jsonBody, str } from './validate.js';
 import * as S from './schemas.js';
@@ -41,14 +41,14 @@ export class LectureContentController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/practice',
-        ...lecturer,
+        ...staff,
         tags: ['Lecture page'],
         summary: 'Publish a review question',
         request: { params: Id, body: json(z.object({ question: text(300), source: z.enum(['manual', 'ai']).default('manual') })) },
         responses: created(S.PracticeQuestion),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         const b = c.req.valid('json');
         return c.json(practiceDto(await this.practice.add(session, b.question, b.source)), 201);
       },
@@ -59,14 +59,14 @@ export class LectureContentController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/practice/drafts',
-        ...lecturer,
+        ...staff,
         tags: ['Lecture page'],
         summary: 'AI drafts from the slide deck',
         request: { params: Id, body: form({ deck: file('A PDF or an image, up to 50 MB') }, 'deck') },
         responses: ok(S.PracticeDrafts),
       }),
       async (c) => {
-        await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         const deck = (await c.req.parseBody()).deck;
         if (!(deck instanceof File)) throw new ValidationError('deck is required');
         if (deck.size > MAX_MATERIAL_BYTES) throw new ValidationError('deck is larger than 50 MB');
@@ -79,7 +79,7 @@ export class LectureContentController {
       createRoute({
         method: 'delete',
         path: '/practice/{id}',
-        ...lecturer,
+        ...staff,
         tags: ['Lecture page'],
         summary: 'Delete a review question',
         request: { params: Id },
@@ -87,7 +87,7 @@ export class LectureContentController {
       }),
       async (c) => {
         const q = await this.practice.get(c.req.param('id'));
-        await this.sessions.getOwned(q.sessionId, c.get('user').id);
+        await this.sessions.staffSession(q.sessionId, c.get('user').id);
         await this.practice.remove(q.id);
         return c.json({ ok: true }, 200);
       },
@@ -98,14 +98,14 @@ export class LectureContentController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/materials',
-        ...lecturer,
+        ...staff,
         tags: ['Lecture page'],
         summary: 'Add a file or link',
         request: { params: Id, body: { content: { 'multipart/form-data': { schema: formSchema({ file: file('Any file, up to 50 MB'), title: { type: 'string' } }, 'file') }, 'application/json': { schema: z.object({ url: text(2000), title: optionalText(200) }) } } } },
         responses: created(S.Material),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         if (c.req.header('content-type')?.startsWith('multipart/form-data')) {
           const body = await c.req.parseBody();
           const file = body.file;
@@ -124,7 +124,7 @@ export class LectureContentController {
       createRoute({
         method: 'put',
         path: '/materials/{id}',
-        ...lecturer,
+        ...staff,
         tags: ['Lecture page'],
         summary: 'Rename a material',
         request: { params: Id, body: json(z.object({ title: text(200) })) },
@@ -132,7 +132,7 @@ export class LectureContentController {
       }),
       async (c) => {
         const m = await this.materials.get(c.req.param('id'));
-        await this.sessions.getOwned(m.sessionId, c.get('user').id);
+        await this.sessions.staffSession(m.sessionId, c.get('user').id);
         return c.json(materialDto(await this.materials.rename(m.id, c.req.valid('json').title)), 200);
       },
     );
@@ -141,7 +141,7 @@ export class LectureContentController {
       createRoute({
         method: 'delete',
         path: '/materials/{id}',
-        ...lecturer,
+        ...staff,
         tags: ['Lecture page'],
         summary: 'Delete material',
         request: { params: Id },
@@ -149,7 +149,7 @@ export class LectureContentController {
       }),
       async (c) => {
         const m = await this.materials.get(c.req.param('id'));
-        await this.sessions.getOwned(m.sessionId, c.get('user').id);
+        await this.sessions.staffSession(m.sessionId, c.get('user').id);
         await this.materials.remove(m.id);
         return c.json({ ok: true }, 200);
       },

@@ -18,7 +18,7 @@ describe('SessionService', () => {
   beforeEach(() => {
     clock = new FixedClock(T0);
     tokens = new QrTokenService(clock);
-    const courses = new InMemoryCourseRepository([{ id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturerId: 'lect1' }]);
+    const courses = new InMemoryCourseRepository([{ id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturerId: 'lect1', assistantIds: [] }]);
     headcounts = new InMemoryHeadcountRepository();
     challenges = new InMemoryChallengeRepository();
     svc = new SessionService(new InMemorySessionRepository(), courses, tokens, clock, headcounts, challenges);
@@ -82,9 +82,9 @@ describe('SessionService', () => {
     expect(() => svc.currentQrToken(ended)).toThrow(/ended/);
   });
 
-  it('getOwned enforces ownership', async () => {
+  it('staffSession enforces ownership', async () => {
     const s = await svc.start('lect1', input);
-    await expect(svc.getOwned(s.id, 'lect1')).resolves.toMatchObject({ id: s.id });
-    await expect(svc.getOwned(s.id, 'other')).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(svc.staffSession(s.id, 'lect1')).resolves.toMatchObject({ id: s.id });
+    await expect(svc.staffSession(s.id, 'other')).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

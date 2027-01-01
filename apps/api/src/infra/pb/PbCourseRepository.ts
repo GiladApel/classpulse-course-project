@@ -9,6 +9,7 @@ const toCourse = (r: RecordModel): Course => ({
   code: r.code,
   name: r.name,
   lecturerId: r.lecturer,
+  assistantIds: r.assistants ?? [],
   termStart: toDate(r.term_start),
   termEnd: toDate(r.term_end),
 });
@@ -21,13 +22,13 @@ export class PbCourseRepository implements CourseRepository {
   }
 
   async create(data: Omit<Course, 'id'>): Promise<Course> {
-    return toCourse(await this.pb.collection('courses').create({ code: data.code, name: data.name, lecturer: data.lecturerId }));
+    return toCourse(await this.pb.collection('courses').create({ code: data.code, name: data.name, lecturer: data.lecturerId, assistants: data.assistantIds }));
   }
 
   async update(id: string, data: Partial<Omit<Course, 'id' | 'lecturerId'>>): Promise<Course> {
     // An empty string clears a PB date field, so "no term dates" is written explicitly.
     const term = (d: Date | undefined) => (d === undefined ? undefined : d.toISOString());
-    const record = compact({ code: data.code, name: data.name, term_start: term(data.termStart), term_end: term(data.termEnd) });
+    const record = compact({ code: data.code, name: data.name, assistants: data.assistantIds, term_start: term(data.termStart), term_end: term(data.termEnd) });
     if ('termStart' in data && !data.termStart) record.term_start = '';
     if ('termEnd' in data && !data.termEnd) record.term_end = '';
     return toCourse(await this.pb.collection('courses').update(id, record));
@@ -41,8 +42,8 @@ export class PbCourseRepository implements CourseRepository {
     return this.orNull(() => this.pb.collection('courses').getFirstListItem(this.pb.filter('lecturer = {:l} && code = {:c}', { l: lecturerId, c: code })));
   }
 
-  async listByLecturer(lecturerId: string): Promise<Course[]> {
-    return (await this.pb.collection('courses').getFullList({ filter: this.pb.filter('lecturer = {:l}', { l: lecturerId }), sort: 'code' })).map(toCourse);
+  async listByStaff(userId: string): Promise<Course[]> {
+    return (await this.pb.collection('courses').getFullList({ filter: this.pb.filter('lecturer = {:u} || assistants.id ?= {:u}', { u: userId }), sort: 'code' })).map(toCourse);
   }
 
   private async orNull(fetch: () => Promise<RecordModel>): Promise<Course | null> {

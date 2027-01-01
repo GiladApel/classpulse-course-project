@@ -3,7 +3,7 @@ import type { SessionService } from '../attendance/SessionService.js';
 import { PollService } from '../engagement/PollService.js';
 import type { Poll } from '../engagement/types.js';
 import { type AppEnv, requireLecturer } from './auth.js';
-import { created, createRouter, emptyBodyAllowed, file, form, Id, json, lecturer, ok, signedIn, text } from './contract.js';
+import { created, createRouter, emptyBodyAllowed, file, form, Id, json, staff, ok, signedIn, text } from './contract.js';
 import { participant } from './EngagementController.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
@@ -48,7 +48,7 @@ export class PollController {
       createRoute({
         method: 'post',
         path: '/polls/drafts',
-        ...lecturer,
+        ...staff,
         tags: ['Polls'],
         summary: '3 AI drafts from a slide',
         request: { body: form({ slide: file('An image of the slide, up to 10 MB') }, 'slide') },
@@ -68,14 +68,14 @@ export class PollController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/polls',
-        ...lecturer,
+        ...staff,
         tags: ['Polls'],
         summary: 'Create (and open) a poll',
         request: { params: Id, body: json(PollBody) },
         responses: created(S.Poll),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         const b = c.req.valid('json');
         PollService.checkDuration(b.durationSec ?? undefined); // before creating, so a bad duration leaves no draft behind
         let poll = await this.polls.create(session, { question: b.question, options: b.options, correctIndex: b.correctIndex ?? null }, b.source);
@@ -88,7 +88,7 @@ export class PollController {
       createRoute({
         method: 'post',
         path: '/polls/{id}/open',
-        ...lecturer,
+        ...staff,
         middleware: [requireLecturer, emptyBodyAllowed],
         tags: ['Polls'],
         summary: 'Open a draft',
@@ -97,7 +97,7 @@ export class PollController {
       }),
       async (c) => {
         const poll = await this.polls.get(c.req.param('id'));
-        const session = await this.sessions.getOwned(poll.sessionId, c.get('user').id);
+        const session = await this.sessions.staffSession(poll.sessionId, c.get('user').id);
         return c.json(pollDto(await this.polls.open(session, poll.id, c.req.valid('json').durationSec ?? undefined)), 200);
       },
     );
@@ -106,7 +106,7 @@ export class PollController {
       createRoute({
         method: 'post',
         path: '/polls/{id}/close',
-        ...lecturer,
+        ...staff,
         tags: ['Polls'],
         summary: 'Close and reveal',
         request: { params: Id },
@@ -114,7 +114,7 @@ export class PollController {
       }),
       async (c) => {
         const poll = await this.polls.get(c.req.param('id'));
-        await this.sessions.getOwned(poll.sessionId, c.get('user').id);
+        await this.sessions.staffSession(poll.sessionId, c.get('user').id);
         return c.json(await this.polls.close(poll.id), 200);
       },
     );

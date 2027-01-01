@@ -1,4 +1,5 @@
 import type { CourseRepository } from '../../attendance/repositories.js';
+import { isStaff } from '../../attendance/CourseStaff.js';
 import type { Course } from '../../attendance/types.js';
 import { NotFoundError } from '../../shared/errors.js';
 
@@ -31,7 +32,7 @@ export class InMemoryCourseRepository implements CourseRepository {
     return this.courses.find((c) => c.lecturerId === lecturerId && c.code === code) ?? null;
   }
 
-  async listByLecturer(lecturerId: string): Promise<Course[]> {
-    return this.courses.filter((c) => c.lecturerId === lecturerId);
+  async listByStaff(userId: string): Promise<Course[]> {
+    return this.courses.filter((c) => isStaff(c, userId));
   }
 }

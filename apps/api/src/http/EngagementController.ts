@@ -7,7 +7,7 @@ import { FEEDBACK_RATINGS, type FeedPost, type Participant } from '../engagement
 import type { UserIdentity } from '../infra/pb/pbClient.js';
 import { ConflictError } from '../shared/errors.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, Id, json, lecturer, ok, optionalText, signedIn, text } from './contract.js';
+import { created, createRouter, Id, json, staff, ok, optionalText, signedIn, text } from './contract.js';
 import * as S from './schemas.js';
 
 const PostBody = z.object({ text: text(500), anonymous: z.boolean().default(false) });
@@ -62,14 +62,14 @@ export class EngagementController {
       createRoute({
         method: 'get',
         path: '/sessions/{id}/confusion',
-        ...lecturer,
+        ...staff,
         tags: ['Live class'],
         summary: 'Confusion level',
         request: { params: Id },
         responses: ok(S.Confusion),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         return c.json(await this.confusion.level(session.id), 200);
       },
     );
@@ -129,7 +129,7 @@ export class EngagementController {
       createRoute({
         method: 'post',
         path: '/posts/{id}/answered',
-        ...lecturer,
+        ...staff,
         tags: ['Live class'],
         summary: 'Mark answered',
         request: { params: Id, body: json(z.object({ answered: z.boolean() })) },
@@ -137,7 +137,7 @@ export class EngagementController {
       }),
       async (c) => {
         const post = await this.feed.get(c.req.param('id'));
-        await this.sessions.getOwnedCourse(post.courseId, c.get('user').id);
+        await this.sessions.staffCourse(post.courseId, c.get('user').id);
         const b = c.req.valid('json');
         return c.json(postDto(await this.feed.markAnswered(post.id, b.answered)), 200);
       },
@@ -147,7 +147,7 @@ export class EngagementController {
       createRoute({
         method: 'post',
         path: '/posts/{id}/answer',
-        ...lecturer,
+        ...staff,
         tags: ['Live class'],
         summary: 'Write an answer',
         request: { params: Id, body: json(z.object({ text: optionalText(2000) })) },
@@ -155,7 +155,7 @@ export class EngagementController {
       }),
       async (c) => {
         const post = await this.feed.get(c.req.param('id'));
-        await this.sessions.getOwnedCourse(post.courseId, c.get('user').id);
+        await this.sessions.staffCourse(post.courseId, c.get('user').id);
         const b = c.req.valid('json');
         return c.json(postDto(await this.feed.answer(post.id, b.text)), 200);
       },
@@ -200,14 +200,14 @@ export class EngagementController {
       createRoute({
         method: 'get',
         path: '/sessions/{id}/feedback',
-        ...lecturer,
+        ...staff,
         tags: ['Live class'],
         summary: 'Aggregate (from 3 answers)',
         request: { params: Id },
         responses: ok(S.FeedbackSummary),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         return c.json(await this.feedback.summary(session.id), 200);
       },
     );
@@ -216,14 +216,14 @@ export class EngagementController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/themes',
-        ...lecturer,
+        ...staff,
         tags: ['Live class'],
         summary: 'AI grouping of open questions',
         request: { params: Id },
         responses: ok(S.Themes),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         return c.json({ themes: await this.feed.clusterOpen(session.id) }, 200);
       },
     );

@@ -1,8 +1,9 @@
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
+import { isStaff } from '../attendance/CourseStaff.js';
 import type { SessionService } from '../attendance/SessionService.js';
 import type { CourseCopilot } from '../copilot/CourseCopilot.js';
 import type { AppEnv } from './auth.js';
-import { createRouter, Id, json, lecturer, ok, signedIn, text } from './contract.js';
+import { createRouter, Id, json, staff, ok, signedIn, text } from './contract.js';
 import { participant } from './EngagementController.js';
 import * as S from './schemas.js';
 
@@ -38,7 +39,7 @@ export class CopilotController {
         const user = c.get('user');
         const course = await this.sessions.getCourse(c.req.param('id'));
         const { question, earlier } = c.req.valid('json');
-        const answer = await this.copilot.ask(course, course.lecturerId === user.id ? null : participant(user), question, earlier);
+        const answer = await this.copilot.ask(course, isStaff(course, user.id) ? null : participant(user), question, earlier);
         return c.json(answer, 200);
       },
     );
@@ -47,14 +48,14 @@ export class CopilotController {
       createRoute({
         method: 'get',
         path: '/courses/{id}/copilot/topics',
-        ...lecturer,
+        ...staff,
         tags: ['Course Copilot'],
         summary: 'What students asked in the last seven days, in topics, without names',
         request: { params: Id },
         responses: ok(S.WeeklyTopics),
       }),
       async (c) => {
-        const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);
+        const course = await this.sessions.staffCourse(c.req.param('id'), c.get('user').id);
         return c.json(await this.copilot.weeklyTopics(course.id), 200);
       },
     );

@@ -123,7 +123,7 @@ describe('FeedService', () => {
     expect(await code(feed.post(makeSession({ status: 'ended' }), dana, 'אחרי', false))).toBe('SESSION_ENDED');
     expect(await code(feed.post(makeSession({ questionsPaused: true }), dana, 'בזמן השיעור', false))).toBe('QUESTIONS_PAUSED');
 
-    const course = { id: session.courseId, code: 'I2SE', name: 'x', lecturerId: 'lect1' };
+    const course = { id: session.courseId, code: 'I2SE', name: 'x', lecturerId: 'lect1', assistantIds: [] };
     const general = await feed.postToCourse(course, rina, '  שאלה כללית על הקורס ', true);
     expect(general).toMatchObject({ courseId: course.id, sessionId: undefined, displayName: null });
     expect(await code(feed.postToCourse(course, outsider, 'x', false))).toBe('NOT_IN_COURSE');

@@ -7,6 +7,8 @@ export interface Course {
   code: string;
   name: string;
   lecturerId: string;
+  /** Teaching assistants: users who run the course together with the lecturer. */
+  assistantIds: string[];
   termStart?: Date;
   termEnd?: Date;
 }

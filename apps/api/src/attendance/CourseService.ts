@@ -1,3 +1,4 @@
+import type { UserRepository } from '../admin/types.js';
 import type { Clock } from '../infra/Clock.js';
 import { ConflictError, DomainError, NotFoundError } from '../shared/errors.js';
 import type { AttendanceRepository, CourseRepository, CourseSlotRepository, EnrollmentRepository, SessionRepository } from './repositories.js';
@@ -42,6 +43,7 @@ export class CourseService {
     private readonly sessions: Pick<SessionRepository, 'listByCourse'>,
     private readonly parser: Pick<RosterParser, 'fromText' | 'fromFile'>,
     private readonly linker: Pick<StudentLinker, 'linkRow'>,
+    private readonly users: Pick<UserRepository, 'listByStudentNumbers'>,
     private readonly clock: Clock,
   ) {}
 
@@ -52,7 +54,7 @@ export class CourseService {
   async create(lecturerId: string, code: string, name: string): Promise<Course> {
     CourseService.requireDetails(code, name);
     if (await this.courses.findByLecturerAndCode(lecturerId, code)) throw new ConflictError('COURSE_EXISTS', 'כבר יש לך קורס עם הקוד הזה');
-    return this.courses.create({ code, name, lecturerId });
+    return this.courses.create({ code, name, lecturerId, assistantIds: [] });
   }
 
   async update(course: Course, code: string, name: string): Promise<Course> {
@@ -135,6 +137,12 @@ export class CourseService {
 
   roster(courseId: string): Promise<Enrollment[]> {
     return this.enrollments.listByCourse(courseId);
+  }
+
+  /** Which roster students have an account, and the name it has: a student who signed in as somebody else stands out. */
+  async signedIn(courseId: string): Promise<{ studentNumber: string; name: string }[]> {
+    const numbers = (await this.roster(courseId)).map((e) => e.studentNumber).filter(Boolean);
+    return (await this.users.listByStudentNumbers(numbers)).map(({ studentNumber, name }) => ({ studentNumber, name }));
   }
 
   /** Replaces the whole weekly timetable and the term dates. */

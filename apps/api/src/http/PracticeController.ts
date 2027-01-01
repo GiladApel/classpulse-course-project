@@ -8,7 +8,7 @@ import type { PracticeReminder } from '../practice/PracticeReminder.js';
 import type { QuizBank } from '../practice/QuizBank.js';
 import type { QuizQuestion } from '../practice/types.js';
 import { type AppEnv } from './auth.js';
-import { createRouter, created, Id, json, lecturer, ok, optionalText, signedIn, text } from './contract.js';
+import { createRouter, created, Id, json, staff, ok, optionalText, signedIn, text } from './contract.js';
 import { participant } from './EngagementController.js';
 import * as S from './schemas.js';
 
@@ -23,7 +23,7 @@ export class PracticeController {
     private readonly reminder: PracticeReminder,
     private readonly concepts: Pick<ConceptMap, 'get'>,
     private readonly courses: Pick<CourseService, 'requireMember'>,
-    private readonly sessions: Pick<SessionService, 'getCourse' | 'getOwnedCourse'>,
+    private readonly sessions: Pick<SessionService, 'getCourse' | 'staffCourse'>,
   ) {}
 
   routes(): OpenAPIHono<AppEnv> {
@@ -61,12 +61,12 @@ export class PracticeController {
     );
 
     app.openapi(
-      createRoute({ method: 'get', path: '/concepts/{id}/quiz', ...lecturer, tags, summary: "A concept's practice questions, with the answers", request: { params: Id }, responses: ok(S.QuizQuestions) }),
+      createRoute({ method: 'get', path: '/concepts/{id}/quiz', ...staff, tags, summary: "A concept's practice questions, with the answers", request: { params: Id }, responses: ok(S.QuizQuestions) }),
       async (c) => c.json((await this.bank.ofConcept(await this.owned(c.req.param('id'), c.get('user').id))).map(quizDto), 200),
     );
 
     app.openapi(
-      createRoute({ method: 'post', path: '/concepts/{id}/quiz/drafts', ...lecturer, tags, summary: "AI drafts of practice questions, from the course's published material; nothing is saved", request: { params: Id }, responses: ok(S.QuizDrafts) }),
+      createRoute({ method: 'post', path: '/concepts/{id}/quiz/drafts', ...staff, tags, summary: "AI drafts of practice questions, from the course's published material; nothing is saved", request: { params: Id }, responses: ok(S.QuizDrafts) }),
       async (c) => c.json({ drafts: await this.bank.draft(await this.owned(c.req.param('id'), c.get('user').id)) }, 200),
     );
 
@@ -74,7 +74,7 @@ export class PracticeController {
       createRoute({
         method: 'post',
         path: '/concepts/{id}/quiz',
-        ...lecturer,
+        ...staff,
         tags,
         summary: 'Publish a practice question',
         request: {
@@ -90,10 +90,10 @@ export class PracticeController {
     );
 
     app.openapi(
-      createRoute({ method: 'delete', path: '/quiz/{id}', ...lecturer, tags, summary: 'Delete a practice question', request: { params: Id }, responses: ok(Done) }),
+      createRoute({ method: 'delete', path: '/quiz/{id}', ...staff, tags, summary: 'Delete a practice question', request: { params: Id }, responses: ok(Done) }),
       async (c) => {
         const question = await this.bank.get(c.req.param('id'));
-        await this.sessions.getOwnedCourse(question.courseId, c.get('user').id);
+        await this.sessions.staffCourse(question.courseId, c.get('user').id);
         await this.bank.remove(question);
         return c.json({ ok: true }, 200);
       },
@@ -149,7 +149,7 @@ export class PracticeController {
 
   private async owned(conceptId: string, lecturerId: string): Promise<Concept> {
     const concept = await this.concepts.get(conceptId);
-    await this.sessions.getOwnedCourse(concept.courseId, lecturerId);
+    await this.sessions.staffCourse(concept.courseId, lecturerId);
     return concept;
   }
 }

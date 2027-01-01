@@ -23,7 +23,7 @@ import { SessionController } from './http/SessionController.js';
 export const openApiDocument = (app: OpenAPIHono<AppEnv>) =>
   app.getOpenAPI31Document({
     openapi: '3.1.0',
-    info: { title: 'ClassPulse Campus API', version: '2.0.0', description: 'Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer` or `admin`) is listed with its security; without one, any signed-in user may call it.' },
+    info: { title: 'ClassPulse Campus API', version: '2.0.0', description: 'Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer`, `assistant` of a course, or `admin`) is listed with its security; without one, any signed-in user may call it.' },
     servers: [{ url: '/api' }],
   });
 
@@ -36,10 +36,10 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.get('/openapi.json', (ctx) => ctx.json(openApiDocument(app)));
   app.get('/docs', (ctx) => ctx.html(docsPage));
 
-  app.use('*', requireUser(c.resolveUser));
+  app.use('*', requireUser(c.resolveUser, (id) => c.staff.runsAnyCourse(id)));
   app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'What this server offers: export formats and reminders', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats(), pushKey: c.reminder.publicKey }, 200));
   app.route('/', new AdminController(c.admins).routes());
-  app.route('/', new CourseController(c.courses, c.sessions, c.linker).routes());
+  app.route('/', new CourseController(c.courses, c.sessions, c.linker, c.staff).routes());
   app.route('/', new SessionController(c.sessions, c.attendance, c.exports, c.commentsExport).routes());
   app.route('/', new AttendanceController(c.attendance, c.sessions, c.tokens, c.clock).routes());
   app.route('/', new ChallengeController(c.challenges, c.sessions, c.attendance).routes());

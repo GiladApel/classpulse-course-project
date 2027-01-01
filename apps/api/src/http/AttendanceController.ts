@@ -5,7 +5,7 @@ import type { SessionService } from '../attendance/SessionService.js';
 import type { Clock } from '../infra/Clock.js';
 import { ConflictError } from '../shared/errors.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, Id, json, lecturer, ok, signedIn, text } from './contract.js';
+import { created, createRouter, Id, json, staff, ok, signedIn, text } from './contract.js';
 import { recordDto } from './dto.js';
 import * as S from './schemas.js';
 
@@ -53,7 +53,7 @@ export class AttendanceController {
       createRoute({
         method: 'delete',
         path: '/attendance/{id}',
-        ...lecturer,
+        ...staff,
         tags: ['Attendance'],
         summary: 'Remove a record',
         request: { params: Id, query: z.object({ reason: z.string().optional() }) },
@@ -61,7 +61,7 @@ export class AttendanceController {
       }),
       async (c) => {
         const record = await this.attendance.get(c.req.param('id'));
-        await this.sessions.getOwned(record.sessionId, c.get('user').id);
+        await this.sessions.staffSession(record.sessionId, c.get('user').id);
         const reason = c.req.valid('query').reason?.slice(0, 200) || 'הוסר ע״י המרצה';
         return c.json(recordDto(await this.attendance.remove(record.id, reason)), 200);
       },

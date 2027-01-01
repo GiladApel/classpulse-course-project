@@ -23,7 +23,8 @@ export interface CourseRepository {
   update(id: string, data: Partial<Omit<Course, 'id' | 'lecturerId'>>): Promise<Course>;
   delete(id: string): Promise<void>;
   findByLecturerAndCode(lecturerId: string, code: string): Promise<Course | null>;
-  listByLecturer(lecturerId: string): Promise<Course[]>;
+  /** The courses the user runs, as their lecturer or as an assistant. */
+  listByStaff(userId: string): Promise<Course[]>;
 }
 
 export interface EnrollmentRepository extends Repository<Enrollment> {

@@ -3,7 +3,7 @@ import type { SessionService } from '../attendance/SessionService.js';
 import type { RecordingPipeline } from '../content/RecordingPipeline.js';
 import type { Recording } from '../content/types.js';
 import { type AppEnv } from './auth.js';
-import { accepted, created, createRouter, file, Id, json, lecturer, ok, optionalText, text } from './contract.js';
+import { accepted, created, createRouter, file, Id, json, staff, ok, optionalText, text } from './contract.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
 
@@ -48,14 +48,14 @@ export class ContentController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/recordings',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'Start a recording or transcript upload',
         request: { params: Id, body: json(RecordingBody) },
         responses: created(S.StartedRecording),
       }),
       async (c) => {
-        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const session = await this.sessions.staffSession(c.req.param('id'), c.get('user').id);
         const b = c.req.valid('json');
         const recording = await this.recordings.start(session, b);
         return c.json({ ...recordingDto(recording), chunkBytes: MAX_CHUNK_BYTES }, 201);
@@ -67,7 +67,7 @@ export class ContentController {
       createRoute({
         method: 'put',
         path: '/recordings/{id}/data',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'Upload a 50 MB chunk',
         request: { params: Id, query: z.object({ offset: z.coerce.number().int().min(0) }), body: { required: true, content: { 'application/octet-stream': { schema: file('One chunk, up to 50 MB') } } } },
@@ -88,7 +88,7 @@ export class ContentController {
       createRoute({
         method: 'post',
         path: '/recordings/{id}/complete',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'Queue processing',
         request: { params: Id },
@@ -104,7 +104,7 @@ export class ContentController {
       createRoute({
         method: 'get',
         path: '/recordings/{id}/timeline',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'Summary timeline with "I\'m lost" spikes',
         request: { params: Id },
@@ -121,7 +121,7 @@ export class ContentController {
       createRoute({
         method: 'get',
         path: '/recordings/{id}/coaching',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'The lecturer report',
         request: { params: Id },
@@ -137,7 +137,7 @@ export class ContentController {
       createRoute({
         method: 'post',
         path: '/recordings/{id}/coaching/retry',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'Rebuild a failed report',
         request: { params: Id },
@@ -153,14 +153,14 @@ export class ContentController {
       createRoute({
         method: 'get',
         path: '/courses/{id}/coaching',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'Report scores across lessons',
         request: { params: Id },
         responses: ok(S.CoachingTrend),
       }),
       async (c) => {
-        const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);
+        const course = await this.sessions.staffCourse(c.req.param('id'), c.get('user').id);
         const trend = await this.recordings.coachingTrend(course.id);
         return c.json(trend.map((p) => ({ ...p, startedAt: p.startedAt.toISOString() })), 200);
       },
@@ -170,7 +170,7 @@ export class ContentController {
       createRoute({
         method: 'post',
         path: '/recordings/{id}/publish',
-        ...lecturer,
+        ...staff,
         tags: ['Recordings'],
         summary: 'Publish the summary',
         request: { params: Id, body: json(z.object({ published: z.boolean() })) },
@@ -188,7 +188,7 @@ export class ContentController {
 
   private async owned(recordingId: string, lecturerId: string): Promise<Recording> {
     const recording = await this.recordings.get(recordingId);
-    await this.sessions.getOwned(recording.sessionId, lecturerId);
+    await this.sessions.staffSession(recording.sessionId, lecturerId);
     return recording;
   }
 }

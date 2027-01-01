@@ -154,7 +154,7 @@ async function evaluate(q: Question): Promise<Evaluated> {
     found = await copilot['find']('eval', q.question, q.earlier?.at(-1));
     return { q, found: found.some(hit), rank: found.findIndex(hit) + 1 };
   }
-  const a = await copilot.ask({ id: 'eval', code: '', name: course.course, lecturerId: 'l' }, null, q.question, q.earlier ?? []);
+  const a = await copilot.ask({ id: 'eval', code: '', name: course.course, lecturerId: 'l', assistantIds: [] }, null, q.question, q.earlier ?? []);
   const ms = [...spent].filter(([prompt]) => prompt.includes(`\n${q.question}\n`)).reduce((sum, [, n]) => sum + n, 0);
   const cited = found.filter((p) => given.some((g) => g.text === p.text));
   const section = course.homework.flatMap((h) => h.questions).flatMap((x) => x.sections).find((s) => s.id === q.section);

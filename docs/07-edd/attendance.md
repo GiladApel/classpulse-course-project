@@ -76,8 +76,8 @@ classDiagram
     +currentQrToken(session) QrTicket
     +get(sessionId) Promise~Session~
     +getCourse(courseId) Promise~Course~
-    +getOwnedCourse(courseId, lecturerId) Promise~Course~
-    +getOwned(sessionId, lecturerId) Promise~Session~
+    +staffCourse(courseId, lecturerId) Promise~Course~
+    +staffSession(sessionId, lecturerId) Promise~Session~
   }
   class AttendanceExportService {
     -repo: AttendanceRepository
