@@ -45,6 +45,7 @@ export interface TaggableItem {
 export const itemKey = {
   poll: (id: string) => `poll:${id}`,
   practice: (id: string) => `practice:${id}`,
+  quiz: (id: string) => `quiz:${id}`,
   section: (assignmentId: string, sectionId: string) => `homework:${assignmentId}:${sectionId}`,
 };
 

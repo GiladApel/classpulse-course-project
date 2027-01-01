@@ -55,6 +55,10 @@ export class InMemoryCourseSlotRepository implements CourseSlotRepository {
     return this.slots.filter((s) => s.courseId === courseId);
   }
 
+  async listByWeekday(weekday: number) {
+    return this.slots.filter((s) => s.weekday === weekday);
+  }
+
   async replaceForCourse(courseId: string, slots: Omit<CourseSlot, 'id' | 'courseId'>[]) {
     this.slots = this.slots.filter((s) => s.courseId !== courseId);
     const created = slots.map((s) => ({ ...s, courseId, id: `slot${++this.seq}` }));

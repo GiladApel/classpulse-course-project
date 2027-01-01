@@ -70,6 +70,15 @@ import { CourseQuestions } from './learning/CourseQuestions.js';
 import { MasteryEstimator } from './learning/MasteryEstimator.js';
 import type { ConceptRepository, ConceptTagRepository, LearningEventReader } from './learning/repositories.js';
 import { RiskAssessor } from './learning/RiskAssessor.js';
+import { QuizDrafter } from './ai/QuizDrafter.js';
+import { PbPracticeAnswerRepository, PbPushSubscriptionRepository, PbQuizQuestionRepository } from './infra/pb/PbPracticeRepositories.js';
+import { WebPushSender } from './infra/WebPushSender.js';
+import { DailyPractice } from './practice/DailyPractice.js';
+import { PracticeReminder } from './practice/PracticeReminder.js';
+import { PracticeScheduler } from './practice/PracticeScheduler.js';
+import type { PushSender } from './practice/PushSender.js';
+import { QuizBank } from './practice/QuizBank.js';
+import type { PracticeAnswerRepository, PushSubscriptionRepository, QuizQuestionRepository } from './practice/repositories.js';
 import type { UserResolver } from './http/auth.js';
 import { BackgroundQueue } from './infra/BackgroundQueue.js';
 import type { Clock } from './infra/Clock.js';
@@ -129,6 +138,9 @@ export interface Container {
   library: CourseLibrary;
   concepts: ConceptMap;
   insights: CourseInsights;
+  quiz: QuizBank;
+  daily: DailyPractice;
+  reminder: PracticeReminder;
   admins: UserAdminService;
   /** Background AI jobs (summaries, reviews); tests await queue.idle(). */
   queue: BackgroundQueue;
@@ -164,6 +176,11 @@ export interface Ports {
   conceptRepo: ConceptRepository;
   conceptTagRepo: ConceptTagRepository;
   eventReader: LearningEventReader;
+  quizRepo: QuizQuestionRepository;
+  practiceAnswerRepo: PracticeAnswerRepository;
+  pushRepo: PushSubscriptionRepository;
+  /** None when the server has no push keys. */
+  pushSender?: PushSender;
   uploads: UploadStore;
   exporters: Map<ExportFormat, SpreadsheetExporter>;
   llm: LLMProvider;
@@ -219,6 +236,23 @@ export function buildContainer(p: Ports): Container {
       concepts.lessonChanged(sessionId);
     },
   };
+  const insights = new CourseInsights(
+    p.eventReader,
+    concepts,
+    p.courseRepo,
+    p.sessionRepo,
+    p.enrollmentRepo,
+    p.attendanceRepo,
+    p.userRepo,
+    p.assignmentRepo,
+    p.submissionRepo,
+    p.quizRepo,
+    new MasteryEstimator(),
+    new RiskAssessor(),
+    p.clock,
+  );
+  const quiz = new QuizBank(p.quizRepo, concepts, p.sessionRepo, p.pollRepo, library, new QuizDrafter(p.llm), p.clock);
+  const daily = new DailyPractice(quiz, p.practiceAnswerRepo, p.eventReader, p.sessionRepo, insights, new PracticeScheduler(), p.clock);
   const feedback = new FeedbackService(p.feedbackRepo, courses, p.clock);
   const signals = new LessonSignals(p.sessionRepo, p.postRepo, p.pollRepo, feedback);
   return {
@@ -262,20 +296,10 @@ export function buildContainer(p: Ports): Container {
     copilot: new CourseCopilot(library, new HomeworkGuard(p.llm), new CourseTutor(p.llm), p.copilotRepo, new OpenHomework(p.assignmentRepo, p.submissionRepo, extractor, p.clock), courses, p.sessionRepo, p.materialRepo, clusterer, p.clock),
     library,
     concepts,
-    insights: new CourseInsights(
-      p.eventReader,
-      concepts,
-      p.courseRepo,
-      p.sessionRepo,
-      p.enrollmentRepo,
-      p.attendanceRepo,
-      p.userRepo,
-      p.assignmentRepo,
-      p.submissionRepo,
-      new MasteryEstimator(),
-      new RiskAssessor(),
-      p.clock,
-    ),
+    insights,
+    quiz,
+    daily,
+    reminder: new PracticeReminder(p.pushRepo, p.slotRepo, p.courseRepo, courses, daily, p.pushSender, p.clock),
     admins: new UserAdminService(p.userRepo, p.adminEmails),
     queue,
     resolveUser: p.resolveUser,
@@ -320,6 +344,10 @@ export async function buildProductionContainer(cfg: Config): Promise<Container> 
     conceptRepo: new PbConceptRepository(pb),
     conceptTagRepo: new PbConceptTagRepository(pb),
     eventReader: new PbLearningEventReader(pb),
+    quizRepo: new PbQuizQuestionRepository(pb),
+    practiceAnswerRepo: new PbPracticeAnswerRepository(pb),
+    pushRepo: new PbPushSubscriptionRepository(pb),
+    pushSender: cfg.vapid && new WebPushSender(cfg.vapid),
     uploads: new UploadStore(),
     exporters,
     llm: LLMProviderFactory.create(cfg.ai),

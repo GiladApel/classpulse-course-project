@@ -7,7 +7,9 @@ const dateTime = z.string().openapi({ format: 'date-time' });
 export const Done = z.object({ ok: z.boolean() }).openapi('Done');
 export const Me = z.object({ admin: z.boolean() }).openapi('Me');
 export const ExportLink = z.object({ url: z.string() }).openapi('ExportLink');
-export const FeatureConfig = z.object({ exportFormats: z.array(z.enum(['xlsx', 'csv', 'sheets'])) }).openapi('FeatureConfig');
+export const FeatureConfig = z
+  .object({ exportFormats: z.array(z.enum(['xlsx', 'csv', 'sheets'])), pushKey: z.string().nullable().openapi({ description: 'The public key for practice reminders; null when the server sends none' }) })
+  .openapi('FeatureConfig');
 
 export const User = z.object({ id: z.string(), name: z.string(), email: z.string(), studentNumber: z.string(), role: z.enum(['student', 'lecturer']) }).openapi('User');
 export const RosterLink = z.object({ studentNumber: z.string(), courses: z.number().int() }).openapi('RosterLink');
@@ -332,3 +334,16 @@ export const ConceptList = z
     ),
   })
   .openapi('ConceptList');
+
+export const DailyPractice = z
+  .object({
+    questions: z.array(z.object({ key: z.string(), question: z.string(), options: z.array(z.string()) })),
+    done: z.number().int().openapi({ description: 'Questions answered today' }),
+    nextDay: z.string().nullable().openapi({ description: 'When there is nothing left today: the day (YYYY-MM-DD) the next question comes back; null when nothing is scheduled' }),
+  })
+  .openapi('DailyPractice');
+export const PracticeResult = z.object({ correct: z.boolean(), correctIndex: z.number().int(), explanation: z.string().openapi({ description: 'Empty for a poll of a past lesson' }) }).openapi('PracticeResult');
+const quizFields = { question: z.string(), options: z.array(z.string()), correctIndex: z.number().int(), explanation: z.string() };
+export const QuizQuestion = z.object({ id: z.string(), ...quizFields, source: z.enum(['ai', 'lecturer']) }).openapi('QuizQuestion');
+export const QuizQuestions = z.array(QuizQuestion).openapi('QuizQuestions');
+export const QuizDrafts = z.object({ drafts: z.array(z.object(quizFields)) }).openapi('QuizDrafts');

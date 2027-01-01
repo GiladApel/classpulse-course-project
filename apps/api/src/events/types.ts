@@ -1,10 +1,10 @@
 /** What a student did, as the past-tense verb of an xAPI statement. `removed` takes back an earlier check-in. */
-export type LearningVerb = 'checked-in' | 'removed' | 'lost' | 'answered' | 'checked' | 'graded' | 'asked';
+export type LearningVerb = 'checked-in' | 'removed' | 'lost' | 'answered' | 'checked' | 'graded' | 'asked' | 'practiced';
 
-export type LearningObject = { type: 'lesson' | 'poll' | 'homework' | 'course'; id: string };
+export type LearningObject = { type: 'lesson' | 'poll' | 'homework' | 'course' | 'question'; id: string };
 
 export interface LearningResult {
-  /** Poll answers: null when the poll has no correct answer (an opinion poll). */
+  /** Poll and practice answers: null when the poll has no correct answer (an opinion poll). */
   correct?: boolean | null;
   /** 0–1, as in xAPI's `score.scaled`. */
   score?: number;

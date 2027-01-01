@@ -242,7 +242,8 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
     this.holdUntil.set(courseId, this.clock.now().getTime() + ms);
   }
 
-  private touch(courseId: string): void {
+  /** What was computed from the course's concepts and questions is stale. */
+  touch(courseId: string): void {
     this.revisions.set(courseId, this.revision(courseId) + 1);
   }
 }

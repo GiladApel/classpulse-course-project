@@ -25,6 +25,7 @@ import { InMemoryCopilotQuestionRepository, InMemoryPassageRepository } from '..
 import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseRepository.js';
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
 import { InMemoryConceptRepository, InMemoryConceptTagRepository, InMemoryLearningEventReader } from '../infra/memory/InMemoryLearningRepositories.js';
+import { InMemoryPracticeAnswerRepository, InMemoryPushSubscriptionRepository, InMemoryQuizQuestionRepository } from '../infra/memory/InMemoryPracticeRepositories.js';
 import { InMemoryCourseSlotRepository, InMemoryEnrollmentRepository } from '../infra/memory/InMemoryEnrollmentRepositories.js';
 import { InMemoryUserRepository } from '../infra/memory/InMemoryUserRepository.js';
 import {
@@ -63,6 +64,7 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
   const pollVoteRepo = new InMemoryPollVoteRepository();
   const submissionRepo = new InMemorySubmissionRepository();
   const lostRepo = new InMemoryLostSignalRepository();
+  const practiceAnswerRepo = new InMemoryPracticeAnswerRepository();
   const ports: Ports = {
     clock,
     attendanceRepo,
@@ -91,7 +93,10 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
     copilotRepo: new InMemoryCopilotQuestionRepository(),
     conceptRepo: new InMemoryConceptRepository(),
     conceptTagRepo: new InMemoryConceptTagRepository(),
-    eventReader: new InMemoryLearningEventReader([attendanceRepo, pollVoteRepo, submissionRepo, lostRepo]),
+    eventReader: new InMemoryLearningEventReader([attendanceRepo, pollVoteRepo, submissionRepo, lostRepo, practiceAnswerRepo]),
+    quizRepo: new InMemoryQuizQuestionRepository(),
+    practiceAnswerRepo,
+    pushRepo: new InMemoryPushSubscriptionRepository(),
     uploads: new UploadStore(join(tmpdir(), `classpulse-test-${process.pid}-${++storeSeq}`)),
     exporters: new Map([['csv' as const, new CsvExporter()]]),
     llm,

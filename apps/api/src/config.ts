@@ -1,4 +1,5 @@
 import type { AiConfig } from './ai/LLMProviderFactory.js';
+import type { VapidKeys } from './infra/WebPushSender.js';
 
 export interface Config {
   port: number;
@@ -10,6 +11,8 @@ export interface Config {
   googleServiceAccountFile?: string;
   googleSheetsId?: string;
   ai: AiConfig;
+  /** For practice reminders; without them the reminder is not offered. */
+  vapid?: VapidKeys;
 }
 
 function required(name: string): string {
@@ -19,6 +22,7 @@ function required(name: string): string {
 }
 
 export function loadConfig(): Config {
+  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } = process.env;
   return {
     port: Number(process.env.PORT ?? 8787),
     pbUrl: process.env.PB_URL ?? 'http://127.0.0.1:8090',
@@ -33,5 +37,6 @@ export function loadConfig(): Config {
       geminiApiKey: process.env.GEMINI_API_KEY || undefined,
       geminiModel: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
     },
+    vapid: publicKey && privateKey && subject ? { publicKey, privateKey, subject } : undefined,
   };
 }

@@ -15,6 +15,7 @@ import { HomeworkController } from './http/HomeworkController.js';
 import { LearningController } from './http/LearningController.js';
 import { LectureContentController } from './http/LectureContentController.js';
 import { PollController } from './http/PollController.js';
+import { PracticeController } from './http/PracticeController.js';
 import { FeatureConfig } from './http/schemas.js';
 import { SessionController } from './http/SessionController.js';
 
@@ -36,7 +37,7 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.get('/docs', (ctx) => ctx.html(docsPage));
 
   app.use('*', requireUser(c.resolveUser));
-  app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'Which exports this server offers', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats() }, 200));
+  app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'What this server offers: export formats and reminders', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats(), pushKey: c.reminder.publicKey }, 200));
   app.route('/', new AdminController(c.admins).routes());
   app.route('/', new CourseController(c.courses, c.sessions, c.linker).routes());
   app.route('/', new SessionController(c.sessions, c.attendance, c.exports, c.commentsExport).routes());
@@ -49,5 +50,6 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.route('/', new LectureContentController(c.practice, c.materials, c.sessions).routes());
   app.route('/', new CopilotController(c.copilot, c.sessions).routes());
   app.route('/', new LearningController(c.insights, c.concepts, c.courses, c.sessions).routes());
+  app.route('/', new PracticeController(c.daily, c.quiz, c.reminder, c.concepts, c.courses, c.sessions).routes());
   return app;
 }

@@ -8,7 +8,7 @@
 | Method | Path | Who | Purpose |
 |--------|------|-----|---------|
 | GET | `/health` | anyone | Liveness |
-| GET | `/config` | signed in | Which exports this server offers |
+| GET | `/config` | signed in | What this server offers: export formats and reminders |
 
 ## Admin
 
@@ -151,3 +151,16 @@
 | PUT | `/concepts/{id}` | lecturer | Rename a concept |
 | DELETE | `/concepts/{id}` | lecturer | Remove a concept; it is not proposed again |
 | PUT | `/courses/{id}/concept-tags` | lecturer | Set the concepts of one question; the AI does not change them again |
+
+## Practice
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| GET | `/courses/{id}/daily` | signed in | Your practice questions for today, without the answers |
+| POST | `/courses/{id}/daily` | signed in | Answer one practice question; the reply marks it |
+| GET | `/concepts/{id}/quiz` | lecturer | A concept's practice questions, with the answers |
+| POST | `/concepts/{id}/quiz` | lecturer | Publish a practice question |
+| POST | `/concepts/{id}/quiz/drafts` | lecturer | AI drafts of practice questions, from the course's published material; nothing is saved |
+| DELETE | `/quiz/{id}` | lecturer | Delete a practice question |
+| PUT | `/reminders` | signed in | Turn on practice reminders in this browser |
+| POST | `/reminders/off` | signed in | Turn off practice reminders in this browser |

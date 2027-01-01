@@ -43,6 +43,12 @@ export const learningEvents = {
     context: { courseId: q.courseId },
   }),
 
+  /** An answer in the daily practice: to a question of the course's bank, or to a poll of a past lesson. */
+  practiced: (courseId: string, studentNumber: string, item: string, correct: boolean, at: Date): LearningEvent => {
+    const [kind, id] = item.split(':');
+    return { at, actor: studentNumber, verb: 'practiced', object: { type: kind === 'poll' ? 'poll' : 'question', id }, context: { courseId }, result: { correct } };
+  },
+
   /** A practice check, or (`graded`) the hand-in. */
   reviewed: (verb: 'checked' | 'graded', assignment: Pick<Assignment, 'id' | 'courseId'>, studentNumber: string, review: { report: HomeworkReport; total: number }, at: Date): LearningEvent => ({
     at,

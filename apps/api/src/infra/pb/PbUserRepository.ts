@@ -14,6 +14,7 @@ const USER_LINKS: Record<keyof UserActivity, [collection: string, field: string]
     ['lost_signals', 'student'],
     ['lesson_feedback', 'student'],
     ['challenge_responses', 'student'],
+    ['practice_answers', 'student'],
   ],
 };
 

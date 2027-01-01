@@ -51,10 +51,18 @@
                 "sheets"
               ]
             }
+          },
+          "pushKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The public key for practice reminders; null when the server sends none"
           }
         },
         "required": [
-          "exportFormats"
+          "exportFormats",
+          "pushKey"
         ]
       },
       "Me": {
@@ -2214,6 +2222,153 @@
           "concepts",
           "items"
         ]
+      },
+      "DailyPractice": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "question",
+                "options"
+              ]
+            }
+          },
+          "done": {
+            "type": "integer",
+            "description": "Questions answered today"
+          },
+          "nextDay": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When there is nothing left today: the day (YYYY-MM-DD) the next question comes back; null when nothing is scheduled"
+          }
+        },
+        "required": [
+          "questions",
+          "done",
+          "nextDay"
+        ]
+      },
+      "PracticeResult": {
+        "type": "object",
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "correctIndex": {
+            "type": "integer"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "Empty for a poll of a past lesson"
+          }
+        },
+        "required": [
+          "correct",
+          "correctIndex",
+          "explanation"
+        ]
+      },
+      "QuizQuestions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/QuizQuestion"
+        }
+      },
+      "QuizQuestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correctIndex": {
+            "type": "integer"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "lecturer"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "options",
+          "correctIndex",
+          "explanation",
+          "source"
+        ]
+      },
+      "QuizDrafts": {
+        "type": "object",
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "correctIndex": {
+                  "type": "integer"
+                },
+                "explanation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "options",
+                "correctIndex",
+                "explanation"
+              ]
+            }
+          }
+        },
+        "required": [
+          "drafts"
+        ]
       }
     },
     "parameters": {}
@@ -2267,7 +2422,7 @@
         "tags": [
           "System"
         ],
-        "summary": "Which exports this server offers",
+        "summary": "What this server offers: export formats and reminders",
         "responses": {
           "200": {
             "description": "Done",
@@ -7261,6 +7416,508 @@
                 "required": [
                   "item",
                   "conceptIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/daily": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "Your practice questions for today, without the answers",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPractice"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "Answer one practice question; the reply marks it",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "optionIndex": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "key",
+                  "optionIndex"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/concepts/{id}/quiz": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "A concept's practice questions, with the answers",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizQuestions"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "Publish a practice question",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minItems": 2,
+                    "maxItems": 6
+                  },
+                  "correctIndex": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "explanation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 1000
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "ai",
+                      "lecturer"
+                    ]
+                  }
+                },
+                "required": [
+                  "question",
+                  "options",
+                  "correctIndex",
+                  "source"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizQuestion"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/concepts/{id}/quiz/drafts": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "AI drafts of practice questions, from the course's published material; nothing is saved",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizDrafts"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quiz/{id}": {
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "Delete a practice question",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reminders": {
+      "put": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "Turn on practice reminders in this browser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "format": "uri"
+                  },
+                  "p256dh": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "auth": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "endpoint",
+                  "p256dh",
+                  "auth"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reminders/off": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Practice"
+        ],
+        "summary": "Turn off practice reminders in this browser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "endpoint"
                 ]
               }
             }

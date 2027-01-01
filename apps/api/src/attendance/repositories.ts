@@ -37,6 +37,7 @@ export interface EnrollmentRepository extends Repository<Enrollment> {
 
 export interface CourseSlotRepository {
   listByCourse(courseId: string): Promise<CourseSlot[]>;
+  listByWeekday(weekday: number): Promise<CourseSlot[]>;
   /** The timetable is edited as a whole: the new slots replace all of the course's slots. */
   replaceForCourse(courseId: string, slots: Omit<CourseSlot, 'id' | 'courseId'>[]): Promise<CourseSlot[]>;
 }

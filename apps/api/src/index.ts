@@ -40,3 +40,18 @@ setInterval(endForgotten, 60_000);
 const purgePhotos = () => container.sessions.purgeOldPhotos().then((n) => n && console.log(`Deleted the class photos of ${n} lesson(s)`), (e) => console.error('purgeOldPhotos failed:', e));
 purgePhotos();
 setInterval(purgePhotos, 60_000);
+
+// Practice reminders before the day's lessons, to students who turned them on.
+let reminding = false;
+setInterval(async () => {
+  if (reminding) return;
+  reminding = true;
+  try {
+    const n = await container.reminder.sendDue();
+    if (n) console.log(`Sent ${n} practice reminder(s)`);
+  } catch (e) {
+    console.error('sendDue failed:', e);
+  } finally {
+    reminding = false;
+  }
+}, 60_000);

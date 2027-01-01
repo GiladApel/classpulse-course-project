@@ -50,6 +50,10 @@ export class PbCourseSlotRepository implements CourseSlotRepository {
     return list.map(toSlot);
   }
 
+  async listByWeekday(weekday: number) {
+    return (await this.pb.collection('course_slots').getFullList({ filter: this.pb.filter('weekday = {:w}', { w: weekday }) })).map(toSlot);
+  }
+
   async replaceForCourse(courseId: string, slots: Omit<CourseSlot, 'id' | 'courseId'>[]) {
     const col = this.pb.collection('course_slots');
     for (const old of await this.listByCourse(courseId)) await col.delete(old.id);

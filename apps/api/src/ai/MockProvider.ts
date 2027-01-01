@@ -116,6 +116,17 @@ export const DEFAULT_FIXTURES: Record<string, unknown> = {
     const concepts = block('concepts').map((l) => l.split(': '));
     return { items: block('items').map((l) => ({ item: l.split(' ')[0], concepts: concepts.filter(([, name]) => l.toLowerCase().includes(name.toLowerCase())).map(([key]) => key) })) };
   },
+  draft_quiz: (req: StructuredRequest) => {
+    const concept = /<concepts>\n([^:\n]*)/.exec(req.prompt)?.[1] ?? '';
+    return {
+      questions: ['מה הרעיון המרכזי של', 'מתי נכון להשתמש ב:', 'מה הטעות הנפוצה עם', 'איזו דוגמה מתאימה ל:'].map((q, i) => ({
+        question: `${q} ${concept}?`,
+        options: ['התשובה הנכונה', 'טעות נפוצה', 'בלבול עם מושג קרוב', 'נכון רק במקרה פרטי'].map((o) => `${o} ${i + 1}`),
+        correctIndex: 0,
+        explanation: `כך ${concept} הוסבר בשיעור.`,
+      })),
+    };
+  },
   // The Copilot without a model: nothing is homework unless the question says so, and the answer repeats the best passage.
   guard_homework: (req: StructuredRequest) => {
     const question = /<message>\n([\s\S]*)\n<\/message>/.exec(req.prompt)?.[1] ?? '';

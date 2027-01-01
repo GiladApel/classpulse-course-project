@@ -4,7 +4,9 @@ import type { Session } from '../attendance/types.js';
 import type { AssignmentRepository, SubmissionRepository } from '../content/repositories.js';
 import type { LearningEvent } from '../events/types.js';
 import type { Clock } from '../infra/Clock.js';
+import type { QuizQuestionRepository } from '../practice/repositories.js';
 import type { ConceptMap, TaggedItem } from './ConceptMap.js';
+import { CourseCache } from './CourseCache.js';
 import { type MasteryEstimator, SECTION_PASS } from './MasteryEstimator.js';
 import type { LearningEventReader } from './repositories.js';
 import { RISK, type RiskAssessor, type StudentRecord } from './RiskAssessor.js';
@@ -52,15 +54,9 @@ interface CourseMap {
   /** Accepted, in the order they were taught. */
   concepts: Concept[];
   proposed: number;
-  items: TaggedItem[];
+  items: Pick<TaggedItem, 'key' | 'conceptIds' | 'guess'>[];
   sessionIds: string[];
   taughtAt: Map<string, Date>;
-}
-
-interface Kept<T> {
-  at: number;
-  revision: number;
-  value: T;
 }
 
 interface Student {
@@ -79,8 +75,8 @@ const byTime = <T>(time: (x: T) => Date) => (a: T, b: T) => time(a).getTime() - 
  * minutes. A student's own map reads only that student's events.
  */
 export class CourseInsights {
-  private readonly classes = new Map<string, Promise<Kept<ClassInsights>>>();
-  private readonly maps = new Map<string, Promise<Kept<CourseMap>>>();
+  private readonly classes: CourseCache<ClassInsights>;
+  private readonly maps: CourseCache<CourseMap>;
 
   constructor(
     private readonly events: LearningEventReader,
@@ -92,14 +88,19 @@ export class CourseInsights {
     private readonly users: Pick<UserRepository, 'listByStudentNumbers'>,
     private readonly assignments: Pick<AssignmentRepository, 'listByCourse'>,
     private readonly submissions: Pick<SubmissionRepository, 'listHandIns'>,
+    private readonly quiz: Pick<QuizQuestionRepository, 'listByCourse'>,
     private readonly estimator: MasteryEstimator,
     private readonly risk: RiskAssessor,
     private readonly clock: Clock,
-  ) {}
+  ) {
+    const revision = (courseId: string) => map.revision(courseId);
+    this.classes = new CourseCache((id) => this.compute(id), revision, CLASS_FRESH_MS, clock);
+    this.maps = new CourseCache((id) => this.readMap(id), revision, MAP_FRESH_MS, clock);
+  }
 
   async ofClass(courseId: string): Promise<ClassInsights> {
     this.map.ensure(courseId);
-    return this.kept(this.classes, courseId, CLASS_FRESH_MS, () => this.compute(courseId));
+    return this.classes.get(courseId);
   }
 
   /** How many students need attention in each of the lecturer's courses, for the line on the home page. */
@@ -115,45 +116,39 @@ export class CourseInsights {
    * and it leaves out hand-ins: their grade is a draft that only the lecturer sees, and the map would give it away.
    */
   async ofStudent(courseId: string, studentNumber: string): Promise<OwnConcept[]> {
-    this.map.ensure(courseId);
-    const { concepts, items, sessionIds } = await this.courseMap(courseId);
-    const events = (await this.events.listByStudent(studentNumber, courseId, sessionIds)).filter((e) => e.verb !== 'graded');
-    const own = this.estimator.estimate(answersByStudent(events, items).get(studentNumber) ?? []);
+    const own = await this.masteryOf(courseId, studentNumber);
+    const { concepts } = await this.maps.get(courseId);
     return concepts.map(({ id, name, explanation }) => {
       const m = own.get(id);
       return { id, name, explanation, level: enough(m) ? m.level : null };
     });
   }
 
-  /** The value computed for this course, unless it is older than `maxAge` or the course's questions changed since. */
-  private async kept<T>(store: Map<string, Promise<Kept<T>>>, courseId: string, maxAge: number, compute: () => Promise<T>): Promise<T> {
-    const known = store.get(courseId);
-    if (known) {
-      const last = await known.catch(() => null);
-      if (last && last.revision === this.map.revision(courseId) && this.clock.now().getTime() - last.at < maxAge) return last.value;
-      // Someone else may have started a new one while this one waited.
-      if (store.get(courseId) !== known) return (await store.get(courseId)!).value;
-    }
-    const at = this.clock.now().getTime();
-    const revision = this.map.revision(courseId);
-    const computing = compute().then((value) => ({ at, revision, value }));
-    store.set(courseId, computing);
-    return (await computing).value;
+  /** One student's mastery of each concept, by concept id, as that student may know it. */
+  async masteryOf(courseId: string, studentNumber: string): Promise<Map<string, Mastery>> {
+    this.map.ensure(courseId);
+    const { items, sessionIds } = await this.maps.get(courseId);
+    const events = (await this.events.listByStudent(studentNumber, courseId, sessionIds)).filter((e) => e.verb !== 'graded');
+    return this.estimator.estimate(answersByStudent(events, items).get(studentNumber) ?? []);
   }
 
-  private courseMap(courseId: string): Promise<CourseMap> {
-    return this.kept(this.maps, courseId, MAP_FRESH_MS, async () => {
-      const [all, items, sessions] = await Promise.all([this.map.list(courseId), this.map.items(courseId), this.sessions.listByCourse(courseId)]);
-      const taughtAt = new Map(sessions.map((l) => [l.id, l.startedAt]));
-      const taught = (c: Concept) => taughtAt.get(c.sessionId ?? '')?.getTime() ?? Infinity;
-      const order = (a: Concept, b: Concept) => (taught(a) === taught(b) ? 0 : taught(a) - taught(b));
-      return { concepts: all.filter((c) => c.status === 'accepted').sort(order), proposed: all.filter((c) => c.status === 'proposed').length, items, sessionIds: sessions.map((l) => l.id), taughtAt };
-    });
+  private async readMap(courseId: string): Promise<CourseMap> {
+    const [all, tagged, quiz, sessions] = await Promise.all([this.map.list(courseId), this.map.items(courseId), this.quiz.listByCourse(courseId), this.sessions.listByCourse(courseId)]);
+    const taughtAt = new Map(sessions.map((l) => [l.id, l.startedAt]));
+    const taught = (c: Concept) => taughtAt.get(c.sessionId ?? '')?.getTime() ?? Infinity;
+    const order = (a: Concept, b: Concept) => (taught(a) === taught(b) ? 0 : taught(a) - taught(b));
+    return {
+      concepts: all.filter((c) => c.status === 'accepted').sort(order),
+      proposed: all.filter((c) => c.status === 'proposed').length,
+      items: [...tagged, ...quiz.map((q) => ({ key: itemKey.quiz(q.id), conceptIds: [q.conceptId], guess: 1 / q.options.length }))],
+      sessionIds: sessions.map((l) => l.id),
+      taughtAt,
+    };
   }
 
   private async compute(courseId: string): Promise<ClassInsights> {
     const now = this.clock.now();
-    const { concepts, proposed, items, taughtAt } = await this.courseMap(courseId);
+    const { concepts, proposed, items, taughtAt } = await this.maps.get(courseId);
     const lessons = (await this.sessions.listByCourse(courseId)).sort(byTime((s) => s.startedAt));
     const events = await this.events.listByCourse(courseId, lessons.map((l) => l.id));
     const answers = answersByStudent(events, items);
@@ -245,7 +240,13 @@ export function attendanceByLesson(events: LearningEvent[]): Map<Session['id'], 
   return present;
 }
 
-/** Poll answers and homework sections, each with the concepts its question was tagged with. */
+/** The item a poll answer or a practice answer is about; null for every other event. */
+export const answeredItem = (e: LearningEvent): string | null => {
+  if (e.verb !== 'answered' && e.verb !== 'practiced') return null;
+  return e.object.type === 'poll' ? itemKey.poll(e.object.id) : itemKey.quiz(e.object.id);
+};
+
+/** Poll and practice answers and homework sections, each with the concepts its question was tagged with. */
 export function answersByStudent(events: LearningEvent[], items: Pick<TaggedItem, 'key' | 'conceptIds' | 'guess'>[]): Map<string, Answer[]> {
   const itemOf = new Map(items.map((i) => [i.key, i]));
   const result = new Map<string, Answer[]>();
@@ -257,7 +258,8 @@ export function answersByStudent(events: LearningEvent[], items: Pick<TaggedItem
     list.push({ at: e.at, conceptIds: item.conceptIds, correct, guess: item.guess });
   };
   for (const e of events) {
-    if (e.verb === 'answered' && typeof e.result?.correct === 'boolean') add(e, itemKey.poll(e.object.id), e.result.correct);
+    const answered = answeredItem(e);
+    if (answered && typeof e.result?.correct === 'boolean') add(e, answered, e.result.correct);
     if (e.verb === 'checked' || e.verb === 'graded') {
       for (const [section, score] of Object.entries(e.result?.sections ?? {})) {
         // 0 is a section that was not attempted (an answer scores 1 or more): a practice check may be of half the
