@@ -1,4 +1,4 @@
-# Software Design Document (SDD): ClassPulse
+# Software Design Document (SDD): ClassPulse Campus
 
 > Assignment step 6. The parts of the whole system and how they connect. How each part is built inside is in the
 > [EDD](07-edd/README.md). Other documents cite sections here as "SDD §n".
@@ -142,6 +142,34 @@ Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadshee
 ### 2.10 PocketBase
 Accounts and Google sign-in, the database (SQLite), file storage and realtime push. Its list/view rules decide what each user may read and which live events they receive; collections written by the API have no create/update rule. Schema as code in `pocketbase/pb_migrations`.
 
+### Version 2 components (planned)
+§2.11–§2.13 are designed in P1 and built in the milestone named in each title. They follow the rules of §8: domain classes behind ports, wired only in `container.ts`, no new service to run.
+
+```mermaid
+flowchart LR
+  ACT["Existing services<br/>check-in, lost, polls, practice, homework"]
+  CPL["2.13 copilot/"]
+  OUT[("learning_events<br/>outbox")]
+  DIS["2.11 events/<br/>LearningEventDispatcher"]
+  LRN["2.12 learning/<br/>MasteryEstimator, RiskAssessor, PracticeScheduler"]
+  MAT["Published material<br/>summaries, slides, practice questions"]
+  IDX["Course index<br/>BM25 + embeddings"]
+  VIEW["Lecturer: one alert line, concept map<br/>Student: own map, practice card"]
+  ACT -- "action + event, one batch" --> OUT
+  CPL -- "asked" --> OUT
+  OUT --> DIS --> LRN --> VIEW
+  MAT --> IDX --> CPL
+```
+
+### 2.11 Learning events (`events/`, P2)
+An action and its event are written together through the `EventSink` port, in one PocketBase batch. `LearningEventDispatcher` feeds unprocessed events to the projections and retries the ones that fail ([ADR-019](adr/ADR-019-learning-events.md)).
+
+### 2.12 Learning model (`learning/`, P4–P5)
+`ConceptCatalog` holds a course's concepts and the tags on questions and homework sections. `MasteryEstimator` (Bayesian Knowledge Tracing) and `RiskAssessor` (named rules, each with a sentence) are pure functions of the events ([ADR-018](adr/ADR-018-learner-model.md)). `PracticeScheduler` picks the day's questions.
+
+### 2.13 Course Copilot (`copilot/`, P3)
+`PassageIndexer` cuts published material into passages with their source. `RetrievalService` ranks them, `HomeworkGuard` recognises a question about open homework, and `CourseCopilot` answers with sources or says the material does not cover it ([ADR-017](adr/ADR-017-course-retrieval.md)).
+
 ## 3. Interfaces
 
 | From → to | Interface | What goes through it |
@@ -226,6 +254,10 @@ flowchart LR
 | The LLM behind an interface | Calling Gemini from each service | Swap the vendor or use the mock without touching services (NFR-06, NFR-08) | §2.8 |
 | Anti-fraud by counting, not by recognising faces | Face recognition | Privacy (NFR-04); the lecturer keeps the decision | [Tools report](02-tools-report.md) |
 | A face detector on the server counts when the model cannot | Only the model; the detector in the browser | The count survives an overloaded or exhausted model service, in under a second; the photo is on the server already (T11) | [ADR-014](adr/ADR-014-face-count-fallback.md) |
+| The Copilot's index inside the API process | A vector database; sending the whole course to the model | A course is about 1,000 passages; no new service on a 1 GB server | [ADR-017](adr/ADR-017-course-retrieval.md) |
+| Named rules for the risk alert | A trained model; asking the LLM | Little data, and every alert must explain itself | [ADR-018](adr/ADR-018-learner-model.md) |
+| Learning events through an outbox | Emitting in memory; reading every feature's tables | No event is lost, and analytics never fails an action | [ADR-019](adr/ADR-019-learning-events.md) |
+| A measured budget per screen | Design review only | Calm screens stay calm across milestones | [ADR-020](adr/ADR-020-calm-interface.md) |
 | Hosting on an existing VPS behind Cloudflare | Render, Fly.io | No cold start during the demo; HTTPS for the camera | [Tools report](02-tools-report.md) |
 
 ## 7. Requirement allocation
@@ -235,15 +267,19 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | Component | Requirements |
 |-----------|--------------|
 | §2.3 Attendance | FR-ATT-01 … FR-ATT-09 |
-| §2.4 Courses and identity | FR-AD-01 … FR-AD-04, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05 |
+| §2.4 Courses and identity | FR-AD-01 … FR-AD-04, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05, FR-IN-01 … FR-IN-04 |
 | §2.5 Anti-fraud | FR-AF-01 … FR-AF-09 |
 | §2.6 Engagement | FR-BC-01 … FR-BC-04, FR-BC-06, FR-BC-07, FR-PL-01 … FR-PL-05, FR-FB-01 … FR-FB-04 |
 | §2.7 Content | FR-VS-01 … FR-VS-07, FR-HW-01 … FR-HW-10, FR-LP-01 … FR-LP-05 |
 | §2.8 AI | The AI parts of FR-AF-01, FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-LP-02 |
 | §2.9 Infrastructure | FR-ATT-09 and FR-FB-04 (exporters), FR-AF-04 (photo normalising), FR-VS-01 (chunked upload) |
-| §2.1 Web client | NFR-09 (accessibility), NFR-10 (first-load budget) |
+| §2.2 HTTP layer | FR-API-01, FR-API-02 (the contract and the generated client) |
+| §2.11 Learning events | FR-EV-01 … FR-EV-03 |
+| §2.12 Learning model | FR-MS-01 … FR-MS-06, FR-AP-01 … FR-AP-04 |
+| §2.13 Course Copilot | FR-CP-01 … FR-CP-06, NFR-15 |
+| §2.1 Web client | NFR-09 (accessibility), NFR-10 (first-load budget), NFR-16 (calm interface) |
 | §2.10 PocketBase | NFR-03, NFR-04 (access rules, hidden fields), the realtime parts of FR-ATT-07, FR-PL-03, FR-PL-04 |
-| Whole system | NFR-01, NFR-02, NFR-05 … NFR-08 |
+| Whole system | NFR-01, NFR-02, NFR-05 … NFR-08, NFR-11 … NFR-14 |
 
 ## 8. Architectural rules
 
