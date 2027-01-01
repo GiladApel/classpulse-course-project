@@ -39,7 +39,7 @@ const shot = async (page: Page, name: string) => {
 const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 const primary = (page: Page) => page.locator('dialog[open] [data-variant=primary]').count();
 
-test('12 · Early warning: the lecturer approves the concepts, sees who needs attention and why; a student sees only their own map', async ({ browser }) => {
+test('13 · Early warning: the lecturer approves the concepts, sees who needs attention and why; a student sees only their own map', async ({ browser }) => {
   const [dana, avi] = klass.students;
   const lp = await lecturerPage(browser, klass.lecturer);
 

@@ -31,14 +31,14 @@ const shot = async (page: Page, name: string) => {
 const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 const primary = (page: Page) => page.locator('dialog[open] [data-variant=primary]').count();
 
-test('13 · Daily practice: the lecturer publishes AI questions, and a student practises them on a phone', async ({ browser }) => {
+test('14 · Daily practice: the lecturer publishes AI questions, and a student practises them on a phone', async ({ browser }) => {
   const lp = await lecturerPage(browser, klass.lecturer);
   await lp.goto(`/course/${klass.courseId}?tab=manage`);
   await lp.getByRole('button', { name: 'רשימת המושגים' }).click({ timeout: 30_000 });
   await lp.getByRole('button', { name: 'אישור הכול' }).click();
   await expect(lp.getByRole('button', { name: 'אישור הכול' })).toHaveCount(0);
   await lp.getByRole('button', { name: 'עוד: בחירה חמדנית' }).click();
-  await lp.getByRole('menuitem', { name: 'שאלות לתרגול' }).click();
+  await lp.getByRole('menuitem', { name: 'שאלות לתרגול היומי' }).click();
   const dialog = lp.getByRole('dialog', { name: /שאלות לתרגול/ });
   await dialog.getByRole('button', { name: 'הצעות מה-AI' }).click();
   await expect(dialog.getByRole('checkbox')).toHaveCount(4, { timeout: 30_000 });

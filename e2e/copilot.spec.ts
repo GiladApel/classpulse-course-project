@@ -18,7 +18,7 @@ const shot = async (page: Page, name: string) => {
 };
 const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 
-test('11 · Course Copilot: a student asks about the material, follows the source, and is told when it is not covered; the lecturer sees the topics', async ({ browser }) => {
+test('12 · Course Copilot: a student asks about the material, follows the source, and is told when it is not covered; the lecturer sees the topics', async ({ browser }) => {
   const lp = await lecturerPage(browser, klass.lecturer);
   const { id: sessionId } = (await apiAs(lp, 'POST', '/sessions', { courseId: klass.courseId, title: 'הרצאה 3 · תבניות עיצוב' })).body;
   const dana = await phone(browser, klass.students[0], 0);
