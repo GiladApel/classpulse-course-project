@@ -22,7 +22,8 @@ export default function ConceptSettings({ courseId }: { courseId: string }) {
 
   const load = useCallback(() => run(() => api.get('/courses/{id}/concepts', { path: { id: courseId } }).then(setList)), [courseId, run]);
   useEffect(() => void load(), [load]);
-  const change = (action: () => Promise<unknown>) => run(async () => setList((await action(), await api.get('/courses/{id}/concepts', { path }))));
+  const save = async (action: () => Promise<unknown>) => setList((await action(), await api.get('/courses/{id}/concepts', { path })));
+  const change = (action: () => Promise<unknown>) => run(() => save(action));
 
   const rename = async (c: Concept) => {
     const name = await prompt({ title: 'שינוי שם', label: 'שם המושג', defaultValue: c.name, confirmLabel: 'שמירה' });
@@ -65,7 +66,15 @@ export default function ConceptSettings({ courseId }: { courseId: string }) {
         concepts.length > 0 && (
           <>
             {accepted.length > 0 && !!list?.items.length && (
-              <Button variant="secondary" size="sm" onClick={() => setOpen('questions')}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setOpen('questions');
+                  // The AI matches questions in the background, so the list may have grown since the page loaded.
+                  void load();
+                }}
+              >
                 שיוך שאלות
               </Button>
             )}
@@ -112,7 +121,7 @@ export default function ConceptSettings({ courseId }: { courseId: string }) {
         <ErrorText>{error}</ErrorText>
         <ul className="divide-y divide-zinc-100">
           {list?.items.map((item) => (
-            <QuestionRow key={item.key} item={item} concepts={accepted} busy={busy} onSave={(conceptIds) => change(() => api.put('/courses/{id}/concept-tags', { path, body: { item: item.key, conceptIds } }))} />
+            <QuestionRow key={item.key} item={item} concepts={accepted} onSave={(conceptIds) => save(() => api.put('/courses/{id}/concept-tags', { path, body: { item: item.key, conceptIds } }))} />
           ))}
         </ul>
       </Dialog>
@@ -121,7 +130,8 @@ export default function ConceptSettings({ courseId }: { courseId: string }) {
 }
 
 /** One question with its concepts; "שינוי" turns them into checkboxes. */
-function QuestionRow({ item, concepts, busy, onSave }: { item: Item; concepts: Concept[]; busy: boolean; onSave: (conceptIds: string[]) => Promise<unknown> }) {
+function QuestionRow({ item, concepts, onSave }: { item: Item; concepts: Concept[]; onSave: (conceptIds: string[]) => Promise<void> }) {
+  const { run, busy, error, setError } = useAction();
   const [chosen, setChosen] = useState<string[] | null>(null);
   const names = concepts.filter((c) => item.conceptIds.includes(c.id)).map((c) => c.name);
   return (
@@ -141,11 +151,19 @@ function QuestionRow({ item, concepts, busy, onSave }: { item: Item; concepts: C
               <Bidi>{c.name}</Bidi>
             </label>
           ))}
+          <ErrorText>{error}</ErrorText>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setChosen(null)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setChosen(null);
+                setError('');
+              }}
+            >
               ביטול
             </Button>
-            <Button variant="secondary" size="sm" loading={busy} onClick={() => void onSave(chosen).then(() => setChosen(null))}>
+            <Button variant="secondary" size="sm" loading={busy} onClick={() => void run(async () => (await onSave(chosen), setChosen(null)))}>
               שמירה
             </Button>
           </div>

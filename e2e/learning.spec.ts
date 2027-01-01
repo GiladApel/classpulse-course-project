@@ -63,7 +63,7 @@ test('12 · Early warning: the lecturer approves the concepts, sees who needs at
 
   // The questions were matched to the concepts, and the lecturer can correct it.
   await expect(async () => {
-    await lp.reload();
+    await lp.keyboard.press('Escape');
     await lp.getByRole('button', { name: 'שיוך שאלות' }).click();
     await expect(lp.getByRole('dialog').getByText('בחירה חמדנית', { exact: true }).first()).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 60_000 });
