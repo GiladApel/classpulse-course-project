@@ -14,20 +14,6 @@ export function str(body: Body, key: string, opts: { max?: number; optional?: bo
   return s;
 }
 
-export function num(body: Body, key: string, min: number, max: number): number {
-  const v = body[key];
-  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) {
-    throw new ValidationError(`${key} must be a number in [${min}, ${max}]`);
-  }
-  return v;
-}
-
-export function oneOf<T extends string>(body: Body, key: string, values: readonly T[]): T {
-  const v = body[key];
-  if (!values.includes(v as T)) throw new ValidationError(`${key} must be one of ${values.join(', ')}`);
-  return v as T;
-}
-
 export async function jsonBody(req: { json(): Promise<unknown> }): Promise<Body> {
   try {
     const b = await req.json();

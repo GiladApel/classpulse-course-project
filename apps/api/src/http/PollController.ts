@@ -1,11 +1,12 @@
-import { Hono } from 'hono';
+import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import type { SessionService } from '../attendance/SessionService.js';
 import { PollService } from '../engagement/PollService.js';
 import type { Poll } from '../engagement/types.js';
 import { type AppEnv, requireLecturer } from './auth.js';
+import { created, createRouter, emptyBodyAllowed, file, form, Id, json, lecturer, ok, signedIn, text } from './contract.js';
 import { participant } from './EngagementController.js';
 import { ValidationError } from './errors.js';
-import { jsonBody, num, oneOf, str } from './validate.js';
+import * as S from './schemas.js';
 
 const MAX_SLIDE_BYTES = 10 * 1024 * 1024;
 
@@ -22,7 +23,16 @@ export const pollDto = (p: Poll) => ({
   closesAt: p.closesAt?.toISOString() ?? null,
 });
 
-const duration = (b: Record<string, unknown>) => (b.durationSec === undefined || b.durationSec === null ? undefined : num(b, 'durationSec', 1, 100_000));
+const durationSec = z.number().min(1).max(100_000).nullish();
+const PollBody = z.object({
+  question: text(300),
+  options: z.array(z.string().max(120)),
+  correctIndex: z.number().min(0).max(5).nullish(),
+  source: z.enum(['manual', 'ai']).default('manual'),
+  /** Launches the poll at once. */
+  open: z.boolean().optional(),
+  durationSec,
+});
 
 export class PollController {
   constructor(
@@ -30,52 +40,101 @@ export class PollController {
     private readonly sessions: SessionService,
   ) {}
 
-  routes(): Hono<AppEnv> {
-    const app = new Hono<AppEnv>();
+  routes(): OpenAPIHono<AppEnv> {
+    const app = createRouter();
 
     // Multipart: "slide" (image).
-    app.post('/polls/drafts', requireLecturer, async (c) => {
-      const slide = (await c.req.parseBody()).slide;
-      if (!(slide instanceof File)) throw new ValidationError('slide image is required');
-      if (slide.size > MAX_SLIDE_BYTES) throw new ValidationError('slide is larger than 10 MB');
-      if (!slide.type.startsWith('image/')) throw new ValidationError('slide must be an image');
-      return c.json({ drafts: await this.polls.draftFromSlide({ mimeType: slide.type, data: Buffer.from(await slide.arrayBuffer()) }) });
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/polls/drafts',
+        ...lecturer,
+        tags: ['Polls'],
+        summary: '3 AI drafts from a slide',
+        request: { body: form(z.object({ slide: file('An image of the slide, up to 10 MB') })) },
+        responses: ok(S.PollDrafts),
+      }),
+      async (c) => {
+        const slide = (await c.req.parseBody()).slide;
+        if (!(slide instanceof File)) throw new ValidationError('slide image is required');
+        if (slide.size > MAX_SLIDE_BYTES) throw new ValidationError('slide is larger than 10 MB');
+        if (!slide.type.startsWith('image/')) throw new ValidationError('slide must be an image');
+        return c.json({ drafts: await this.polls.draftFromSlide({ mimeType: slide.type, data: Buffer.from(await slide.arrayBuffer()) }) }, 200);
+      },
+    );
 
     // {question, options, correctIndex?, source?}; "open: true" launches it at once.
-    app.post('/sessions/:id/polls', requireLecturer, async (c) => {
-      const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
-      const b = await jsonBody(c.req);
-      const question = str(b, 'question', { max: 300 });
-      if (!Array.isArray(b.options) || !b.options.every((o) => typeof o === 'string' && o.length <= 120)) {
-        throw new ValidationError('options must be an array of strings (≤120 chars)');
-      }
-      const correctIndex = b.correctIndex === undefined || b.correctIndex === null ? null : num(b, 'correctIndex', 0, 5);
-      const source = b.source === undefined ? 'manual' : oneOf(b, 'source', ['manual', 'ai'] as const);
-      PollService.checkDuration(duration(b)); // before creating, so a bad duration leaves no draft behind
-      let poll = await this.polls.create(session, { question, options: b.options as string[], correctIndex }, source);
-      if (b.open === true) poll = await this.polls.open(session, poll.id, duration(b));
-      return c.json(pollDto(poll), 201);
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/sessions/{id}/polls',
+        ...lecturer,
+        tags: ['Polls'],
+        summary: 'Create (and open) a poll',
+        request: { params: Id, body: json(PollBody) },
+        responses: created(S.Poll),
+      }),
+      async (c) => {
+        const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
+        const b = c.req.valid('json');
+        PollService.checkDuration(b.durationSec ?? undefined); // before creating, so a bad duration leaves no draft behind
+        let poll = await this.polls.create(session, { question: b.question, options: b.options, correctIndex: b.correctIndex ?? null }, b.source);
+        if (b.open) poll = await this.polls.open(session, poll.id, b.durationSec ?? undefined);
+        return c.json(pollDto(poll), 201);
+      },
+    );
 
-    app.post('/polls/:id/open', requireLecturer, async (c) => {
-      const poll = await this.polls.get(c.req.param('id'));
-      const session = await this.sessions.getOwned(poll.sessionId, c.get('user').id);
-      const b = await jsonBody(c.req).catch(() => ({}));
-      return c.json(pollDto(await this.polls.open(session, poll.id, duration(b as Record<string, unknown>))));
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/polls/{id}/open',
+        ...lecturer,
+        middleware: [requireLecturer, emptyBodyAllowed],
+        tags: ['Polls'],
+        summary: 'Open a draft',
+        request: { params: Id, body: { content: { 'application/json': { schema: z.object({ durationSec }) } } } },
+        responses: ok(S.Poll),
+      }),
+      async (c) => {
+        const poll = await this.polls.get(c.req.param('id'));
+        const session = await this.sessions.getOwned(poll.sessionId, c.get('user').id);
+        return c.json(pollDto(await this.polls.open(session, poll.id, c.req.valid('json').durationSec ?? undefined)), 200);
+      },
+    );
 
-    app.post('/polls/:id/close', requireLecturer, async (c) => {
-      const poll = await this.polls.get(c.req.param('id'));
-      await this.sessions.getOwned(poll.sessionId, c.get('user').id);
-      return c.json(await this.polls.close(poll.id));
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/polls/{id}/close',
+        ...lecturer,
+        tags: ['Polls'],
+        summary: 'Close and reveal',
+        request: { params: Id },
+        responses: ok(S.PollResults),
+      }),
+      async (c) => {
+        const poll = await this.polls.get(c.req.param('id'));
+        await this.sessions.getOwned(poll.sessionId, c.get('user').id);
+        return c.json(await this.polls.close(poll.id), 200);
+      },
+    );
 
-    app.post('/polls/:id/votes', async (c) => {
-      const b = await jsonBody(c.req);
-      await this.polls.vote(c.req.param('id'), participant(c.get('user')), num(b, 'optionIndex', 0, 5));
-      return c.json({ ok: true }, 201);
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/polls/{id}/votes',
+        ...signedIn,
+        tags: ['Polls'],
+        summary: 'Vote',
+        request: { params: Id, body: json(z.object({ optionIndex: z.number().min(0).max(5) })) },
+        responses: created(S.Done),
+      }),
+      async (c) => {
+        const b = c.req.valid('json');
+        await this.polls.vote(c.req.param('id'), participant(c.get('user')), b.optionIndex);
+        return c.json({ ok: true }, 201);
+      },
+    );
 
     return app;
   }

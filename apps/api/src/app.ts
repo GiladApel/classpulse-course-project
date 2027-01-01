@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Container } from './container.js';
 import { AdminController } from './http/AdminController.js';
 import { AttendanceController } from './http/AttendanceController.js';
@@ -7,22 +7,37 @@ import { ChallengeController } from './http/ChallengeController.js';
 import { CourseController } from './http/CourseController.js';
 import { ContentController } from './http/ContentController.js';
 import { EngagementController } from './http/EngagementController.js';
+import { createRouter, ok, signedIn } from './http/contract.js';
+import { docsPage } from './http/docsPage.js';
 import { handleError } from './http/errors.js';
 import { HomeworkController } from './http/HomeworkController.js';
 import { LectureContentController } from './http/LectureContentController.js';
 import { PollController } from './http/PollController.js';
+import { FeatureConfig } from './http/schemas.js';
 import { SessionController } from './http/SessionController.js';
 
-export function createApp(c: Container): Hono<AppEnv> {
-  const app = new Hono<AppEnv>();
+/** The OpenAPI 3.1 document, built from the same schemas that check the requests. */
+export const openApiDocument = (app: OpenAPIHono<AppEnv>) =>
+  app.getOpenAPI31Document({
+    openapi: '3.1.0',
+    info: { title: 'ClassPulse Campus API', version: '2.0.0', description: 'Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer` or `admin`) is listed with its security; without one, any signed-in user may call it.' },
+    servers: [{ url: '/api' }],
+  });
+
+export function createApp(c: Container): OpenAPIHono<AppEnv> {
+  const app = createRouter();
   app.onError(handleError);
-  app.get('/health', (ctx) => ctx.json({ ok: true }));
+  app.openapi(createRoute({ method: 'get', path: '/health', tags: ['System'], summary: 'Liveness', responses: ok(z.object({ ok: z.boolean() })) }), (ctx) => ctx.json({ ok: true }, 200));
+  // The contract and its page are public: they describe the API and hold no data.
+  app.openAPIRegistry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer', description: 'The PocketBase token of the signed-in user' });
+  app.get('/openapi.json', (ctx) => ctx.json(openApiDocument(app)));
+  app.get('/docs', (ctx) => ctx.html(docsPage));
 
   app.use('*', requireUser(c.resolveUser));
-  app.get('/config', (ctx) => ctx.json({ exportFormats: c.exports.formats() }));
+  app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'Which exports this server offers', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats() }, 200));
   app.route('/', new AdminController(c.admins).routes());
   app.route('/', new CourseController(c.courses, c.sessions, c.linker).routes());
-  app.route('/sessions', new SessionController(c.sessions, c.attendance, c.exports, c.commentsExport).routes());
+  app.route('/', new SessionController(c.sessions, c.attendance, c.exports, c.commentsExport).routes());
   app.route('/', new AttendanceController(c.attendance, c.sessions, c.tokens, c.clock).routes());
   app.route('/', new ChallengeController(c.challenges, c.sessions, c.attendance).routes());
   app.route('/', new EngagementController(c.sessions, c.confusion, c.feed, c.feedback).routes());

@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { HTTPException } from 'hono/http-exception';
 import { CheckInRejected } from '../attendance/AttendanceService.js';
 import { TokenError } from '../attendance/QrTokenService.js';
 import { DomainError, ForbiddenError, NotFoundError } from '../shared/errors.js';
@@ -10,7 +11,9 @@ export class ValidationError extends DomainError {
   }
 }
 
-export function handleError(err: Error, c: Context) {
+export function handleError(thrown: Error, c: Context) {
+  // The request validator throws its own error for a body that is not JSON or not a form.
+  const err = thrown instanceof HTTPException && thrown.status === 400 ? new ValidationError(thrown.message) : thrown;
   const status: ContentfulStatusCode =
     err instanceof ValidationError || err instanceof TokenError ? 400
     : err instanceof ForbiddenError ? 403

@@ -1,13 +1,17 @@
-import { Hono } from 'hono';
+import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import { MAX_NOTES } from '../ai/HomeworkGuideGenerator.js';
 import type { SessionService } from '../attendance/SessionService.js';
 import type { HomeworkAnalysisService } from '../content/HomeworkAnalysisService.js';
 import type { FileInput } from '../content/repositories.js';
 import type { Assignment, AssignmentInsights, Submission } from '../content/types.js';
 import { ForbiddenError } from '../shared/errors.js';
-import { type AppEnv, requireLecturer } from './auth.js';
+import { type AppEnv } from './auth.js';
+import { accepted, created, createRouter, file, form, Id, json, lecturer, ok, signedIn } from './contract.js';
 import { participant } from './EngagementController.js';
 import { ValidationError } from './errors.js';
+import * as S from './schemas.js';
+
+const SolutionForm = z.object({ files: file('One PDF, or up to 10 photos; up to 20 MB together') });
 
 export const MAX_HOMEWORK_BYTES = 20 * 1024 * 1024;
 export const MAX_SOLUTION_BYTES = 20 * 1024 * 1024;
@@ -72,110 +76,252 @@ export class HomeworkController {
     private readonly sessions: SessionService,
   ) {}
 
-  routes(): Hono<AppEnv> {
-    const app = new Hono<AppEnv>();
+  routes(): OpenAPIHono<AppEnv> {
+    const app = createRouter();
 
     // Multipart {title, file (PDF), dueAt?, sessionId?, notes?}: the AI reads the PDF in the background.
-    app.post('/courses/:id/assignments', requireLecturer, async (c) => {
-      const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);
-      const body = await c.req.parseBody();
-      const file = body.file;
-      if (!(file instanceof File) || file.size === 0) throw new ValidationError('file is required');
-      if (file.type !== 'application/pdf') throw new ValidationError('המטלה צריכה להיות קובץ PDF');
-      if (file.size > MAX_HOMEWORK_BYTES) throw new ValidationError('הקובץ גדול מ-20MB');
-      const title = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : '';
-      const dueAt = typeof body.dueAt === 'string' && body.dueAt ? new Date(body.dueAt) : undefined;
-      if (dueAt && Number.isNaN(dueAt.getTime())) throw new ValidationError('dueAt must be an ISO date');
-      let sessionId: string | undefined;
-      if (typeof body.sessionId === 'string' && body.sessionId) {
-        const session = await this.sessions.get(body.sessionId);
-        if (session.courseId !== course.id) throw new ValidationError('the lesson is not in this course');
-        sessionId = session.id;
-      }
-      const notes = notesOf(body.notes);
-      const assignment = await this.homework.publish(course, { title, dueAt, sessionId, notes }, await toInput(file));
-      return c.json(assignmentDto(assignment), 201);
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/courses/{id}/assignments',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Publish homework',
+        request: { params: Id, body: form(z.object({ file: file('The homework as a PDF, up to 20 MB'), title: z.string(), dueAt: z.string().optional(), sessionId: z.string().optional(), notes: z.string().optional() })) },
+        responses: created(S.Assignment),
+      }),
+      async (c) => {
+        const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);
+        const body = await c.req.parseBody();
+        const file = body.file;
+        if (!(file instanceof File) || file.size === 0) throw new ValidationError('file is required');
+        if (file.type !== 'application/pdf') throw new ValidationError('המטלה צריכה להיות קובץ PDF');
+        if (file.size > MAX_HOMEWORK_BYTES) throw new ValidationError('הקובץ גדול מ-20MB');
+        const title = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : '';
+        const dueAt = typeof body.dueAt === 'string' && body.dueAt ? new Date(body.dueAt) : undefined;
+        if (dueAt && Number.isNaN(dueAt.getTime())) throw new ValidationError('dueAt must be an ISO date');
+        let sessionId: string | undefined;
+        if (typeof body.sessionId === 'string' && body.sessionId) {
+          const session = await this.sessions.get(body.sessionId);
+          if (session.courseId !== course.id) throw new ValidationError('the lesson is not in this course');
+          sessionId = session.id;
+        }
+        const notes = notesOf(body.notes);
+        const assignment = await this.homework.publish(course, { title, dueAt, sessionId, notes }, await toInput(file));
+        return c.json(assignmentDto(assignment), 201);
+      },
+    );
 
     // The whole rubric, with the expected answers and the lecturer's notes: never sent to students.
-    app.get('/assignments/:id/rubric', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      return c.json(await this.homework.rubric(assignment));
-    });
+    app.openapi(
+      createRoute({
+        method: 'get',
+        path: '/assignments/{id}/rubric',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'The hidden rubric and notes',
+        request: { params: Id },
+        responses: ok(S.Rubric),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        return c.json(await this.homework.rubric(assignment), 200);
+      },
+    );
 
-    app.put('/assignments/:id/rubric', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      const body = await c.req.json().catch(() => ({}));
-      return c.json(assignmentDto(await this.homework.regenerateRubric(assignment, notesOf((body as { notes?: unknown }).notes))));
-    });
+    app.openapi(
+      createRoute({
+        method: 'put',
+        path: '/assignments/{id}/rubric',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Rebuild with new notes',
+        request: { params: Id, body: json(z.object({ notes: z.string().nullish() })) },
+        responses: ok(S.Assignment),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        return c.json(assignmentDto(await this.homework.regenerateRubric(assignment, notesOf(c.req.valid('json').notes))), 200);
+      },
+    );
 
-    app.post('/assignments/:id/guide/retry', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      return c.json(assignmentDto(await this.homework.retryGuide(assignment)));
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/assignments/{id}/guide/retry',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Retry a failed rubric',
+        request: { params: Id },
+        responses: ok(S.Assignment),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        return c.json(assignmentDto(await this.homework.retryGuide(assignment)), 200);
+      },
+    );
 
-    app.delete('/assignments/:id', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      await this.homework.remove(assignment);
-      return c.json({ ok: true });
-    });
+    app.openapi(
+      createRoute({
+        method: 'delete',
+        path: '/assignments/{id}',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Delete homework',
+        request: { params: Id },
+        responses: ok(S.Done),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        await this.homework.remove(assignment);
+        return c.json({ ok: true }, 200);
+      },
+    );
 
     // Multipart files[]: a practice check; the files are not kept.
-    app.post('/assignments/:id/checks', async (c) => {
-      const student = participant(c.get('user'));
-      const assignment = await this.homework.getAssignment(c.req.param('id'));
-      const submission = await this.homework.check(assignment, student, await solutionFiles(await c.req.parseBody({ all: true })));
-      return c.json(submissionDto(submission), 202);
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/assignments/{id}/checks',
+        ...signedIn,
+        tags: ['Homework'],
+        summary: 'Feedback check',
+        request: { params: Id, body: form(SolutionForm) },
+        responses: accepted(S.Submission),
+      }),
+      async (c) => {
+        const student = participant(c.get('user'));
+        const assignment = await this.homework.getAssignment(c.req.param('id'));
+        const submission = await this.homework.check(assignment, student, await solutionFiles(await c.req.parseBody({ all: true })));
+        return c.json(submissionDto(submission), 202);
+      },
+    );
 
     // Multipart files[]: the final hand-in, kept for the lecturer and graded by the AI in the background.
-    app.post('/assignments/:id/handin', async (c) => {
-      const student = participant(c.get('user'));
-      const assignment = await this.homework.getAssignment(c.req.param('id'));
-      const submission = await this.homework.handIn(assignment, student, await solutionFiles(await c.req.parseBody({ all: true })));
-      return c.json(submissionDto(submission), 202);
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/assignments/{id}/handin',
+        ...signedIn,
+        tags: ['Homework'],
+        summary: 'Final hand-in',
+        request: { params: Id, body: form(SolutionForm) },
+        responses: accepted(S.Submission),
+      }),
+      async (c) => {
+        const student = participant(c.get('user'));
+        const assignment = await this.homework.getAssignment(c.req.param('id'));
+        const submission = await this.homework.handIn(assignment, student, await solutionFiles(await c.req.parseBody({ all: true })));
+        return c.json(submissionDto(submission), 202);
+      },
+    );
 
-    app.post('/submissions/:id/final/retry', requireLecturer, async (c) => {
-      const submission = await this.homework.getSubmission(c.req.param('id'));
-      await this.ownedAssignment(submission.assignmentId, c.get('user').id);
-      return c.json(submissionDto(await this.homework.retryFinal(submission), true));
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/submissions/{id}/final/retry',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Retry grading',
+        request: { params: Id },
+        responses: ok(S.Submission),
+      }),
+      async (c) => {
+        const submission = await this.homework.getSubmission(c.req.param('id'));
+        await this.ownedAssignment(submission.assignmentId, c.get('user').id);
+        return c.json(submissionDto(await this.homework.retryFinal(submission), true), 200);
+      },
+    );
 
     // The lecturer's table: every student's row with the AI's grade of their hand-in.
-    app.get('/assignments/:id/submissions', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      return c.json((await this.homework.listSubmissions(assignment.id)).map((s) => submissionDto(s, true)));
-    });
+    app.openapi(
+      createRoute({
+        method: 'get',
+        path: '/assignments/{id}/submissions',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: "All students' checks and hand-ins",
+        request: { params: Id },
+        responses: ok(z.array(S.Submission)),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        return c.json((await this.homework.listSubmissions(assignment.id)).map((s) => submissionDto(s, true)), 200);
+      },
+    );
 
     // A student may read only their own submission; the lecturer any submission in their course.
-    app.get('/submissions/:id', async (c) => {
-      const user = c.get('user');
-      const submission = await this.homework.getSubmission(c.req.param('id'));
-      const lecturer = submission.studentId !== user.id;
-      if (lecturer) {
-        if (user.role !== 'lecturer') throw new ForbiddenError('Not your submission');
-        await this.ownedAssignment(submission.assignmentId, user.id);
-      }
-      const view = await this.homework.view(submission, { lecturer });
-      return c.json({ ...view, submission: submissionDto(view.submission, lecturer) });
-    });
+    app.openapi(
+      createRoute({
+        method: 'get',
+        path: '/submissions/{id}',
+        ...signedIn,
+        tags: ['Homework'],
+        summary: 'A check or hand-in',
+        request: { params: Id },
+        responses: ok(S.SubmissionView),
+      }),
+      async (c) => {
+        const user = c.get('user');
+        const submission = await this.homework.getSubmission(c.req.param('id'));
+        const lecturer = submission.studentId !== user.id;
+        if (lecturer) {
+          if (user.role !== 'lecturer') throw new ForbiddenError('Not your submission');
+          await this.ownedAssignment(submission.assignmentId, user.id);
+        }
+        const view = await this.homework.view(submission, { lecturer });
+        return c.json({ ...view, submission: submissionDto(view.submission, lecturer) }, 200);
+      },
+    );
 
     // Lecturer only: the graded hand-ins with names. Students get no ranking.
-    app.get('/assignments/:id/chart', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      return c.json(await this.homework.chart(assignment));
-    });
+    app.openapi(
+      createRoute({
+        method: 'get',
+        path: '/assignments/{id}/chart',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Chart of graded hand-ins',
+        request: { params: Id },
+        responses: ok(S.Chart),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        return c.json(await this.homework.chart(assignment), 200);
+      },
+    );
 
-    app.post('/assignments/:id/insights', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      return c.json(await this.lecturerInsights(assignment.id, await this.homework.buildInsights(assignment)));
-    });
+    app.openapi(
+      createRoute({
+        method: 'post',
+        path: '/assignments/{id}/insights',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Build common mistakes and similar pairs',
+        request: { params: Id },
+        responses: ok(S.Insights),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        return c.json(await this.lecturerInsights(assignment.id, await this.homework.buildInsights(assignment)), 200);
+      },
+    );
 
-    app.get('/assignments/:id/insights', requireLecturer, async (c) => {
-      const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
-      return c.json(await this.lecturerInsights(assignment.id, await this.homework.getInsights(assignment.id)));
-    });
+    app.openapi(
+      createRoute({
+        method: 'get',
+        path: '/assignments/{id}/insights',
+        ...lecturer,
+        tags: ['Homework'],
+        summary: 'Read them',
+        request: { params: Id },
+        responses: ok(S.Insights),
+      }),
+      async (c) => {
+        const assignment = await this.ownedAssignment(c.req.param('id'), c.get('user').id);
+        return c.json(await this.lecturerInsights(assignment.id, await this.homework.getInsights(assignment.id)), 200);
+      },
+    );
 
     return app;
   }
