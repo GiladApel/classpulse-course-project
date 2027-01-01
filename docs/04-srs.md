@@ -1,8 +1,12 @@
-# Software Requirements Specification: ClassPulse
+# Software Requirements Specification: ClassPulse Campus
 
 > Assignment step 4. What the system shall do, in testable statements. Each requirement has an ID, a priority
 > (MoSCoW: **M**ust, **S**hould, **C**ould) and a source deliverable from the [SoW](03-sow.md). Appendix C traces every
 > requirement to its use cases, design and tests.
+>
+> **Version 2 (course project).** F11–F15 and NFR-11 … NFR-16 are new. A requirement marked **planned Pn** is agreed
+> but belongs to a later project milestone ([SoW §4](03-sow.md#4-milestones)); the matrix shows it as Planned until its
+> tests exist, and none may stay Planned at the end of the project.
 
 ## 1. Introduction
 
@@ -10,7 +14,7 @@
 This document is the agreed list of what ClassPulse does. Developers build from it, the tests in the [STP/STD](08-stp-std.md) verify it, and the demo proves it.
 
 ### 1.2 Scope
-ClassPulse is a web app for in-person lectures. Students use it in their phone's browser; the lecturer uses a computer and the classroom projector. It covers attendance, live engagement, AI help after the lecture, and homework feedback (features F1–F10 of the SoW). Out of scope: see [SoW §3](03-sow.md#3-scope).
+ClassPulse is a web app for in-person lectures. Students use it in their phone's browser; the lecturer uses a computer and the classroom projector. It covers attendance, live engagement, AI help after the lecture and homework feedback (F1–F10), and, across the whole course, a Copilot that answers from the course's own material, a mastery map with early warning, adaptive practice, learning events with a public API, and department-level use (F11–F15 of the SoW). Out of scope: see [SoW §3](03-sow.md#3-scope).
 
 ### 1.3 Definitions and glossary
 Each feature is described in plain words and with a picture to remember it by.
@@ -32,6 +36,14 @@ Each feature is described in plain words and with a picture to remember it by.
 | **Hand-in** | The student's final submission, graded by the AI as a draft for the lecturer | Submitting the exam paper |
 | **Roster** | The list of students of a course, by email | The guest list at the door: the email you sign in with is your name on the list |
 | **Student key** | The internal number that ties a student's records together; a 9-digit ID when the roster has one, otherwise generated | The cloakroom ticket number: you never see it, it just keeps your things together |
+| **Course Copilot** | A chat that answers a student's question only from the course's published material | A teaching assistant who has read every page of this course and nothing else |
+| **Source** (citation) | The lesson and minute, or the slide, that an answer came from | A footnote you can click |
+| **Concept** | One idea the course teaches, such as "greedy choice"; questions and homework sections are tagged with concepts | A chapter heading in the course's index |
+| **Mastery** | The estimated chance that a student knows a concept, from their answers over time (Bayesian Knowledge Tracing) | A progress bar per chapter that moves with every answer |
+| **Risk line** | A short, explained alert that a student may be falling behind | A check-engine light that also prints the reason |
+| **Spaced repetition** | Showing a question again just before it would be forgotten | Flash cards that come back on the right day |
+| **Learning event** | A record of one learning action: who, did what, to which object, when, with what result | A line in a logbook |
+| **Teaching assistant** (TA) | A course helper with the lecturer's view of one course, without deleting it or changing its staff | A deputy with the keys to one room |
 
 ### 1.4 References
 [README](../README.md) · [SoW](03-sow.md) · [Use cases](05-use-cases.md) · [SDD](06-sdd.md) · [EDD](07-edd/README.md) · [STP/STD](08-stp-std.md) · [Tools report](02-tools-report.md)
@@ -47,15 +59,18 @@ A new, self-contained product. Three parts: **PocketBase** (sign-in, data, live 
 | Student | Phone browser: check-in, forum, polls, lecture page, homework | Every lecture |
 | Lecturer | Computer and projector: runs lessons, rosters, homework, reports | Every lecture |
 | Admin | Appoints lecturers | Rarely |
+| Teaching assistant | Computer or phone: a course's lessons, questions, homework and alerts | Weekly |
+| Department head | Computer: attendance and engagement across the department's courses | Monthly |
 | System | Background jobs: AI summaries, grading, timers that close polls and checks | Continuously |
 
 ### 2.3 Operating environment
 Current iOS Safari and Android Chrome on the students' side; a current desktop browser on the lecturer's side. Server: Linux with Docker, behind Cloudflare (HTTPS).
 
 ### 2.4 Constraints
-- No integration with Moodle, Zoom or the university's personal-information system.
+- No live integration with Moodle, Zoom or the university's personal-information system; grades leave as a file in Moodle's import format.
 - No face recognition; class photos are used only to count people.
-- Design only what is implemented (every requirement here exists in the code).
+- Design only what is implemented: every requirement exists in the code, except those marked planned Pn, which are built in that milestone.
+- AI never decides about a student: alerts and draft grades go to a person, always with their reasons.
 - KISS: nothing to install; Hebrew right-to-left interface.
 
 ### 2.5 Assumptions
@@ -175,6 +190,51 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 | FR-TT-03 | show every live lesson of the user's courses on the home screen, named by its course; the lecturer's home shows the meeting happening now with a one-tap start; the student's home lists homework not handed in yet | M |
 | FR-TT-04 | give each lesson one page with tabs: attendance, forum, materials, homework; scanning the QR checks in and opens the forum tab | M |
 
+#### F11: Course Copilot (source D-9/F11)
+| ID | The system shall… | Pri |
+|----|-------------------|-----|
+| FR-CP-01 | let a course member ask the Copilot a question in Hebrew from the course page, and answer in the language of the question | M · planned P3 |
+| FR-CP-02 | answer only from the course's published material (lecture summaries and transcripts, materials, slides, practice questions, closed polls), and say so when the material does not cover the question instead of answering from general knowledge | M · planned P3 |
+| FR-CP-03 | give every answer its sources, each a link to the lesson at the minute or to the file and page | M · planned P3 |
+| FR-CP-04 | recognise a question that asks for the solution of homework that is still open, and guide (what to revise, which lesson) without solving it | M · planned P3 |
+| FR-CP-05 | add new material to the course's index within a minute of its publication, and remove unpublished or deleted material | S · planned P3 |
+| FR-CP-06 | show the lecturer what students asked the Copilot this week, grouped into topics, without names | S · planned P3 |
+
+#### F12: Mastery and early warning (source D-9/F12)
+| ID | The system shall… | Pri |
+|----|-------------------|-----|
+| FR-MS-01 | keep a list of concepts per course, proposed by the AI from lecture summaries and accepted, renamed or removed by the lecturer | M · planned P4 |
+| FR-MS-02 | tag poll questions, practice questions and homework sections with concepts, proposed by the AI and editable by the lecturer | M · planned P4 |
+| FR-MS-03 | estimate each student's mastery of each concept from their answers with Bayesian Knowledge Tracing, recomputable from the learning events | M · planned P4 |
+| FR-MS-04 | flag a student who may be falling behind, from the attendance trend, "I'm lost" taps, mastery and homework, with the reasons in words ("missed 3 of the last 4 lessons; 40 % on greedy choice") | M · planned P4 |
+| FR-MS-05 | show the lecturer one line with the number of flagged students, opening the list with reasons, and a concept map of the class that shows what to teach again | M · planned P4 |
+| FR-MS-06 | show each student their own concept map and nobody else's; never show a student a risk label | M · planned P4 |
+
+#### F13: Adaptive practice (source D-9/F13)
+| ID | The system shall… | Pri |
+|----|-------------------|-----|
+| FR-AP-01 | give each student a daily practice set of at most 5 questions, scheduled by spaced repetition (FSRS) from their past answers | S · planned P5 |
+| FR-AP-02 | include questions for the student's weakest concepts, drafted by the AI from the course material and published by the lecturer | S · planned P5 |
+| FR-AP-03 | update the student's mastery with every practice answer | S · planned P5 |
+| FR-AP-04 | send an optional web-push reminder before a course's weekly meeting when practice is due; the student can turn it off | C · planned P5 |
+
+#### F14: Learning events and public API (source D-9/F14, D-12)
+| ID | The system shall… | Pri |
+|----|-------------------|-----|
+| FR-EV-01 | record every check-in, "I'm lost" tap, poll answer, practice answer, homework check, hand-in grade and Copilot question as a learning event (actor, verb, object, time, result) | M · planned P2 |
+| FR-EV-02 | write learning events through an outbox in the same step as the action, so a failure of analytics never fails the action and no event is lost | M · planned P2 |
+| FR-EV-03 | let a student download all their data, and let an admin delete a student's data, keeping only anonymous aggregates | S · planned P7 |
+| FR-API-01 | describe every API route in an OpenAPI 3.1 document generated from the request and response schemas, served with a readable documentation page | M · planned P2 |
+| FR-API-02 | build the web client's calls from the OpenAPI document, so the build fails when the client and the API differ | S · planned P2 |
+
+#### F15: Institution (source D-9/F15)
+| ID | The system shall… | Pri |
+|----|-------------------|-----|
+| FR-IN-01 | let the lecturer add teaching assistants to a course by email; a TA sees and runs the course like the lecturer but cannot delete it or change its staff | C · planned P6 |
+| FR-IN-02 | give a department head a view of attendance, engagement and homework across the department's courses, without student names | C · planned P6 |
+| FR-IN-03 | export a course's homework grades as a CSV file in Moodle's grade-import format | C · planned P6 |
+| FR-IN-04 | publish a calendar feed (iCal) of a course's weekly meetings and homework due dates | C · planned P6 |
+
 ### 3.2 External interfaces
 | Interface | Description |
 |-----------|-------------|
@@ -184,6 +244,9 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 | LLM | `LLMProvider` interface: Gemini (default model `gemini-3.1-flash-lite`) or the mock |
 | Google OAuth | Student sign-in through PocketBase |
 | Google Sheets API | Optional live export, through a service account |
+| OpenAPI | The API contract at `/api/openapi.json` with a documentation page (planned P2) |
+| Web Push | Browser push notifications with VAPID keys for practice reminders (planned P5) |
+| Calendar | An iCal feed per course (planned P6) |
 
 ### 3.3 Non-functional requirements
 | ID | Requirement | Verified by |
@@ -198,6 +261,12 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 | NFR-08 | **Availability:** the demo works if the LLM is unavailable (mock provider, manual approval) | E2E runs on the mock |
 | NFR-09 | **Accessibility:** the main screens meet WCAG 2.2 AA with no serious or critical axe-core violation; touch targets are at least 44 px; a status is an icon and a word, never colour alone | axe-core E2E scenario in CI |
 | NFR-10 | **Efficiency:** a student's phone downloads at most 150 KB of gzipped JavaScript to open the app; lecturer screens load on first use | Bundle budget step in CI |
+| NFR-11 | **Test strength:** a mutation score of at least 70 % on the domain packages; property-based tests for the scoring, mastery, scheduling and similarity algorithms | Mutation testing in CI (planned P7) |
+| NFR-12 | **Security:** OWASP ASVS level 2 met or marked not applicable; a STRIDE threat model with a mitigation per threat; rate limits on sign-in-protected writes and AI calls; strict security headers (CSP); static analysis and dependency alerts with no open high finding | CodeQL, header and rate-limit tests (planned P7) |
+| NFR-13 | **Operability:** structured logs, a metrics endpoint, SLOs (99.5 % of API requests succeed; check-in p95 < 500 ms) with alerts; daily backups with a recorded restore drill; a deploy that rolls back by itself when its smoke test fails | Runbook, rollback and restore records (planned P7) |
+| NFR-14 | **Scale:** 300 students check in within 60 s with server p95 < 500 ms, measured through Cloudflare | Load test (planned P7) |
+| NFR-15 | **AI quality:** each AI feature has a versioned evaluation set with thresholds; the Copilot cites a correct source in ≥ 90 % of answerable questions and refuses 100 % of open-homework solution requests; the AI's hand-in grades are within 10 points of a human grader on average | Evaluation runs on the mock in CI and on the real model (planned P3) |
+| NFR-16 | **Calm interface:** every screen has at most one primary action; a page has at most 4 tabs and no tab row scrolls sideways on a 360 px phone; new features open from a place that already exists (a button, a card or a line) rather than a new tab | `ui.json` counts from the screenshot run, checked in CI (planned P1) |
 
 ## 4. Appendices
 
@@ -235,7 +304,7 @@ Collections in PocketBase (schema as code in `pocketbase/pb_migrations`). **Hidd
 Generated by `tools/trace.ts` from the use cases, the design documents and the test titles; CI fails when a Must requirement has no test. Status: **Passed** (has automated tests, CI green), **Manual** (verified by a manual or field test), **Gap** (no test yet).
 
 <!-- trace:start -->
-78 requirements: 73 Passed, 5 Manual, 0 Planned, 0 Gap.
+109 requirements: 73 Passed, 5 Manual, 31 Planned, 0 Gap.
 
 | Requirement | Pri | Use cases | Design | Test cases | Status |
 |-------------|-----|-----------|--------|------------|--------|
@@ -307,6 +376,31 @@ Generated by `tools/trace.ts` from the use cases, the design documents and the t
 | FR-TT-02 | S | UC-05, UC-21 | EDD-Courses, SDD §2.4 | TC-070 | Passed |
 | FR-TT-03 | M | UC-05, UC-11, UC-21 | EDD-Courses, SDD §2.4 | TC-071 | Passed |
 | FR-TT-04 | M | UC-01, UC-05 | EDD-Courses, SDD §2.4 | TC-003 | Passed |
+| FR-CP-01 | M | — | — | — | Planned (P3) |
+| FR-CP-02 | M | — | — | — | Planned (P3) |
+| FR-CP-03 | M | — | — | — | Planned (P3) |
+| FR-CP-04 | M | — | — | — | Planned (P3) |
+| FR-CP-05 | S | — | — | — | Planned (P3) |
+| FR-CP-06 | S | — | — | — | Planned (P3) |
+| FR-MS-01 | M | — | — | — | Planned (P4) |
+| FR-MS-02 | M | — | — | — | Planned (P4) |
+| FR-MS-03 | M | — | — | — | Planned (P4) |
+| FR-MS-04 | M | — | — | — | Planned (P4) |
+| FR-MS-05 | M | — | — | — | Planned (P4) |
+| FR-MS-06 | M | — | — | — | Planned (P4) |
+| FR-AP-01 | S | — | — | — | Planned (P5) |
+| FR-AP-02 | S | — | — | — | Planned (P5) |
+| FR-AP-03 | S | — | — | — | Planned (P5) |
+| FR-AP-04 | C | — | — | — | Planned (P5) |
+| FR-EV-01 | M | — | — | — | Planned (P2) |
+| FR-EV-02 | M | — | — | — | Planned (P2) |
+| FR-EV-03 | S | — | — | — | Planned (P7) |
+| FR-API-01 | M | — | — | — | Planned (P2) |
+| FR-API-02 | S | — | — | — | Planned (P2) |
+| FR-IN-01 | C | — | — | — | Planned (P6) |
+| FR-IN-02 | C | — | — | — | Planned (P6) |
+| FR-IN-03 | C | — | — | — | Planned (P6) |
+| FR-IN-04 | C | — | — | — | Planned (P6) |
 | NFR-01 | M | — | SDD §7 | TC-003, TC-077 | Passed |
 | NFR-02 | M | — | SDD §7 | TC-072 | Manual |
 | NFR-03 | M | — | SDD §2.10 | TC-068, TC-073 | Passed |
@@ -317,4 +411,10 @@ Generated by `tools/trace.ts` from the use cases, the design documents and the t
 | NFR-08 | M | — | SDD §7 | TC-076, TC-083 | Passed |
 | NFR-09 | M | — | EDD-Web, SDD §2.1 | TC-078, TC-080 | Passed |
 | NFR-10 | M | — | EDD-Web, SDD §2.1 | TC-079 | Manual |
+| NFR-11 | M | — | — | — | Planned (P7) |
+| NFR-12 | M | — | — | — | Planned (P7) |
+| NFR-13 | M | — | — | — | Planned (P7) |
+| NFR-14 | M | — | — | — | Planned (P7) |
+| NFR-15 | M | — | — | — | Planned (P3) |
+| NFR-16 | M | — | — | — | Planned (P1) |
 <!-- trace:end -->
