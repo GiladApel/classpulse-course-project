@@ -1,4 +1,4 @@
-import type { Repository } from '../infra/Repository.js';
+import type { EventfulRepository, Repository } from '../infra/Repository.js';
 import type { Assignment, AssignmentInsights, GuideOutline, GuideStatus, Material, PracticeQuestion, Recording, ReviewGuide, Submission } from './types.js';
 
 export type FileInput = { data: Buffer; filename: string; mimeType: string };
@@ -19,7 +19,7 @@ export interface AssignmentRepository extends Repository<Assignment> {
   delete(id: string): Promise<void>;
 }
 
-export interface SubmissionRepository extends Repository<Submission> {
+export interface SubmissionRepository extends Repository<Submission>, Pick<EventfulRepository<Submission>, 'updateWithEvent'> {
   findByAssignmentAndStudent(assignmentId: string, studentNumber: string): Promise<Submission | null>;
   listByAssignment(assignmentId: string): Promise<Submission[]>;
   /** API-only (hidden field). */

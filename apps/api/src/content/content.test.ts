@@ -437,6 +437,30 @@ describe('HomeworkAnalysisService', () => {
     expect(await svc.getSubmission(direct.id)).toMatchObject({ checkCount: 0, report: null, finalStatus: 'done' });
   });
 
+  it('records a finished check and a graded hand-in as learning events with the score of each section; a failed check leaves none', async () => {
+    const a = await ready();
+    fx.review_homework_solution = { sections: [{ id: 'nope' }] };
+    await svc.check(a, student('1'), solution());
+    await queue.idle();
+    expect(subs.events).toEqual([]);
+
+    fx.review_homework_solution = DEFAULT_FIXTURES.review_homework_solution;
+    await svc.check(a, student('1'), solution());
+    await queue.idle();
+    await svc.handIn(a, student('1'), solution());
+    await queue.idle();
+    const marks = (await subs.findByAssignmentAndStudent(a.id, '1'))!.finalReport!.marks;
+    expect(subs.events.map((e) => e.verb)).toEqual(['checked', 'graded']);
+    expect(subs.events[1]).toEqual({
+      at: T0,
+      actor: '1',
+      verb: 'graded',
+      object: { type: 'homework', id: a.id },
+      context: { courseId: 'c1' },
+      result: { score: 0.36, sections: Object.fromEntries(marks.map((m) => [m.id, m.score / 100])) },
+    });
+  });
+
   it('a failed grading keeps the files and the lecturer can run it again', async () => {
     const a = await ready();
     fx.review_homework_solution = { sections: [] };

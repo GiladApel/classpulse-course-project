@@ -76,6 +76,30 @@ describe('AttendanceService', () => {
     expect(await s.listForSession('sess1')).toHaveLength(1);
   });
 
+  it('records one learning event per change of attendance, and none for a repeated check-in or removal', async () => {
+    const s = svc([]);
+    const { record } = await s.checkIn(makeCtx());
+    await s.checkIn(makeCtx());
+    await s.remove(record.id, 'not in class');
+    await s.remove(record.id, 'another reason');
+    clock.advance(60_000);
+    await s.manualApprove(makeSession(), record.studentNumber, 'x', 'ok');
+    await s.manualApprove(makeSession(), '555', 'יוסי', 'טלפון מת');
+    expect(repo.events.map((e) => [e.verb, e.actor])).toEqual([
+      ['checked-in', record.studentNumber],
+      ['removed', record.studentNumber],
+      ['checked-in', record.studentNumber],
+      ['checked-in', '555'],
+    ]);
+    expect(repo.events[2]).toEqual({
+      at: new Date(T0.getTime() + 60_000),
+      actor: record.studentNumber,
+      verb: 'checked-in',
+      object: { type: 'lesson', id: 'sess1' },
+      context: { sessionId: 'sess1' },
+    });
+  });
+
   it('remove of an unknown record throws NOT_FOUND', async () => {
     await expect(svc([]).remove('nope', 'x')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });

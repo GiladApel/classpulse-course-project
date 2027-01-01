@@ -2,6 +2,7 @@ import type { Attachment } from '../ai/LLMProvider.js';
 import type { McqGenerator } from '../ai/McqGenerator.js';
 import type { LessonParticipation } from '../attendance/LessonAccess.js';
 import type { Session } from '../attendance/types.js';
+import { learningEvents } from '../events/learningEvents.js';
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, NotFoundError } from '../shared/errors.js';
 import type { PollRepository, PollVoteRepository } from './repositories.js';
@@ -85,7 +86,10 @@ export class PollService {
     await this.attendance.requireParticipant(poll.sessionId, student.studentNumber);
     if (await this.votes.exists(pollId, student.studentNumber)) throw new DomainError('ALREADY_VOTED', 'כבר הצבעת בסקר הזה');
     try {
-      await this.votes.create({ pollId, studentId: student.id, studentNumber: student.studentNumber, optionIndex });
+      await this.votes.createWithEvent(
+        { pollId, studentId: student.id, studentNumber: student.studentNumber, optionIndex },
+        learningEvents.answered(poll, student.studentNumber, optionIndex, this.clock.now()),
+      );
     } catch {
       throw new DomainError('ALREADY_VOTED', 'כבר הצבעת בסקר הזה');
     }

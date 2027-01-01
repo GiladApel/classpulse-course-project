@@ -1,6 +1,7 @@
 import type { AttendanceService } from '../attendance/AttendanceService.js';
 import type { LessonParticipation } from '../attendance/LessonAccess.js';
 import type { Session } from '../attendance/types.js';
+import { learningEvents } from '../events/learningEvents.js';
 import type { Clock } from '../infra/Clock.js';
 import { DomainError } from '../shared/errors.js';
 import type { LostSignalRepository } from './repositories.js';
@@ -30,7 +31,8 @@ export class ConfusionMeter {
     if (sinceMs < this.cooldownSec * 1000) {
       return { accepted: false, retryInSec: Math.ceil((this.cooldownSec * 1000 - sinceMs) / 1000) };
     }
-    await this.signals.create({ sessionId: session.id, studentId: student.id, studentNumber: student.studentNumber, at: now });
+    const signal = { sessionId: session.id, studentId: student.id, studentNumber: student.studentNumber, at: now };
+    await this.signals.createWithEvent(signal, learningEvents.lost(signal));
     return { accepted: true, retryInSec: this.cooldownSec };
   }
 

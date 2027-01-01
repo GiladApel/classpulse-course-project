@@ -1,8 +1,7 @@
-import type { Repository } from '../infra/Repository.js';
+import type { EventfulRepository, Repository } from '../infra/Repository.js';
 import type { FeedPost, LessonFeedback, LostSignal, Poll, PollVote, PostVote } from './types.js';
 
-export interface LostSignalRepository {
-  create(data: Omit<LostSignal, 'id'>): Promise<LostSignal>;
+export interface LostSignalRepository extends Pick<EventfulRepository<LostSignal>, 'createWithEvent'> {
   lastFor(sessionId: string, studentNumber: string): Promise<LostSignal | null>;
   listSince(sessionId: string, since: Date): Promise<LostSignal[]>;
 }
@@ -25,9 +24,8 @@ export interface PollRepository extends Repository<Poll> {
   listOpenExpired(now: Date): Promise<Poll[]>;
 }
 
-export interface PollVoteRepository {
-  /** Throws on a duplicate (poll, studentNumber). */
-  create(data: Omit<PollVote, 'id'>): Promise<PollVote>;
+/** `createWithEvent` throws on a duplicate (poll, studentNumber). */
+export interface PollVoteRepository extends Pick<EventfulRepository<PollVote>, 'createWithEvent'> {
   exists(pollId: string, studentNumber: string): Promise<boolean>;
   listByPoll(pollId: string): Promise<PollVote[]>;
 }

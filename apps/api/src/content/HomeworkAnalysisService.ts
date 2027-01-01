@@ -5,6 +5,7 @@ import type { CourseService } from '../attendance/CourseService.js';
 import type { Course } from '../attendance/types.js';
 import type { Participant } from '../engagement/types.js';
 import type { BackgroundQueue } from '../infra/BackgroundQueue.js';
+import { learningEvents } from '../events/learningEvents.js';
 import type { Clock } from '../infra/Clock.js';
 import { ConflictError, DomainError, NotFoundError } from '../shared/errors.js';
 import { Fingerprinter } from './Fingerprinter.js';
@@ -153,9 +154,14 @@ export class HomeworkAnalysisService {
 
   async review(submissionId: string, assignment: Assignment, solution: FileInput[]): Promise<void> {
     try {
-      const { report, total } = await this.grade(assignment, solution, false);
+      const review = await this.grade(assignment, solution, false);
       const current = await this.getSubmission(submissionId);
-      await this.submissions.update(submissionId, { status: 'done', error: '', report, total, checkCount: current.checkCount + 1, reviewedAt: this.clock.now() });
+      const now = this.clock.now();
+      await this.submissions.updateWithEvent(
+        submissionId,
+        { status: 'done', error: '', ...review, checkCount: current.checkCount + 1, reviewedAt: now },
+        learningEvents.reviewed('checked', assignment, current.studentNumber, review, now),
+      );
     } catch (e) {
       console.error(`Check ${submissionId} failed:`, e);
       const error = e instanceof LLMOutputError ? 'ה-AI לא החזיר בדיקה תקינה — נסו שוב (הבדיקה לא נספרה)' : 'הבדיקה נכשלה — נסו שוב (הבדיקה לא נספרה)';
@@ -182,8 +188,12 @@ export class HomeworkAnalysisService {
       const submission = await this.getSubmission(submissionId);
       const assignment = await this.getAssignment(submission.assignmentId);
       const files = await this.submissions.getFiles(submissionId);
-      const { report, total } = await this.grade(assignment, files, true);
-      await this.submissions.update(submissionId, { finalStatus: 'done', finalError: '', finalReport: report, finalTotal: total });
+      const review = await this.grade(assignment, files, true);
+      await this.submissions.updateWithEvent(
+        submissionId,
+        { finalStatus: 'done', finalError: '', finalReport: review.report, finalTotal: review.total },
+        learningEvents.reviewed('graded', assignment, submission.studentNumber, review, this.clock.now()),
+      );
       await this.fingerprint(submissionId, files);
     } catch (e) {
       console.error(`Grading ${submissionId} failed:`, e);

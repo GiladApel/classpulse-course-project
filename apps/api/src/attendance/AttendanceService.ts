@@ -1,3 +1,4 @@
+import { learningEvents } from '../events/learningEvents.js';
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, NotFoundError } from '../shared/errors.js';
 import type { CheckInContext, CheckInRule } from './CheckInRule.js';
@@ -31,15 +32,13 @@ export class AttendanceService {
     }
 
     try {
-      const record = await this.repo.create({
+      const record = await this.createRecord({
         sessionId: ctx.session.id,
         studentId: ctx.studentId,
         studentNumber: ctx.studentNumber,
         studentName: ctx.studentName,
         deviceId: ctx.deviceId,
-        checkedInAt: this.clock.now(),
         method: 'qr',
-        status: 'present',
         note: '',
       });
       return { record, alreadyCheckedIn: false };
@@ -54,22 +53,21 @@ export class AttendanceService {
   async manualApprove(session: Session, studentNumber: string, studentName: string, note: string): Promise<AttendanceRecord> {
     const existing = await this.repo.findBySessionAndStudentNumber(session.id, studentNumber);
     if (existing && existing.status !== 'removed') return existing;
-    if (existing) return this.repo.update(existing.id, { status: 'present', method: 'manual', note });
-    return this.repo.create({
-      sessionId: session.id,
-      studentNumber,
-      studentName,
-      deviceId: '',
-      checkedInAt: this.clock.now(),
-      method: 'manual',
-      status: 'present',
-      note,
-    });
+    if (existing) return this.repo.updateWithEvent(existing.id, { status: 'present', method: 'manual', note }, learningEvents.checkedIn(existing, this.clock.now()));
+    return this.createRecord({ sessionId: session.id, studentNumber, studentName, deviceId: '', method: 'manual', note });
+  }
+
+  private createRecord(data: Omit<AttendanceRecord, 'id' | 'checkedInAt' | 'status'>): Promise<AttendanceRecord> {
+    const now = this.clock.now();
+    return this.repo.createWithEvent({ ...data, checkedInAt: now, status: 'present' }, learningEvents.checkedIn(data, now));
   }
 
   async remove(recordId: string, reason: string): Promise<AttendanceRecord> {
-    await this.mustGet(recordId);
-    return this.repo.update(recordId, { status: 'removed', note: reason });
+    const record = await this.mustGet(recordId);
+    const change = { status: 'removed' as const, note: reason };
+    // Removing twice only changes the note: the check-in is already taken back.
+    if (record.status === 'removed') return this.repo.update(recordId, change);
+    return this.repo.updateWithEvent(recordId, change, learningEvents.removed(record, this.clock.now()));
   }
 
   /** Marks a record for lecturer review (e.g. failed challenge). Removed records stay removed. */

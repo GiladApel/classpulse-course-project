@@ -1,8 +1,11 @@
+import type { LearningEvent } from '../events/types.js';
 import { NotFoundError } from '../shared/errors.js';
-import type { Entity, Repository } from './Repository.js';
+import type { Entity, EventfulRepository, Repository } from './Repository.js';
 
-export class InMemoryRepository<T extends Entity> implements Repository<T> {
+export class InMemoryRepository<T extends Entity> implements Repository<T>, EventfulRepository<T> {
   protected items = new Map<string, T>();
+  /** The learning events written with this repository's records, in order. */
+  readonly events: LearningEvent[] = [];
   private seq = 0;
 
   async get(id: string): Promise<T | null> {
@@ -21,6 +24,18 @@ export class InMemoryRepository<T extends Entity> implements Repository<T> {
     const next = { ...current, ...data };
     this.items.set(id, next);
     return next;
+  }
+
+  async createWithEvent(data: Omit<T, 'id'>, event: LearningEvent): Promise<T> {
+    const item = await this.create(data);
+    this.events.push(event);
+    return item;
+  }
+
+  async updateWithEvent(id: string, data: Partial<Omit<T, 'id'>>, event: LearningEvent): Promise<T> {
+    const item = await this.update(id, data);
+    this.events.push(event);
+    return item;
   }
 
   protected all(): T[] {

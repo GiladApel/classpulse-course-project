@@ -61,6 +61,14 @@ describe('ConfusionMeter', () => {
     expect((await meter.record(session, dana)).accepted).toBe(true);
   });
 
+  it('records a learning event for a counted signal only', async () => {
+    const signals = new InMemoryLostSignalRepository();
+    const m = new ConfusionMeter(signals, attendance, clock, 60);
+    await m.record(session, dana);
+    await m.record(session, dana); // inside the cooldown
+    expect(signals.events).toEqual([{ at: T0, actor: '111', verb: 'lost', object: { type: 'lesson', id: session.id }, context: { sessionId: session.id } }]);
+  });
+
   it('level counts distinct students in the rolling window, relative to present', async () => {
     await meter.record(session, dana);
     clock.advance(61_000);
@@ -183,6 +191,24 @@ describe('PollService', () => {
     expect(await polls.closeExpired()).toBe(1);
     expect(await polls.get(draft.id)).toMatchObject({ status: 'closed', results: { counts: [1, 0], total: 1 } });
     expect(await polls.closeExpired()).toBe(0);
+  });
+
+  it('records each vote as an answer: right, wrong, or neither in an opinion poll', async () => {
+    const votes = new InMemoryPollVoteRepository();
+    const svc = new PollService(new InMemoryPollRepository(), votes, attendance, new McqGenerator(new MockProvider()), clock);
+    const quiz = await svc.create(session, { question: 'מה נכון?', options: ['א', 'ב'], correctIndex: 1 }, 'manual');
+    await svc.open(session, quiz.id);
+    await svc.vote(quiz.id, dana, 1);
+    await svc.vote(quiz.id, avi, 0);
+    await code(svc.vote(quiz.id, avi, 1)); // ALREADY_VOTED
+    const opinion = await svc.create(session, { question: 'מי הבין?', options: ['כן', 'לא'], correctIndex: null }, 'manual');
+    await svc.open(session, opinion.id);
+    await svc.vote(opinion.id, dana, 0);
+    expect(votes.events.map((e) => [e.actor, e.verb, e.object.id, e.result?.correct])).toEqual([
+      ['111', 'answered', quiz.id, true],
+      ['222', 'answered', quiz.id, false],
+      ['111', 'answered', opinion.id, null],
+    ]);
   });
 
   it('create → open → vote → close with tallies and reveal', async () => {

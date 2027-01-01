@@ -1,7 +1,7 @@
-import type { Repository } from '../infra/Repository.js';
+import type { EventfulRepository, Repository } from '../infra/Repository.js';
 import type { AttendanceRecord, Course, CourseSlot, Enrollment, Session } from './types.js';
 
-export interface AttendanceRepository extends Repository<AttendanceRecord> {
+export interface AttendanceRepository extends Repository<AttendanceRecord>, EventfulRepository<AttendanceRecord> {
   findBySessionAndStudentNumber(sessionId: string, studentNumber: string): Promise<AttendanceRecord | null>;
   findBySessionAndDevice(sessionId: string, deviceId: string): Promise<AttendanceRecord | null>;
   listBySession(sessionId: string): Promise<AttendanceRecord[]>;
