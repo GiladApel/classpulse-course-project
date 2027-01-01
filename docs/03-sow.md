@@ -1,7 +1,9 @@
-# Statement of Work: ClassPulse
+# Statement of Work: ClassPulse Campus
 
-> Assignment step 3. What is delivered, when, at what cost, and how each delivery is accepted.
+> What is delivered, when, at what cost, and how each delivery is accepted.
 > Requirements in the [SRS](04-srs.md) trace back to the deliverable IDs below (D-n).
+>
+> **Version 2 (course project, 2027-01-01).** Version 1 was Assignment 2 (tag `ex2-v1.0`): one lecture at a time, F1–F10. Version 2 is the final course project: it keeps every v1 commitment and adds the course as a whole (F11–F15), product-level engineering (NFR-11 … NFR-16) and the evidence D-12 … D-16. Project milestones are numbered P0–P8 so they do not clash with the v1 milestones M1–M21.
 
 ## 1. Objectives
 
@@ -15,8 +17,13 @@
 | G-2 | The lecturer knows, during the lecture, who is lost and what they ask | F3, F4 live on the projector and the dashboard |
 | G-3 | After the lecture, everyone gets the material, and the lecturer gets a report that helps improve the next one | F5, F7, F8 |
 | G-4 | Homework feedback before the hand-in, and a draft grade for the lecturer | F6 |
+| G-5 | The lecturer sees who is falling behind, and why, weeks before the exam | F12; the pilot (D-16) |
+| G-6 | A student's question is answered from the course's own material, with the source, at any hour | F11; the Copilot evaluation (D-13) |
+| G-7 | Each student practises what they are weak at, a few minutes at a time | F13 |
+| G-8 | Product-level engineering, proven by measurement rather than claimed | NFR-11 … NFR-15; D-12 … D-15 |
+| G-9 | More capability without a busier screen | NFR-16 |
 
-**Background.** Assignment 2 of *Introduction to Software Engineering* (Ariel University): design a KISS, LLM-ready teaching tool, build it, and prove it in a 10-minute live demo in class. One developer, with an AI coding assistant as a tool.
+**Background.** Assignment 2 of *Introduction to Software Engineering* (Ariel University) asked for a KISS, LLM-ready teaching tool, built and proven in a 10-minute live demo in class (v1). The final course project extends it (v2). One developer, with an AI coding assistant as a tool.
 
 ## 2. Deliverables
 
@@ -30,9 +37,14 @@
 | D-6 | [SDD](06-sdd.md) | Every requirement is allocated to a component | Allocation table |
 | D-7 | [EDD](07-edd/README.md): class, sequence and state diagrams, API docs | Class and method names match the code; all Mermaid renders | mermaid-cli, review |
 | D-8 | [STP / STD](08-stp-std.md) | A test plan per class; numbered test cases traced to requirements | CI, trace matrix |
-| D-9 | The web app (features F1–F10 below), deployed | Reachable over HTTPS from students' phones; all automated tests pass | CI, live URL |
+| D-9 | The web app (features F1–F15 below), deployed | Reachable over HTTPS from students' phones; all automated tests pass | CI, live URL |
 | D-10 | [Demo plan](10-demo-plan.md) and the 10-minute live demo | Every demo step maps to a requirement; a backup video exists | The lecturer, in class |
 | D-11 | [Conclusion](11-conclusion.md) | Results, plan vs. actual, retrospective | Review |
+| D-12 | API documentation generated from the code (OpenAPI 3.1) | Every route is in the spec; the web client is generated from it, so the build fails if they differ | CI |
+| D-13 | AI evaluation report | Each AI feature has a versioned evaluation set and a recorded score against the thresholds in its ADR | Eval run in CI (mock) and on the real model |
+| D-14 | Security and privacy pack: threat model (STRIDE), OWASP ASVS L2 checklist, privacy impact assessment | Every threat has a mitigation or an accepted risk; every ASVS item is met, not applicable or planned | Review, CodeQL in CI |
+| D-15 | Operations runbook: SLOs, metrics, backups with a restore drill, deploy with rollback | The restore drill and a rollback were run and recorded | Review |
+| D-16 | Pilot report | Real use in a class, with a SUS questionnaire and usage numbers | Review |
 
 **D-9 features.**
 
@@ -48,21 +60,28 @@
 | F8 Lecture comments | Anonymous comments for 7 days, exported to Excel | Should |
 | F9 Administration | Admins appoint lecturers; lecturers create courses | Must |
 | F10 Enrollment and timetable | Roster by email, weekly timetable, live lessons on the home screen | Must |
+| F11 Course Copilot | A student asks in Hebrew; the answer comes only from the course's published material, with the lesson and minute or the slide; it guides instead of solving open homework | Must |
+| F12 Mastery and early warning | Concepts per course, mastery per student and concept, an explained risk line for the lecturer, the student's own map | Must |
+| F13 Adaptive practice | Spaced repetition of practice questions, new questions for weak concepts, a reminder before the lesson | Should |
+| F14 Learning events and public API | Every learning action recorded as a statement; an OpenAPI contract and a generated client | Must |
+| F15 Institution | A teaching-assistant role, a department view across courses, grade export in Moodle's CSV format and a calendar feed | Could |
 
 ## 3. Scope
 
-**In scope:** F1–F10 as specified in the SRS, in Hebrew (RTL), in the phone's browser and on a computer; one deployment that serves the class during the demo.
+**In scope:** F1–F15 as specified in the SRS, in Hebrew (RTL), in the phone's browser and on a computer; one deployment that serves the class during the demo.
 
 **Out of scope** (stated so that a new idea is not "included" by default):
 
 | Item | Why |
 |------|-----|
 | **Zoom / Meet attendance** | The tool is for the people in the room: attendance is taken only by the QR on the projector. A student at home can follow a live lesson (forum, polls, "I'm lost") but is not marked present. |
-| Moodle and the university's personal-information system | No access, and not needed for a pilot; the roster is a file the lecturer uploads. |
+| A live connection to Moodle (LTI) or the university's personal-information system | No access; the roster is a file the lecturer uploads, and grades leave as a file in Moodle's import format (F15). |
 | Face recognition | Privacy: the class photo is used only to count people and for students to tap their seat; it is deleted a day after the lesson. |
 | A store app (iOS / Android) | KISS: the browser is enough; nothing to install. |
 | Submitting grades to the university | The AI grade is a draft for the lecturer only. |
-| Payments, multiple institutions | Not needed for one course. |
+| Payments, multiple institutions | Not needed for one department. |
+| Automated decisions about a student | The risk line (F12) only alerts the lecturer, always with its reasons; a person decides. |
+| A separate vector-database service | A course's material fits in memory; one more server is cost without benefit (ADR-017). |
 
 ## 4. Milestones
 
@@ -85,6 +104,35 @@ Actual dates are taken from the Git history. M1–M7 were developed locally and 
 | M14 | Lecturer report and trend, comments export, after-class check, poll timer | F2, F4, F5, F8 | 2026-11-17 |
 | M15 | CI, email identity, hand-written polls, documents in the lecturer's templates, field tests, backup video | D-1 … D-11 | 2026-11-30 (planned) |
 | Demo | 10-minute live demo in class | D-10 | in class |
+
+**Phase 2: the course project.** Every milestone ends with a working product and the developer's approval of screenshots of every changed screen.
+
+| P | Content | Deliverables | Status |
+|---|---------|--------------|--------|
+| P0 | A new repository that continues the v1 history; CI green | D-1 | Done 2027-01-01 |
+| P1 | This document v2, the new requirements, ADRs for retrieval, the learner model and learning events, SDD update; a UX review that removes clutter from the v1 screens | D-3, D-4, D-6 | In progress |
+| P2 | Learning events with an outbox; OpenAPI contract and generated client | F14, D-12 | Planned |
+| P3 | Course Copilot with sources, the homework guard, the evaluation set, "what students asked" | F11, D-13 | Planned |
+| P4 | Concepts, mastery (BKT), the explained risk line, the lecturer's and the student's views, privacy impact assessment | F12, D-14 | Planned |
+| P5 | Spaced repetition, questions for weak concepts, web push | F13 | Planned |
+| P6 | Teaching-assistant role, department view, Moodle CSV, calendar feed | F15 | Planned |
+| P7 | Hardening: threat model and ASVS, rate limits, metrics and SLOs, deploy with rollback, mutation, property-based, visual and load tests | NFR-11 … NFR-15, D-14, D-15 | Planned |
+| P8 | Pilot, SUS, AI evaluation report, demo video 2, conclusion | D-11, D-13, D-16 | Planned |
+
+If time runs short, P0–P4 and a reduced P7 are the cut line: both flagship features and the proof of quality survive.
+
+**Estimates for phase 2**, three-point, in working days (E = (O + 4M + P) / 6):
+
+| Milestone | O | M | P | E |
+|-----------|---|---|---|---|
+| P1 documents and UX review | 1 | 2 | 3 | 2.0 |
+| P2 events and API contract | 1.5 | 2 | 4 | 2.3 |
+| P3 Course Copilot | 2 | 3 | 6 | 3.3 |
+| P4 Mastery and early warning | 2 | 3 | 6 | 3.3 |
+| P5 Adaptive practice | 1 | 2 | 4 | 2.2 |
+| P6 Institution | 1 | 1.5 | 3 | 1.7 |
+| P7 Hardening | 2 | 3 | 5 | 3.2 |
+| P8 Pilot and evidence | 1.5 | 2 | 4 | 2.3 |
 
 ```mermaid
 gantt
@@ -118,7 +166,8 @@ gantt
 ## 5. Acceptance
 
 - **Automated:** every push runs CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)): typecheck, unit tests with the coverage gate, build, integration tests against a real PocketBase, and browser tests on Chromium and WebKit. A red run blocks a deliverable.
-- **Traceability:** the matrix in the SRS appendix is generated from the tests; a Must requirement without a passing test is a Gap and blocks D-4.
+- **Traceability:** the matrix in the SRS appendix is generated from the tests; a Must requirement without a passing test is a Gap and blocks D-4. A requirement of a later milestone is marked "planned Pn" and shows as Planned; at the end of the project none is left Planned.
+- **Measured quality (v2):** the AI evaluation sets, the mutation score and the load test run against the thresholds in the SRS (NFR-11 … NFR-15) and their ADRs.
 - **Review:** the documents (D-2 … D-8, D-11) are reviewed against the template of each assignment step.
 - **Demo:** the lecturer accepts D-9 and D-10 in class.
 
@@ -151,8 +200,8 @@ gantt
 | | Low impact | Medium impact | High impact |
 |---|---|---|---|
 | **High probability** | | R-3 | |
-| **Medium probability** | R-6 | R-1, R-4, R-7 | R-2 |
-| **Low probability** | | R-8 | R-5 |
+| **Medium probability** | R-6 | R-1, R-4, R-7, R-11, R-12, R-13 | R-2, R-9 |
+| **Low probability** | | R-8 | R-5, R-10 |
 
 **Risk register**
 
@@ -166,3 +215,8 @@ gantt
 | R-6 | A long lecture video exceeds limits | 50 MB upload chunks, the Gemini Files API; a transcript as a fallback | Mitigated |
 | R-7 | Scope creep from new requests | Every new request is planned first and goes through this document's scope list | Open |
 | R-8 | One developer: illness or exam weeks | Small independent commits; documentation kept current; CI catches regressions | Open |
+| R-9 | The Copilot states something the material does not say | Answers only from retrieved passages, each with its source; no passage, no answer; measured by the evaluation set | Open |
+| R-10 | The risk line labels a student unfairly | Advisory only, always with its reasons; the student sees their own data; a privacy impact assessment before release | Open |
+| R-11 | The shared server runs out of memory | Lean in-process indexes; metrics with an alert; a bigger server before the project replaces the live site | Open |
+| R-12 | New features make the screens busy | NFR-16 is measured on every screen; screenshots of every changed screen are approved before a milestone closes | Open |
+| R-13 | More AI features exhaust the model quota | Evaluations run on the mock in CI and on the real model nightly; results are cached per course | Open |
