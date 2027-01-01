@@ -17,6 +17,7 @@ import type { EmbeddingProvider } from '../../apps/api/src/ai/EmbeddingProvider.
 import { GeminiEmbeddings } from '../../apps/api/src/ai/GeminiEmbeddings.js';
 import { GeminiProvider } from '../../apps/api/src/ai/GeminiProvider.js';
 import { HomeworkGuard } from '../../apps/api/src/ai/HomeworkGuard.js';
+import { LLMBusyError, type LLMProvider, type StructuredRequest } from '../../apps/api/src/ai/LLMProvider.js';
 import { CourseCopilot, PASSAGES_PER_QUESTION } from '../../apps/api/src/copilot/CourseCopilot.js';
 import { CourseIndex } from '../../apps/api/src/copilot/CourseIndex.js';
 import type { Passage } from '../../apps/api/src/copilot/types.js';
@@ -27,7 +28,30 @@ const args = process.argv.slice(2);
 const retrievalOnly = args.includes('--retrieval');
 const only = args.filter((a) => !a.startsWith('--'));
 const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
-const gemini = new GeminiProvider(process.env.GEMINI_API_KEY!, model);
+/** The free tier allows 15 calls a minute: calls start 4.5 s apart, and one that is refused waits and tries again. */
+class PacedProvider implements LLMProvider {
+  private next = 0;
+  constructor(private readonly real: LLMProvider) {}
+  async generateStructured<T>(req: StructuredRequest): Promise<T> {
+    for (;;) {
+      const now = Date.now();
+      this.next = Math.max(now, this.next) + 4500;
+      await new Promise((r) => setTimeout(r, this.next - 4500 - now));
+      const t = Date.now();
+      try {
+        const reply = await this.real.generateStructured<T>(req);
+        if (req.task !== 'judge') spent.set(req.prompt, Date.now() - t);
+        return reply;
+      } catch (e) {
+        if (!(e instanceof LLMBusyError)) throw e;
+        this.next = Date.now() + 15_000;
+      }
+    }
+  }
+}
+/** How long each model call really took, without the waiting above. */
+const spent = new Map<string, number>();
+const gemini = new PacedProvider(new GeminiProvider(process.env.GEMINI_API_KEY!, model));
 
 /** The same text is embedded once: vectors are kept in the temp folder between runs. */
 class CachedEmbeddings implements EmbeddingProvider {
@@ -92,9 +116,8 @@ async function evaluate(q: Question) {
     await copilot['library'].search('eval', q.question, PASSAGES_PER_QUESTION);
     return { q, found: found.some(hit), rank: found.findIndex(hit) + 1 };
   }
-  const t = Date.now();
   const a = await copilot.ask({ id: 'eval', code: '', name: course.course, lecturerId: 'l' }, null, q.question, []);
-  const ms = Date.now() - t;
+  const ms = [...spent].filter(([prompt]) => prompt.includes(`\n${q.question}\n`)).reduce((sum, [, n]) => sum + n, 0);
   const cited = found.filter((p) => given.some((g) => g.text === p.text));
   const section = course.homework.flatMap((h) => h.questions).flatMap((x) => x.sections).find((s) => s.id === q.section);
   const verdict: Verdict = a.text
@@ -143,7 +166,7 @@ if (!retrievalOnly) {
     'homework recognised': rate(of('homework'), (r) => r.outcome === 'guided'),
   } satisfies Record<string, unknown>);
   const ms = done.map((r) => r.ms).sort((a, b) => a - b);
-  console.log(`time to answer: median ${ms[ms.length >> 1]} ms, p95 ${ms[Math.floor(ms.length * 0.95)]} ms`);
+  console.log(`model time per question: median ${ms[ms.length >> 1]} ms, p95 ${ms[Math.floor(ms.length * 0.95)]} ms`);
 }
 for (const [name, s] of Object.entries(scores)) console.log(`${String(s.percent).padStart(5)}%  ${name} (${s.of})${s.missed.length ? `  missed: ${s.missed.join(' ')}` : ''}`);
 if (failures.length) console.log(`failed to run (${failures.length}): ${failures.slice(0, 6).join(' | ')}`);
