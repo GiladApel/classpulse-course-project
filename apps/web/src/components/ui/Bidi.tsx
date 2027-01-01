@@ -4,7 +4,7 @@ const HEBREW = /[\u0590-\u05FF\n]/;
 /** Where a left-to-right run starts: a Latin or Greek letter, a digit or a math sign, with an opening bracket before it. */
 const RUN_START = /\(?[A-Za-z0-9\u0370-\u03FF√∑∞]/g;
 /** A run ends on one of these, so the Hebrew sentence's own punctuation ("?", ",", ".") stays outside it. */
-const RUN_END = /[A-Za-z0-9\u0370-\u03FF)\]}²³∞'√]/;
+const RUN_END = /[A-Za-z0-9\u0370-\u03FF)\]}²³∞'√%]/;
 
 /** The runs of `text` that must be shown left to right, as [start, end) offsets: each non-Hebrew stretch, trimmed. */
 export function ltrRuns(text: string): [number, number][] {
