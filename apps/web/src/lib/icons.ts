@@ -6,6 +6,8 @@ export { default as ArrowBigUp } from 'lucide-react/icons/arrow-big-up';
 export { default as ArrowLeft } from 'lucide-react/icons/arrow-left';
 export { default as ArrowLeftRight } from 'lucide-react/icons/arrow-left-right';
 export { default as BookOpen } from 'lucide-react/icons/book-open';
+export { default as Building2 } from 'lucide-react/icons/building-2';
+export { default as CalendarPlus } from 'lucide-react/icons/calendar-plus';
 export { default as Camera } from 'lucide-react/icons/camera';
 export { default as Check } from 'lucide-react/icons/check';
 export { default as ChevronDown } from 'lucide-react/icons/chevron-down';

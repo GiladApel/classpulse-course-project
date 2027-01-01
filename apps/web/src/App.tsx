@@ -11,6 +11,7 @@ import OnboardingPage from './pages/OnboardingPage';
 
 // Lecturer and admin screens load on first use, so a student's phone downloads only the student app.
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const DepartmentPage = lazy(() => import('./pages/DepartmentPage'));
 const AssignmentAdminPage = lazy(() => import('./pages/AssignmentAdminPage'));
 const LecturerHomePage = lazy(() => import('./pages/LecturerHomePage'));
 const ProjectorPage = lazy(() => import('./pages/ProjectorPage'));
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
   { path: '/dash', element: <RequireLecturer><LecturerHomePage /></RequireLecturer> },
   { path: '/dash/course/:id', element: <CourseRedirect /> },
   { path: '/dash/assignment/:id', element: <RequireStaff><AssignmentAdminPage /></RequireStaff> },
+  { path: '/department', element: <RequireSignedIn><DepartmentPage /></RequireSignedIn> },
   { path: '/hw/:id', element: <RequireStaff><SubmissionPage /></RequireStaff> },
   { path: '/dash/:id', element: <LessonRedirect /> },
   { path: '/projector/:id', element: <RequireStaff><ProjectorPage /></RequireStaff> },

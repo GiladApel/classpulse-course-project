@@ -3,11 +3,11 @@ import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { type AssignmentRecord, MAX_CHECKS } from '../lib/content';
 import { parseDate } from '../lib/device';
-import { BookOpen, ChevronLeft, CircleAlert, CircleCheck, Loader2, Plus } from '../lib/icons';
+import { BookOpen, ChevronLeft, CircleAlert, CircleCheck, Download, EllipsisVertical, Loader2, Plus } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { useLiveList } from '../lib/useLiveRecords';
-import { Badge, Button, Dialog, EmptyState, ErrorText, Field, inputClass, Section, Skeleton } from './ui';
+import { Badge, Button, Dialog, EmptyState, ErrorText, Field, inputClass, Menu, Section, Skeleton, useConfirm } from './ui';
 
 const GUIDE_BADGE = {
   generating: { text: 'ה-AI קורא…', tone: 'neutral', icon: Loader2 },
@@ -23,18 +23,30 @@ export default function AssignmentManager({ courseId, sessionId }: { courseId: s
   const filter = sessionId ? pb.filter('course = {:c} && session = {:s}', { c: courseId, s: sessionId }) : pb.filter('course = {:c}', { c: courseId });
   const { items, loading, error, retry } = useLiveList<AssignmentRecord>('assignments', filter, '-created_at');
   const [adding, setAdding] = useState(false);
+  const { run, error: exportError } = useAction();
+  const confirm = useConfirm();
+  const exportGrades = async () => {
+    const ok = await confirm({ title: 'ציונים ל-Moodle', body: 'הציונים הם הצעה של ה-AI. עברו עליהם לפני שמעלים אותם ל-Moodle (ציונים ← ייבוא ← קובץ CSV).', confirmLabel: 'הורדת הקובץ' });
+    if (ok) await run(() => api.download('/courses/{id}/grades', { path: { id: courseId } }));
+  };
   const sorted = [...items].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   return (
     <Section
       title={sessionId ? 'שיעורי הבית של השיעור' : 'שיעורי הבית של הקורס'}
       actions={
-        <Button variant="secondary" icon={Plus} onClick={() => setAdding(true)}>
-          שיעורי בית חדשים
-        </Button>
+        <span className="flex items-center gap-1">
+          <Button variant="secondary" icon={Plus} onClick={() => setAdding(true)}>
+            שיעורי בית חדשים
+          </Button>
+          {!sessionId && sorted.length > 0 && (
+            <Menu icon={EllipsisVertical} iconLabel="עוד: שיעורי הבית" variant="ghost" items={[{ label: 'ציונים ל-Moodle (CSV)', icon: Download, onSelect: () => void exportGrades() }]} />
+          )}
+        </span>
       }
     >
       <ErrorText onRetry={retry}>{error}</ErrorText>
+      <ErrorText>{exportError}</ErrorText>
       {loading ? (
         <Skeleton lines={2} />
       ) : sorted.length === 0 ? (

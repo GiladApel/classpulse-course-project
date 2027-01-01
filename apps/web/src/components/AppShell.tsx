@@ -1,8 +1,8 @@
-import { ArrowLeft, LogOut, ShieldCheck, UserRound } from '../lib/icons';
+import { ArrowLeft, Building2, LogOut, ShieldCheck, UserRound } from '../lib/icons';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { pb, useUser } from '../lib/pb';
-import { useIsAdmin } from '../lib/useIsAdmin';
+import { useMe } from '../lib/useMe';
 import { FLIP, Menu } from './ui';
 
 const SIGN_OUT_WAIT_MS = 2000;
@@ -17,7 +17,8 @@ export async function signOut() {
 /** Every screen except the projector: a light top bar (back, home, admin, the signed-in user's menu) over the page content. */
 export default function AppShell({ back, wide = false, children }: { back?: string; wide?: boolean; children: ReactNode }) {
   const user = useUser();
-  const admin = useIsAdmin();
+  const { admin, department } = useMe();
+  const navigate = useNavigate();
   const role = user?.role === 'lecturer' ? 'מרצה' : 'סטודנט/ית';
 
   return (
@@ -47,7 +48,7 @@ export default function AppShell({ back, wide = false, children }: { back?: stri
                 variant="ghost"
                 icon={UserRound}
                 label={user.name?.split(' ')[0] || role}
-                items={[{ label: `יציאה (${user.name} · ${role})`, icon: LogOut, onSelect: () => void signOut() }]}
+                items={[{ label: 'המחלקה שלי', icon: Building2, hidden: !department, onSelect: () => navigate('/department') }, { label: `יציאה (${user.name} · ${role})`, icon: LogOut, onSelect: () => void signOut() }]}
               />
             )}
           </div>

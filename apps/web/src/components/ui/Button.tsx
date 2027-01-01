@@ -45,6 +45,16 @@ export function Button({ variant = 'primary', size = 'md', icon: Icon, loading, 
   );
 }
 
+/** A link that looks like a button, for an address outside the app. */
+export function ButtonLink({ variant = 'primary', icon: Icon, children, ...rest }: ComponentPropsWithRef<'a'> & { variant?: Variant; icon?: LucideIcon }) {
+  return (
+    <a data-variant={variant} className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors ${SIZES.md} ${VARIANTS[variant]}`} {...rest}>
+      {Icon && <Icon aria-hidden className="size-[1.15em] shrink-0" />}
+      {children}
+    </a>
+  );
+}
+
 /** A square 44px button with only an icon; `label` is what screen readers say and the tooltip shows. */
 export function IconButton({
   icon: Icon,

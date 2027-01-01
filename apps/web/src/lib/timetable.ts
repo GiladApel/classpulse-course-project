@@ -12,6 +12,7 @@ export interface CourseRecord extends RecordModel {
   lecturer: string;
   /** Teaching assistants (user ids). */
   assistants: string[];
+  department: string;
   term_start: string;
   term_end: string;
 }

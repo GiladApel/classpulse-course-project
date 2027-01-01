@@ -1,22 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
 import AppShell from '../components/AppShell';
-import { Badge, Button, EmptyState, ErrorText, inputClass, Menu, PageHeader, Section, Skeleton, useConfirm } from '../components/ui';
-import { api, ApiError, shownStudentId } from '../lib/api';
+import { Badge, Button, EmptyState, ErrorText, inputClass, Menu, PageHeader, Section, Skeleton, useConfirm, usePrompt } from '../components/ui';
+import { api, ApiError, type Schemas, shownStudentId } from '../lib/api';
 import { EllipsisVertical, Search, ShieldCheck } from '../lib/icons';
 import { useUser } from '../lib/pb';
 import { errorMessage, useAction } from '../lib/useAction';
 
-interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  studentNumber: string;
-  role: 'student' | 'lecturer';
-}
+type AdminUser = Schemas['User'];
 
 /**
  * Admin: find a registered user and make them a lecturer (or back). Lecturers then create their own courses.
+ * They can also make a user the head of a department, who then sees its courses in numbers.
  * An account that left nothing behind (a test or mistaken sign-up) can be deleted; the server refuses the rest.
  * Who is an admin is decided by the server (ADMIN_EMAILS); anyone else gets 403 here.
  */
@@ -27,6 +22,7 @@ export default function AdminPage() {
   const [loadError, setLoadError] = useState('');
   const { run, error } = useAction();
   const confirm = useConfirm();
+  const prompt = usePrompt();
 
   useEffect(() => {
     if (!user) return;
@@ -49,6 +45,15 @@ export default function AdminPage() {
       const updated = await api.post('/admin/users/{id}/role', { path: { id: u.id }, body: { role } });
       setUsers((list) => list?.map((x) => (x.id === u.id ? updated : x)) ?? null);
     });
+
+  const setDepartment = async (u: AdminUser) => {
+    const department = await prompt({ title: `ראש/ת מחלקה: ${u.name || u.email}`, label: 'שם המחלקה. ריק: בלי מחלקה', defaultValue: u.department, confirmLabel: 'שמירה' });
+    if (department === null) return;
+    await run(async () => {
+      await api.put('/admin/users/{id}/department', { path: { id: u.id }, body: { department } });
+      setUsers((list) => list?.map((x) => (x.id === u.id ? { ...x, department } : x)) ?? null);
+    });
+  };
 
   const remove = async (u: AdminUser) => {
     const who = u.name || u.email;
@@ -81,6 +86,7 @@ export default function AdminPage() {
                     <Badge tone={u.role === 'lecturer' ? 'dark' : 'neutral'} icon={u.role === 'lecturer' ? ShieldCheck : undefined}>
                       {u.role === 'lecturer' ? 'מרצה' : 'סטודנט'}
                     </Badge>
+                    {u.department && <span className="text-sm font-normal text-zinc-600">ראש/ת {u.department}</span>}
                   </div>
                   <div className="truncate text-sm text-zinc-600" dir="ltr">
                     {u.email}
@@ -98,7 +104,7 @@ export default function AdminPage() {
                         הפיכה למרצה
                       </Button>
                     )}
-                    <Menu icon={EllipsisVertical} iconLabel={`עוד: ${u.name || u.email}`} variant="ghost" items={[{ label: 'מחיקת המשתמש', danger: true, onSelect: () => void remove(u) }]} />
+                    <Menu icon={EllipsisVertical} iconLabel={`עוד: ${u.name || u.email}`} variant="ghost" items={[{ label: 'ראש/ת מחלקה…', onSelect: () => void setDepartment(u) }, { label: 'מחיקת המשתמש', danger: true, onSelect: () => void remove(u) }]} />
                   </div>
                 )}
               </li>

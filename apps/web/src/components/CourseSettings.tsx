@@ -7,24 +7,37 @@ import type { CourseRecord } from '../lib/timetable';
 import { useAction } from '../lib/useAction';
 import { Button, Dialog, ErrorText, Field, inputClass, Section, useToast } from './ui';
 
-/** Lecturer: the course's code and name, edited in a dialog. "שמירה" is enabled once something changed. */
-export default function CourseDetails({ course, onSaved }: { course: CourseRecord; onSaved: (c: CourseRecord) => void }) {
+/** The course's code and name, edited in a dialog, and the department it belongs to (its lecturer only, when some department has a head). "שמירה" is enabled once something changed. */
+export default function CourseDetails({ course, owner, onSaved }: { course: CourseRecord; owner: boolean; onSaved: (c: CourseRecord) => void }) {
   const [code, setCode] = useState(course.code);
   const [name, setName] = useState(course.name);
+  const [department, setDepartment] = useState(course.department);
+  const [departments, setDepartments] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const { run, busy, error, setError } = useAction();
-  const changed = code.trim() !== course.code || name.trim() !== course.name;
+  const renamed = code.trim() !== course.code || name.trim() !== course.name;
+  const moved = department !== course.department;
+
+  useEffect(() => {
+    if (owner && open) api.get('/departments').then(setDepartments, (e) => console.error('departments', e));
+  }, [owner, open]);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const saved = await run(() => api.put('/courses/{id}', { path: { id: course.id }, body: { code: code.trim(), name: name.trim() } }));
+    const path = { id: course.id };
+    const saved = await run(async () => {
+      if (renamed) await api.put('/courses/{id}', { path, body: { code: code.trim(), name: name.trim() } });
+      if (moved) await api.put('/courses/{id}/department', { path, body: { department } });
+      return { ...course, code: code.trim(), name: name.trim(), department };
+    });
     if (!saved) return;
-    onSaved({ ...course, ...saved });
+    onSaved(saved);
     setOpen(false);
   };
   const edit = () => {
     setCode(course.code);
     setName(course.name);
+    setDepartment(course.department);
     setError('');
     setOpen(true);
   };
@@ -43,6 +56,7 @@ export default function CourseDetails({ course, onSaved }: { course: CourseRecor
         <bdi dir="ltr" className="text-zinc-600">
           {course.code}
         </bdi>
+        {course.department && <span className="block text-sm text-zinc-600">{course.department}</span>}
       </p>
       <Dialog open={open} onClose={() => setOpen(false)} title="פרטי הקורס">
         <form onSubmit={save} className="flex flex-col gap-3">
@@ -52,8 +66,18 @@ export default function CourseDetails({ course, onSaved }: { course: CourseRecor
           <Field label="שם הקורס">
             <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} className={inputClass} />
           </Field>
+          {owner && (departments.length > 0 || course.department) && (
+            <Field label="מחלקה" hint="ראש המחלקה רואה ממוצעים של הקורס: נוכחות, מענה לסקרים והגשות. בלי שמות ובלי ציונים.">
+              <select value={department} onChange={(e) => setDepartment(e.target.value)} className={inputClass}>
+                <option value="">בלי מחלקה</option>
+                {[...new Set([...departments, course.department])].filter(Boolean).map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+            </Field>
+          )}
           <ErrorText>{error}</ErrorText>
-          <Button type="submit" icon={Check} loading={busy} disabled={!changed}>
+          <Button type="submit" icon={Check} loading={busy} disabled={!renamed && !moved}>
             שמירה
           </Button>
         </form>

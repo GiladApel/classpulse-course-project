@@ -5,7 +5,8 @@ import CourseLessons from '../components/CourseLessons';
 import Copilot from '../components/Copilot';
 import { Feed, FeedBoard } from '../components/Feed';
 import StudentAssignments from '../components/StudentAssignments';
-import { ErrorText, PageHeader, Skeleton, type TabItem, TabPanel, Tabs } from '../components/ui';
+import { ErrorText, Menu, PageHeader, Skeleton, type TabItem, TabPanel, Tabs } from '../components/ui';
+import { CalendarPlus, EllipsisVertical } from '../lib/icons';
 import { pb, useUser } from '../lib/pb';
 import { type CourseRecord, isStaff } from '../lib/timetable';
 import { errorMessage } from '../lib/useAction';
@@ -22,6 +23,7 @@ const CoachingTrend = lazy(() => import('../components/CoachingTrend'));
 const RosterPanel = lazy(() => import('../components/RosterPanel'));
 const TimetableEditor = lazy(() => import('../components/TimetableEditor'));
 
+const CalendarDialog = lazy(() => import('../components/CalendarDialog'));
 const MyConcepts = lazy(() => import('../components/MyConcepts'));
 const DailyPractice = lazy(() => import('../components/DailyPractice'));
 
@@ -40,6 +42,7 @@ export default function CourseHubPage() {
   const [error, setError] = useState('');
   /** Grows after practice, which moves the student's concept map. */
   const [practised, setPractised] = useState(0);
+  const [calendar, setCalendar] = useState(false);
   const [tab, setTab] = useTab<Tab>(TABS, 'lessons');
   const lecturer = !!course && isStaff(course, user.id);
 
@@ -58,7 +61,7 @@ export default function CourseHubPage() {
 
   return (
     <AppShell back="/">
-      {course ? <PageHeader title={course.name} status={<bdi dir="ltr" className="text-base text-zinc-600">{course.code}</bdi>} /> : !error && <Skeleton lines={2} className="py-2" />}
+      {course ? <PageHeader title={course.name} status={<bdi dir="ltr" className="text-base text-zinc-600">{course.code}</bdi>} actions={<Menu icon={EllipsisVertical} iconLabel="עוד על הקורס" variant="ghost" items={[{ label: 'הוספה ליומן', icon: CalendarPlus, onSelect: () => setCalendar(true) }]} />} /> : !error && <Skeleton lines={2} className="py-2" />}
       <ErrorText>{error}</ErrorText>
       {course && (
         <>
@@ -78,12 +81,17 @@ export default function CourseHubPage() {
                 <TimetableEditor course={course} />
                 <ConceptSettings courseId={id} />
                 <CourseAssistants courseId={id} owner={course.lecturer === user.id} />
-                <CourseDetails course={course} onSaved={setCourse} />
+                <CourseDetails course={course} owner={course.lecturer === user.id} onSaved={setCourse} />
                 {course.lecturer === user.id && <DeleteCourse course={course} />}
               </>
             )}
             </Suspense>
           </TabPanel>
+          {calendar && (
+            <Suspense fallback={null}>
+              <CalendarDialog courseId={id} open onClose={() => setCalendar(false)} />
+            </Suspense>
+          )}
           <Copilot courseId={id} lecturer={lecturer} />
         </>
       )}
