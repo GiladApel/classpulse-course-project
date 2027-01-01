@@ -95,6 +95,10 @@ export class InMemorySubmissionRepository extends InMemoryRepository<Submission>
     return this.all().filter((s) => s.assignmentId === assignmentId);
   }
 
+  async listHandIns(assignmentId: string) {
+    return (await this.listByAssignment(assignmentId)).filter((s) => s.handedInAt).map((s) => ({ studentNumber: s.studentNumber, total: s.finalTotal }));
+  }
+
   async saveFingerprint(id: string, fingerprint: number[]) {
     this.sketches.set(id, fingerprint);
   }

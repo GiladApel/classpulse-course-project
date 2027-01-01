@@ -1,5 +1,5 @@
 import type { UserRepository } from '../admin/types.js';
-import type { CourseRepository, EnrollmentRepository, SessionRepository } from '../attendance/repositories.js';
+import type { AttendanceRepository, CourseRepository, EnrollmentRepository, SessionRepository } from '../attendance/repositories.js';
 import type { Session } from '../attendance/types.js';
 import type { AssignmentRepository, SubmissionRepository } from '../content/repositories.js';
 import type { LearningEvent } from '../events/types.js';
@@ -10,8 +10,10 @@ import type { LearningEventReader } from './repositories.js';
 import { RISK, type RiskAssessor, type StudentRecord } from './RiskAssessor.js';
 import { type Answer, type Concept, itemKey, type Mastery, type RiskReason } from './types.js';
 
-/** How long a computed course is served before the events are read again. */
-const FRESH_MS = 30_000;
+/** How long a computed class is served before it is computed again, when nothing in its questions changed. */
+const CLASS_FRESH_MS = 2 * 60_000;
+/** Concepts, tags and questions are read again only after a change, which the revision tells; this is a safety net. */
+const MAP_FRESH_MS = 10 * 60_000;
 
 export interface FlaggedStudent {
   studentNumber: string;
@@ -45,12 +47,20 @@ export interface OwnConcept {
   level: number | null;
 }
 
-interface Snapshot {
+/** What is measured in a course; the same for everyone who looks. */
+interface CourseMap {
+  /** Accepted, in the order they were taught. */
+  concepts: Concept[];
+  proposed: number;
+  items: TaggedItem[];
+  sessionIds: string[];
+  taughtAt: Map<string, Date>;
+}
+
+interface Kept<T> {
   at: number;
   revision: number;
-  insights: ClassInsights;
-  concepts: Concept[];
-  mastery: Map<string, Map<string, Mastery>>;
+  value: T;
 }
 
 interface Student {
@@ -65,88 +75,94 @@ const byTime = <T>(time: (x: T) => Date) => (a: T, b: T) => time(a).getTime() - 
 
 /**
  * What the learning events say about a course (F12): each student's mastery of each concept, and who may need
- * attention. Nothing is stored: it is computed from the events when someone looks, and kept for half a minute.
+ * attention. Nothing is stored: it is computed from the events when someone looks, and the class is kept for two
+ * minutes. A student's own map reads only that student's events.
  */
 export class CourseInsights {
-  private readonly snapshots = new Map<string, Promise<Snapshot>>();
+  private readonly classes = new Map<string, Promise<Kept<ClassInsights>>>();
+  private readonly maps = new Map<string, Promise<Kept<CourseMap>>>();
 
   constructor(
     private readonly events: LearningEventReader,
     private readonly map: Pick<ConceptMap, 'ensure' | 'revision' | 'list' | 'items'>,
-    private readonly courses: Pick<CourseRepository, 'listByLecturer'>,
+    private readonly courses: Pick<CourseRepository, 'get' | 'listByLecturer'>,
     private readonly sessions: Pick<SessionRepository, 'listByCourse'>,
     private readonly enrollments: Pick<EnrollmentRepository, 'listByCourse'>,
-    private readonly users: Pick<UserRepository, 'findByStudentNumber'>,
+    private readonly attendance: Pick<AttendanceRepository, 'listBySession'>,
+    private readonly users: Pick<UserRepository, 'listByStudentNumbers'>,
     private readonly assignments: Pick<AssignmentRepository, 'listByCourse'>,
-    private readonly submissions: Pick<SubmissionRepository, 'listByAssignment'>,
+    private readonly submissions: Pick<SubmissionRepository, 'listHandIns'>,
     private readonly estimator: MasteryEstimator,
     private readonly risk: RiskAssessor,
     private readonly clock: Clock,
   ) {}
 
   async ofClass(courseId: string): Promise<ClassInsights> {
-    return (await this.snapshot(courseId)).insights;
+    this.map.ensure(courseId);
+    return this.kept(this.classes, courseId, CLASS_FRESH_MS, () => this.compute(courseId));
   }
 
   /** How many students need attention in each of the lecturer's courses, for the line on the home page. */
   async attention(lecturerId: string): Promise<{ courseId: string; flagged: number }[]> {
-    const courses = await this.courses.listByLecturer(lecturerId);
-    return Promise.all(courses.map(async ({ id }) => ({ courseId: id, flagged: (await this.ofClass(id)).flagged.length })));
+    const result = [];
+    // One course at a time: a lecturer's whole semester at once is too much for a small server.
+    for (const { id } of await this.courses.listByLecturer(lecturerId)) result.push({ courseId: id, flagged: (await this.ofClass(id)).flagged.length });
+    return result;
   }
 
-  /** The student's own map, in the order the concepts were taught. It never says that the student was flagged (FR-MS-06). */
+  /**
+   * The student's own map, in the order the concepts were taught. It never says that the student was flagged (FR-MS-06),
+   * and it leaves out hand-ins: their grade is a draft that only the lecturer sees, and the map would give it away.
+   */
   async ofStudent(courseId: string, studentNumber: string): Promise<OwnConcept[]> {
-    const { concepts, mastery } = await this.snapshot(courseId);
-    const own = mastery.get(studentNumber);
+    this.map.ensure(courseId);
+    const { concepts, items, sessionIds } = await this.courseMap(courseId);
+    const events = (await this.events.listByStudent(studentNumber, courseId, sessionIds)).filter((e) => e.verb !== 'graded');
+    const own = this.estimator.estimate(answersByStudent(events, items).get(studentNumber) ?? []);
     return concepts.map(({ id, name, explanation }) => {
-      const m = own?.get(id);
+      const m = own.get(id);
       return { id, name, explanation, level: enough(m) ? m.level : null };
     });
   }
 
-  private async snapshot(courseId: string): Promise<Snapshot> {
-    this.map.ensure(courseId);
-    const known = this.snapshots.get(courseId);
+  /** The value computed for this course, unless it is older than `maxAge` or the course's questions changed since. */
+  private async kept<T>(store: Map<string, Promise<Kept<T>>>, courseId: string, maxAge: number, compute: () => Promise<T>): Promise<T> {
+    const known = store.get(courseId);
     if (known) {
-      const snapshot = await known.catch(() => null);
-      if (snapshot && snapshot.revision === this.map.revision(courseId) && this.clock.now().getTime() - snapshot.at < FRESH_MS) return snapshot;
+      const last = await known.catch(() => null);
+      if (last && last.revision === this.map.revision(courseId) && this.clock.now().getTime() - last.at < maxAge) return last.value;
       // Someone else may have started a new one while this one waited.
-      if (this.snapshots.get(courseId) !== known) return this.snapshots.get(courseId)!;
+      if (store.get(courseId) !== known) return (await store.get(courseId)!).value;
     }
-    const computing = this.compute(courseId);
-    this.snapshots.set(courseId, computing);
-    return computing;
+    const at = this.clock.now().getTime();
+    const revision = this.map.revision(courseId);
+    const computing = compute().then((value) => ({ at, revision, value }));
+    store.set(courseId, computing);
+    return (await computing).value;
   }
 
-  private async compute(courseId: string): Promise<Snapshot> {
-    const now = this.clock.now();
-    const revision = this.map.revision(courseId);
-    const [events, allConcepts, items, sessions, homework] = await Promise.all([
-      this.events.listByCourse(courseId),
-      this.map.list(courseId),
-      this.map.items(courseId),
-      this.sessions.listByCourse(courseId),
-      this.assignments.listByCourse(courseId),
-    ]);
-    const lessons = sessions.sort(byTime((s) => s.startedAt));
-    const taughtAt = new Map(lessons.map((l) => [l.id, l.startedAt]));
-    const concepts = allConcepts
-      .filter((c) => c.status === 'accepted')
-      .sort(byTime((c) => taughtAt.get(c.sessionId ?? '') ?? now));
+  private courseMap(courseId: string): Promise<CourseMap> {
+    return this.kept(this.maps, courseId, MAP_FRESH_MS, async () => {
+      const [all, items, sessions] = await Promise.all([this.map.list(courseId), this.map.items(courseId), this.sessions.listByCourse(courseId)]);
+      const taughtAt = new Map(sessions.map((l) => [l.id, l.startedAt]));
+      const taught = (c: Concept) => taughtAt.get(c.sessionId ?? '')?.getTime() ?? Infinity;
+      const order = (a: Concept, b: Concept) => (taught(a) === taught(b) ? 0 : taught(a) - taught(b));
+      return { concepts: all.filter((c) => c.status === 'accepted').sort(order), proposed: all.filter((c) => c.status === 'proposed').length, items, sessionIds: sessions.map((l) => l.id), taughtAt };
+    });
+  }
 
+  private async compute(courseId: string): Promise<ClassInsights> {
+    const now = this.clock.now();
+    const { concepts, proposed, items, taughtAt } = await this.courseMap(courseId);
+    const lessons = (await this.sessions.listByCourse(courseId)).sort(byTime((s) => s.startedAt));
+    const events = await this.events.listByCourse(courseId, lessons.map((l) => l.id));
     const answers = answersByStudent(events, items);
     const mastery = new Map([...answers].map(([student, list]) => [student, this.estimator.estimate(list)]));
     const attendance = attendanceByLesson(events);
-    const students = await this.students(courseId, attendance, taughtAt);
-
+    const students = await this.students(courseId, attendance, lessons);
     const held = lessons.filter((l) => l.status === 'ended' && attendance.get(l.id)?.size);
-    const due = await Promise.all(
-      homework
-        .filter((a) => a.dueAt && a.dueAt <= now)
-        .sort(byTime((a) => a.dueAt!))
-        .reverse()
-        .map(async (a) => ({ ...a, handIns: new Map((await this.submissions.listByAssignment(a.id)).filter((s) => s.handedInAt).map((s) => [s.studentNumber, s.finalTotal])) })),
-    );
+    const due = await this.dueHomework(courseId, now);
+
     const record = (s: Student): StudentRecord => ({
       lessons: held.filter((l) => l.startedAt >= s.joinedAt).map((l) => ({ attended: attendance.get(l.id)!.has(s.studentNumber) })),
       concepts: concepts.flatMap((c) => {
@@ -154,7 +170,7 @@ export class CourseInsights {
         const since = taughtAt.get(c.sessionId ?? '');
         return m && since ? [{ name: c.name, ...m, taughtAt: since }] : [];
       }),
-      homework: due.filter((a) => a.dueAt! >= s.joinedAt).map((a) => ({ title: a.title, handedIn: a.handIns.has(s.studentNumber), total: a.handIns.get(s.studentNumber) ?? null })),
+      homework: due.filter((a) => a.dueAt >= s.joinedAt).map((a) => ({ title: a.title, handedIn: a.totals.has(s.studentNumber), total: a.totals.get(s.studentNumber) ?? null })),
     });
     const flagged = students
       .map((s) => ({ studentNumber: s.studentNumber, name: s.name, reasons: this.risk.assess(record(s), now) }))
@@ -169,35 +185,50 @@ export class CourseInsights {
       const level = levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : null;
       return { id: c.id, name: c.name, explanation: c.explanation, level, students: levels.length, weak: levels.filter((l) => l < RISK.weakMastery).length };
     });
-    return {
-      at: now.getTime(),
-      revision,
-      concepts,
-      mastery,
-      insights: { students: students.length, flagged, concepts: classConcepts, proposed: allConcepts.filter((c) => c.status === 'proposed').length },
-    };
+    return { students: students.length, flagged, concepts: classConcepts, proposed };
   }
 
   /**
-   * The class: the roster, or everyone who attended when there is none. A roster row whose student never signed in has
-   * no events to judge by, so it is left out. A student counts from the roster date or the first lesson attended,
-   * whichever came first.
+   * Homework past its due date, the latest first. Homework that nobody handed in here is nobody's missing work: its
+   * rubric failed, or it is handed in somewhere else.
    */
-  private async students(courseId: string, attendance: Map<string, Set<string>>, startedAt: Map<string, Date>): Promise<Student[]> {
-    const firstSeen = new Map<string, Date>();
-    for (const [lesson, present] of attendance) {
-      const at = startedAt.get(lesson);
-      if (!at) continue;
-      for (const s of present) if (!firstSeen.has(s) || at < firstSeen.get(s)!) firstSeen.set(s, at);
+  private async dueHomework(courseId: string, now: Date): Promise<{ title: string; dueAt: Date; totals: Map<string, number | null> }[]> {
+    const result = [];
+    for (const { id, title, dueAt, guideStatus } of await this.assignments.listByCourse(courseId)) {
+      if (!dueAt || dueAt > now || guideStatus !== 'ready') continue;
+      const totals = new Map((await this.submissions.listHandIns(id)).map((h) => [h.studentNumber, h.total]));
+      if (totals.size > 0) result.push({ title, dueAt, totals });
     }
-    const roster = (await this.enrollments.listByCourse(courseId)).filter((e) => e.studentNumber);
+    return result.sort(byTime((a) => a.dueAt)).reverse();
+  }
+
+  /**
+   * The class: the roster, or everyone who attended when there is none. A roster row whose student never signed in and
+   * never attended has nothing to judge by, so it is left out; so is the lecturer, who may have tried the check-in. A
+   * student counts from the roster date or the first lesson attended, whichever came first.
+   */
+  private async students(courseId: string, attendance: Map<string, Set<string>>, lessons: Session[]): Promise<Student[]> {
+    const first = new Map<string, Session>();
+    for (const lesson of lessons) for (const s of attendance.get(lesson.id) ?? []) if (!first.has(s)) first.set(s, lesson);
+    const rows = (await this.enrollments.listByCourse(courseId)).filter((e) => e.studentNumber);
+    const accounts = new Map((await this.users.listByStudentNumbers([...new Set([...first.keys(), ...rows.map((e) => e.studentNumber)])])).map((u) => [u.studentNumber, u]));
+    const lecturerId = (await this.courses.get(courseId))?.lecturerId;
+    const isStudent = (number: string) => accounts.get(number)?.id !== lecturerId || !lecturerId;
+
+    const roster = rows.filter((e) => isStudent(e.studentNumber) && (accounts.has(e.studentNumber) || first.has(e.studentNumber)));
     if (roster.length > 0) {
       return roster.map((e) => {
-        const seen = firstSeen.get(e.studentNumber);
+        const seen = first.get(e.studentNumber)?.startedAt;
         return { studentNumber: e.studentNumber, name: e.name || e.email, joinedAt: seen && seen < e.addedAt ? seen : e.addedAt };
       });
     }
-    return Promise.all([...firstSeen].map(async ([studentNumber, joinedAt]) => ({ studentNumber, joinedAt, name: (await this.users.findByStudentNumber(studentNumber))?.name ?? studentNumber })));
+    const attended = [...first].filter(([number]) => isStudent(number));
+    // A student the lecturer added by hand may have no account; the attendance list has the name.
+    const names = new Map<string, string>();
+    for (const id of new Set(attended.filter(([number]) => !accounts.get(number)?.name).map(([, lesson]) => lesson.id))) {
+      for (const r of await this.attendance.listBySession(id)) names.set(r.studentNumber, r.studentName);
+    }
+    return attended.map(([number, lesson]) => ({ studentNumber: number, joinedAt: lesson.startedAt, name: accounts.get(number)?.name || names.get(number) || number }));
   }
 }
 
@@ -228,7 +259,12 @@ export function answersByStudent(events: LearningEvent[], items: Pick<TaggedItem
   for (const e of events) {
     if (e.verb === 'answered' && typeof e.result?.correct === 'boolean') add(e, itemKey.poll(e.object.id), e.result.correct);
     if (e.verb === 'checked' || e.verb === 'graded') {
-      for (const [section, score] of Object.entries(e.result?.sections ?? {})) add(e, itemKey.section(e.object.id, section), score >= SECTION_PASS);
+      for (const [section, score] of Object.entries(e.result?.sections ?? {})) {
+        // 0 is a section that was not attempted (an answer scores 1 or more): a practice check may be of half the
+        // homework, and says nothing about the other half. In the hand-in it is a wrong answer.
+        if (score === 0 && e.verb === 'checked') continue;
+        add(e, itemKey.section(e.object.id, section), score >= SECTION_PASS);
+      }
     }
   }
   return result;

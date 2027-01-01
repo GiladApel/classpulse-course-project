@@ -52,12 +52,24 @@ export class PbConceptTagRepository extends PbRepository<ConceptTag> implements 
 export class PbLearningEventReader implements LearningEventReader {
   constructor(private readonly pb: PocketBase) {}
 
-  async listByCourse(courseId: string): Promise<LearningEvent[]> {
+  /** One query per lesson, one after another: a single filter over both relations cannot use an index. */
+  async listByCourse(courseId: string, sessionIds: string[]): Promise<LearningEvent[]> {
+    const events = await this.list('course = {:id}', courseId);
+    for (const id of sessionIds) events.push(...(await this.list('session = {:id}', id)));
+    return events;
+  }
+
+  async listByStudent(studentNumber: string, courseId: string, sessionIds: string[]): Promise<LearningEvent[]> {
+    const lessons = new Set(sessionIds);
+    return (await this.list('actor = {:id}', studentNumber)).filter((e) => ('courseId' in e.context ? e.context.courseId === courseId : lessons.has(e.context.sessionId)));
+  }
+
+  private async list(where: string, id: string): Promise<LearningEvent[]> {
     const rows = await this.pb.collection('learning_events').getFullList({
       batch: 1000,
-      filter: this.pb.filter("(course = {:c} || session.course = {:c}) && verb != 'lost' && verb != 'asked'", { c: courseId }),
+      filter: this.pb.filter(`${where} && verb != 'lost' && verb != 'asked'`, { id }),
       fields: 'at,actor,verb,object_type,object_id,session,course,result',
-      sort: 'at',
+      sort: 'at,id',
     });
     return rows.map((r) => ({
       at: toDate(r.at)!,

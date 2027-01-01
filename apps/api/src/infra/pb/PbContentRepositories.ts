@@ -123,8 +123,10 @@ export class PbAssignmentRepository extends PbRepository<Assignment> implements 
     return (await this.col.getFullList({ filter: this.pb.filter('guide_status = {:s}', { s: status }) })).map((r) => this.toEntity(r));
   }
 
+  /** Without the guide, which is the largest field and is not part of the entity. */
   async listByCourse(courseId: string) {
-    return (await this.col.getFullList({ filter: this.pb.filter('course = {:c}', { c: courseId }) })).map((r) => this.toEntity(r));
+    const fields = 'id,course,session,title,due_at,created_at,guide_status,guide_error,outline,rubric_notes';
+    return (await this.col.getFullList({ filter: this.pb.filter('course = {:c}', { c: courseId }), fields })).map((r) => this.toEntity(r));
   }
 
   async listDueAfter(courseId: string, since: Date) {
@@ -177,6 +179,17 @@ export class PbSubmissionRepository extends PbRepository<Submission> implements 
 
   async listByAssignment(assignmentId: string) {
     return (await this.col.getFullList({ filter: this.pb.filter('assignment = {:a}', { a: assignmentId }), sort: 'submitted_at' })).map((r) => this.toEntity(r));
+  }
+
+  async listHandIns(assignmentId: string) {
+    const rows = await this.col.getFullList({
+      // Small pages: PocketBase reads whole rows, with both reports, before it picks the fields.
+      batch: 100,
+      filter: this.pb.filter("assignment = {:a} && handed_in_at != ''", { a: assignmentId }),
+      fields: 'student_number,final_status,final_total',
+      sort: 'id',
+    });
+    return rows.map((r) => ({ studentNumber: r.student_number as string, total: r.final_status === 'done' ? (r.final_total as number) : null }));
   }
 
   async saveFingerprint(id: string, fingerprint: number[]) {

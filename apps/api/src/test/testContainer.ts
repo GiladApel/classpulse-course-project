@@ -91,7 +91,7 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
     copilotRepo: new InMemoryCopilotQuestionRepository(),
     conceptRepo: new InMemoryConceptRepository(),
     conceptTagRepo: new InMemoryConceptTagRepository(),
-    eventReader: new InMemoryLearningEventReader([attendanceRepo, pollVoteRepo, submissionRepo, lostRepo], sessionRepo),
+    eventReader: new InMemoryLearningEventReader([attendanceRepo, pollVoteRepo, submissionRepo, lostRepo]),
     uploads: new UploadStore(join(tmpdir(), `classpulse-test-${process.pid}-${++storeSeq}`)),
     exporters: new Map([['csv' as const, new CsvExporter()]]),
     llm,

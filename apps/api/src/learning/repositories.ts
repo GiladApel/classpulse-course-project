@@ -14,5 +14,8 @@ export interface ConceptTagRepository extends Repository<ConceptTag> {
 
 /** The learning events a learner model may use. An anonymous "I'm lost" tap is never among them (ADR-018). */
 export interface LearningEventReader {
-  listByCourse(courseId: string): Promise<LearningEvent[]>;
+  /** `sessionIds` are the course's lessons: events point at a lesson or at the course, and each has its own index. */
+  listByCourse(courseId: string, sessionIds: string[]): Promise<LearningEvent[]>;
+  /** The same events of one student. */
+  listByStudent(studentNumber: string, courseId: string, sessionIds: string[]): Promise<LearningEvent[]>;
 }

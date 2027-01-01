@@ -55,8 +55,11 @@ describe('Integration: concept map and early warning against real PocketBase', (
 
   it('the anonymous "I\'m lost" tap never reaches the learner model', async () => {
     const { PbLearningEventReader } = await import('../infra/pb/PbLearningRepositories.js');
-    const events = await new PbLearningEventReader(h.admin).listByCourse(h.course.id);
+    const events = await new PbLearningEventReader(h.admin).listByCourse(h.course.id, lessons);
     expect(new Set(events.map((e) => e.verb))).toEqual(new Set(['checked-in', 'answered']));
+    const own = await new PbLearningEventReader(h.admin).listByStudent(number(avi), h.course.id, lessons);
+    expect(own).toEqual(events.filter((e) => e.actor === number(avi)));
+    expect(own.map((e) => e.verb).sort()).toEqual(['answered', 'answered', 'checked-in']);
   });
 
   it('nobody reads the concept tables but the API', async () => {
@@ -76,14 +79,26 @@ describe('Integration: concept map and early warning against real PocketBase', (
     expect(await tagged()).toMatchObject({ conceptIds: [], source: 'lecturer' });
   });
 
-  it('the backfill rebuilds lost events as they were, once', async () => {
+  it('the backfill rebuilds lost events, once', async () => {
     const table = h.admin.collection('learning_events');
-    const ours = { filter: lessons.map((id) => `session = "${id}"`).join(' || ') };
-    const shape = async () => (await table.getFullList(ours)).filter((e) => e.verb !== 'lost').map((e) => [e.verb, e.actor, e.object_id, JSON.stringify(e.result)].join()).sort();
+    const report = (score: number) => ({ marks: [{ id: 'q1.1', score }], questions: [], mistakes: [] });
+    const homework = await h.admin.collection('assignments').create({ course: h.course.id, title: 'תרגיל', created_at: new Date().toISOString(), guide_status: 'ready' });
+    const [reviewedAt, handedInAt] = ['2026-12-20 10:00:00.000Z', '2026-12-21 10:00:00.000Z'];
+    await h.admin.collection('submissions').create({
+      assignment: homework.id, student_number: number(dana), student_name: 'דנה', status: 'done', check_count: 1, submitted_at: reviewedAt,
+      reviewed_at: reviewedAt, report: report(50), total: 50, handed_in_at: handedInAt, final_status: 'done', final_report: report(90), final_total: 90,
+    });
+    const event = (verb: string, at: string, score: number) => ({ verb, at, actor: number(dana), object_type: 'homework', object_id: homework.id, course: h.course.id, assignment: homework.id, result: { score, sections: { 'q1.1': score } } });
+    for (const e of [event('checked', reviewedAt, 0.5), event('graded', handedInAt, 0.9)]) await table.create(e);
+    const ours = { filter: [`course = "${h.course.id}"`, ...lessons.map((id) => `session = "${id}"`)].join(' || ') };
+    // A rebuilt poll answer has its poll's time, because a vote has none of its own.
+    const time = (e: { verb: string; at: string }) => (e.verb === 'answered' ? '' : e.at);
+    const shape = async () => (await table.getFullList(ours)).filter((e) => e.verb !== 'lost').map((e) => [e.verb, time(e as never), e.actor, e.object_id, e.assignment, JSON.stringify(e.result)].join()).sort();
     const before = await shape();
+    expect(before.filter((e) => e.startsWith('graded') || e.startsWith('checked,'))).toHaveLength(2);
     for (const e of await table.getFullList(ours)) await table.delete(e.id);
     // Other data in this database may miss events too; only this course's are written here.
-    const missing = async () => (await missingEvents(h.admin)).filter((e) => 'sessionId' in e.context && lessons.includes(e.context.sessionId));
+    const missing = async () => (await missingEvents(h.admin)).filter((e) => ('sessionId' in e.context ? lessons.includes(e.context.sessionId) : e.context.courseId === h.course.id));
     await writeEvents(h.admin, await missing());
     expect(await shape()).toEqual(before);
     expect(await missing()).toEqual([]);

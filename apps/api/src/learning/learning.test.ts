@@ -147,6 +147,12 @@ describe('from learning events', () => {
     expect(answers.get('s1')!.map((a) => [a.correct, a.guess])).toEqual([[false, 0.25], [true, 0.1]]);
   });
 
+  it('a section missing from a practice check says nothing, and from the hand-in it is a wrong answer', () => {
+    const review = (verb: 'checked' | 'graded') => answersByStudent([event({ verb, object: { type: 'homework', id: 'h1' }, result: { score: 0.5, sections: { 'q1.1': 0 } } })], items).get('s1');
+    expect(review('checked')).toBeUndefined();
+    expect(review('graded')!.map((a) => a.correct)).toEqual([false]);
+  });
+
   it('a removed check-in is an absence until the student is checked in again', () => {
     const lesson = { type: 'lesson' as const, id: 'l1' };
     const events = [event({ verb: 'removed', object: lesson }, 2), event({ verb: 'checked-in', object: lesson }, 1)];

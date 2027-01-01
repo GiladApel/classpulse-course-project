@@ -28,6 +28,8 @@ export interface AssignmentRepository extends Repository<Assignment> {
 export interface SubmissionRepository extends Repository<Submission>, Pick<EventfulRepository<Submission>, 'updateWithEvent'> {
   findByAssignmentAndStudent(assignmentId: string, studentNumber: string): Promise<Submission | null>;
   listByAssignment(assignmentId: string): Promise<Submission[]>;
+  /** Who handed in, and the grade of each (null until it is graded), without the reports. */
+  listHandIns(assignmentId: string): Promise<{ studentNumber: string; total: number | null }[]>;
   /** API-only (hidden field). */
   saveFingerprint(id: string, fingerprint: number[]): Promise<void>;
   getFingerprints(assignmentId: string): Promise<Map<string, number[]>>;

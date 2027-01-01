@@ -26,6 +26,7 @@ export interface UserRepository extends Pick<Repository<ManagedUser>, 'get'> {
   setRole(id: string, role: Role): Promise<ManagedUser>;
   findByEmail(email: string): Promise<ManagedUser | null>;
   findByStudentNumber(studentNumber: string): Promise<ManagedUser | null>;
+  listByStudentNumbers(studentNumbers: string[]): Promise<ManagedUser[]>;
   setStudentNumber(id: string, studentNumber: string): Promise<ManagedUser>;
   setName(id: string, name: string): Promise<ManagedUser>;
   activity(id: string): Promise<UserActivity>;

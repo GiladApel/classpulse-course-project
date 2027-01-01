@@ -268,6 +268,7 @@ export function buildContainer(p: Ports): Container {
       p.courseRepo,
       p.sessionRepo,
       p.enrollmentRepo,
+      p.attendanceRepo,
       p.userRepo,
       p.assignmentRepo,
       p.submissionRepo,

@@ -55,6 +55,16 @@ export class PbUserRepository implements UserRepository {
     return studentNumber ? this.first(this.pb.filter('student_id = {:n}', { n: studentNumber })) : Promise.resolve(null);
   }
 
+  async listByStudentNumbers(studentNumbers: string[]): Promise<ManagedUser[]> {
+    const users: ManagedUser[] = [];
+    // In groups, because PocketBase limits the length of a filter.
+    for (let i = 0; i < studentNumbers.length; i += 50) {
+      const filter = studentNumbers.slice(i, i + 50).map((n) => this.pb.filter('student_id = {:n}', { n })).join(' || ');
+      users.push(...(await this.pb.collection('users').getFullList({ filter })).map(toUser));
+    }
+    return users;
+  }
+
   async setStudentNumber(id: string, studentNumber: string): Promise<ManagedUser> {
     return toUser(await this.pb.collection('users').update(id, { student_id: studentNumber }));
   }

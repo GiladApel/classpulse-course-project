@@ -37,6 +37,10 @@ export class InMemoryUserRepository implements UserRepository {
     return u ? { ...u } : null;
   }
 
+  async listByStudentNumbers(studentNumbers: string[]) {
+    return this.users.filter((u) => u.studentNumber && studentNumbers.includes(u.studentNumber)).map((u) => ({ ...u }));
+  }
+
   /** Mirrors the unique index on users.student_id. */
   async setStudentNumber(id: string, studentNumber: string) {
     if (this.users.some((u) => u.id !== id && u.studentNumber === studentNumber)) throw new Error('UNIQUE constraint');
