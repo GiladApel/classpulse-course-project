@@ -82,6 +82,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 - Progressive disclosure: a screen shows its content, and forms open in a dialog from one small button in the section's heading (a new poll, a practice question, a material, students, the course's details). The question box is one line until it is tapped. An explanation shows only where a list is still empty. Settings and rare actions (ending the lesson, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
 - The Course Copilot is one white button in the bottom corner of the course page and of a lesson that is not live; the page leaves free room under its content, so the button covers nothing. It is the only control that floats.
 - Mastery and the early warning add no tab: one line in the course's row on the lecturer home, one card above the lessons, one section under "ניהול", and one card for the student. Each card is left out when it has nothing to say, and the details open in a dialog.
+- Daily practice is one line above the student's lessons with one button; the questions open in a dialog, one at a time. The lecturer's questions sit behind the concept they belong to.
 - Every tab row fits a 390 px phone without scrolling sideways. The student's lesson page has three tabs (שיעור, חומרים, שיעורי בית): their attendance is a line at the top of "שיעור", above the poll, "I'm lost" and the questions. The lecturer's has four (נוכחות, שאלות וסקרים, חומרים, שיעורי בית); the course page has four for the lecturer, with the roster and the timetable together under "ניהול".
 - One word per concept:
 
@@ -107,6 +108,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | Homework not handed in yet (student home) | מטלות להגשה |
 | A course with a live lesson (lecturer home row) | שיעור פעיל |
 | Renaming a material (its row menu) | שינוי כותרת |
+| The student's daily questions / the lecturer's questions for a concept | התרגול של היום / שאלות לתרגול |
 | One open question / a transcript being processed | שאלה פתוחה אחת / ה-AI קורא את התמליל… |
 | Deleting an unused account (admin, a user row's menu) | מחיקת המשתמש |
 | "I'm lost" pressed again within its minute / one vote | הלחיצה הקודמת שלך כבר נספרה / הצבעה אחת |
@@ -160,7 +162,7 @@ flowchart LR
   ACT["Existing services<br/>check-in, lost, polls, practice, homework"]
   CPL["2.13 copilot/"]
   OUT[("2.11 events/<br/>learning_events log")]
-  LRN["2.12 learning/<br/>MasteryEstimator, RiskAssessor, PracticeScheduler"]
+  LRN["2.12 learning/, practice/<br/>MasteryEstimator, RiskAssessor, PracticeScheduler"]
   MAT["Published material<br/>summaries, slides, practice questions"]
   IDX["Course index<br/>BM25 + embeddings"]
   VIEW["Lecturer: one alert line, concept map<br/>Student: own map, practice card"]
@@ -173,8 +175,10 @@ flowchart LR
 ### 2.11 Learning events (`events/`, built in P2)
 An action and its event are written together, in one PocketBase batch, by `createWithEvent` and `updateWithEvent` on the repositories. Consumers read the log; nothing runs on an event during the action ([ADR-019](adr/ADR-019-learning-events.md), [EDD-Events](07-edd/events.md)).
 
-### 2.12 Learning model (`learning/`, built in P4; practice follows in P5)
-`ConceptMap` holds a course's concepts and the questions that exercise them: the AI proposes both, the lecturer decides. `CourseInsights` reads the learning events when someone looks, and hands each student's answers to `MasteryEstimator` (Bayesian Knowledge Tracing) and their attendance, mastery and homework to `RiskAssessor` (named rules, each with a sentence). Both are pure functions, and no estimate about a student is stored ([ADR-018](adr/ADR-018-learner-model.md), [EDD-Learning](07-edd/learning.md), [privacy assessment](12-privacy-assessment.md)). `PracticeScheduler` will pick the day's questions (P5).
+### 2.12 Learning model and practice (`learning/` built in P4, `practice/` built in P5)
+`ConceptMap` holds a course's concepts and the questions that exercise them: the AI proposes both, the lecturer decides. `CourseInsights` reads the learning events when someone looks, and hands each student's answers to `MasteryEstimator` (Bayesian Knowledge Tracing) and their attendance, mastery and homework to `RiskAssessor` (named rules, each with a sentence). Both are pure functions, and no estimate about a student is stored ([ADR-018](adr/ADR-018-learner-model.md), [EDD-Learning](07-edd/learning.md), [privacy assessment](12-privacy-assessment.md)).
+
+`DailyPractice` gives each student up to 5 multiple-choice questions a day: closed polls and the questions of the lecturer's `QuizBank`, which the AI drafts from the published material. `PracticeScheduler` picks them with FSRS-6 by replaying the learning events, so no schedule is stored, and code marks the answers. `PracticeReminder` sends an optional web push before a lesson ([ADR-022](adr/ADR-022-daily-practice.md), [EDD-Practice](07-edd/practice.md)).
 
 ### 2.13 Course Copilot (`copilot/`, built in P3)
 `CourseLibrary` keeps a searchable copy of a course's published material, cut into passages with their source, and is told by the services that publish when a lesson changed. `CourseIndex` ranks the passages by keywords and by meaning. `HomeworkGuard` recognises a question about open homework, and `CourseCopilot` answers with sources, guides, or says the material does not cover it ([ADR-017](adr/ADR-017-course-retrieval.md), [EDD-Copilot](07-edd/copilot.md)).
@@ -218,6 +222,9 @@ erDiagram
   COURSES ||--o{ CONCEPTS : "teaches"
   COURSES ||--o{ CONCEPT_TAGS : "questions"
   CONCEPTS }o--o{ CONCEPT_TAGS : "exercised by"
+  CONCEPTS ||--o{ QUIZ_QUESTIONS : "practised with"
+  COURSES ||--o{ PRACTICE_ANSWERS : "daily practice"
+  USERS ||--o{ PUSH_SUBSCRIPTIONS : "reminders"
   FEED_POSTS ||--o{ POST_VOTES : "upvotes"
   ASSIGNMENTS ||--o{ SUBMISSIONS : "checks, hand-ins"
   ASSIGNMENTS ||--o| ASSIGNMENT_INSIGHTS : "analysis"
@@ -248,8 +255,10 @@ flowchart LR
     APIc -- superuser --> PBc
   end
   GEM[Gemini API]
+  PUSH[Browsers' push services]
   PH & LP & PJ --> CF --> NG
   APIc --> GEM
+  APIc -- practice reminders --> PUSH
 ```
 
 - One public hostname, so the browser sees one origin (no CORS); the web build uses `VITE_PB_URL=/pb`.
@@ -290,7 +299,7 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | §2.9 Infrastructure | FR-ATT-09 and FR-FB-04 (exporters), FR-AF-04 (photo normalising), FR-VS-01 (chunked upload) |
 | §2.2 HTTP layer | FR-API-01, FR-API-02 (the contract and the generated client) |
 | §2.11 Learning events | FR-EV-01 … FR-EV-03 |
-| §2.12 Learning model | FR-MS-01 … FR-MS-06, FR-AP-01 … FR-AP-04 |
+| §2.12 Learning model and practice | FR-MS-01 … FR-MS-06, FR-AP-01 … FR-AP-04 |
 | §2.13 Course Copilot | FR-CP-01 … FR-CP-06, NFR-15 |
 | §2.1 Web client | NFR-09 (accessibility), NFR-10 (first-load budget), NFR-16 (calm interface) |
 | §2.10 PocketBase | NFR-03, NFR-04 (access rules, hidden fields), the realtime parts of FR-ATT-07, FR-PL-03, FR-PL-04 |

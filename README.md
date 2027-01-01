@@ -58,13 +58,13 @@ npm run seed -w apps/api -- lecturer@example.com 'Passw0rd!' "Dr. Lecturer" I2SE
 ## Usage example: one lesson's attendance
 1. The lecturer taps **"start the lesson now"** on the home screen (during a meeting from the timetable) and opens the projector view.
 2. Students scan the QR with the phone camera. A first-time student signs in with Google and is linked to the course by email; after that a check-in is one scan.
-3. The lecturer's attendance tab fills live. A student who checked in from 300 m away is flagged.
+3. The lecturer's attendance tab fills live. Each row shows when and how the student checked in.
 4. The lecturer takes a class photo: "~28 in the photo · 33 checked in". A Visual Ping sends the photo to the checked-in phones; each student taps their seat. A tap on an empty seat is flagged; the lecturer removes it.
 5. The lecturer exports the list to Excel: name, email, time, method, flags.
 
 ## Configuration
 Settings are environment variables in `.env` (never committed; names only here):
-`PB_URL`, `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD`, `QR_WINDOW_SEC`, `ADMIN_EMAILS`, `LLM_PROVIDER` (`gemini` or `mock`), `GEMINI_API_KEY`, `GEMINI_MODEL`, `GOOGLE_SERVICE_ACCOUNT_FILE`, `GOOGLE_SHEETS_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. The web app reads `VITE_PB_URL` from `apps/web/.env`. Without a Gemini key, use `LLM_PROVIDER=mock`: every feature still works with fixed AI replies.
+`PB_URL`, `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD`, `QR_WINDOW_SEC`, `ADMIN_EMAILS`, `LLM_PROVIDER` (`gemini` or `mock`), `GEMINI_API_KEY`, `GEMINI_MODEL`, `GOOGLE_SERVICE_ACCOUNT_FILE`, `GOOGLE_SHEETS_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. The web app reads `VITE_PB_URL` from `apps/web/.env`. Without a Gemini key, use `LLM_PROVIDER=mock`: every feature still works with fixed AI replies. The `VAPID_*` keys turn on practice reminders (`npx web-push generate-vapid-keys`; the subject is a `mailto:` or a URL); without them the reminder is not offered.
 
 ## Tests
 ```bash

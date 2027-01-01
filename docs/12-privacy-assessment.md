@@ -1,6 +1,6 @@
-# Privacy impact assessment: mastery and early warning
+# Privacy impact assessment: mastery, early warning and daily practice
 
-> Deliverable D-14 (first part). Covers F12 as built in P4. The threat model and the ASVS checklist follow in P7.
+> Deliverable D-14 (first part). Covers F12 as built in P4 and F13 as built in P5. The threat model and the ASVS checklist follow in P7.
 > This is the project's own engineering assessment. It is not legal advice: before use with a real class, the institution's privacy officer should review it.
 
 ## 1. What it does and why
@@ -13,11 +13,15 @@ The system estimates how well each student knows each concept of a course, and t
 | Check-ins and removals | Attendance | The attendance signal |
 | Right or wrong answers in polls | Lessons | Mastery |
 | Scores of homework sections, in practice checks and hand-ins | Homework | Mastery, the homework signal. The student's own map leaves the hand-in out |
+| Right or wrong answers in the daily practice, with the option chosen | Practice | Mastery, and when a question returns |
+| The browser's push address and keys, only if the student turns reminders on | The student's browser | Sending the reminder |
 | Due dates and whether homework was handed in | Homework | The homework signal |
 
 **Not used:** "I'm lost" taps, lesson feedback, anonymous questions, questions to the Course Copilot, photos, and anything from outside the course. Students are promised that the first three are anonymous, so the code that reads events for this feature does not load them.
 
-The AI model receives course questions and concept names only. It never receives a student's name, answers or estimates.
+The AI model receives course questions, course material and concept names only. It never receives a student's name, answers or estimates.
+
+A reminder passes through the push service of the student's browser (Google, Apple, Mozilla or Microsoft). Its content is encrypted for that browser: the course's name and how many questions wait. The service still sees that this server sent something to that browser, and when.
 
 ## 3. Who sees what
 
@@ -35,6 +39,7 @@ The collections behind it have no read rules, so only the API can read them, and
 - **Little is collected for it.** Apart from the concept list, it uses what the lessons and the homework already record.
 - **Nothing about a person is stored by it.** Estimates and flags are computed when the lecturer looks and are gone when the events are.
 - **Rules, not a trained model.** Each flag can be reproduced by hand from its sentences.
+- **Practice is voluntary.** Not practising is never a signal, and the lecturer is not told who practised. Wrong answers do lower mastery, as in a poll, so they can add to a reason.
 - **A person decides.** A flag starts no action in the system.
 
 ## 5. Risks
@@ -48,9 +53,12 @@ The collections behind it have no read rules, so only the API can read them, and
 | 5 | An anonymous signal is traced back | Those events are not read at all; tested | Low |
 | 6 | A student does not know that the system does this | The card with the student's own map says what it is based on and that the lecturer sees a name when help may be needed | **Open:** the card appears only once there is an estimate, so a student flagged for attendance alone may never have read it |
 | 7 | A lecturer uses it for grading | The screen and the guide say what it is for; no export, no history of flags | Low to medium: a rule for people, not for code |
+| 8 | Someone else sees the reminder on the phone's lock screen | Off until the student turns it on; it names the course and a number, no result | Low |
+| 9 | The reminder goes to the next person who uses the browser | Signing out turns it off; a subscription belongs to one user | Low |
 
 ## 6. Retention and rights
-- Events are deleted with their lesson, homework or course.
+- Events are deleted with their lesson, homework or course. Practice answers are deleted with the course.
+- A push address is deleted when the student turns reminders off or signs out, and when the browser drops it.
 - Downloading and deleting one student's data is planned for P7 (FR-EV-03).
 - A student who thinks an estimate is wrong can ask the lecturer, who sees the reasons and can correct tags and attendance.
 
