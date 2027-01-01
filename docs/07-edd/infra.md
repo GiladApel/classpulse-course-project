@@ -103,7 +103,7 @@ classDiagram
   Clock <|.. FixedClock
 ```
 
-Every package defines its own repository interfaces (for example `AttendanceRepository extends Repository<AttendanceRecord>`, `EnrollmentRepository`); each has a `Pb*` implementation for production and an `InMemory*` one for unit tests. `PbUserRepository` implements `UserRepository` directly (users are not a generic entity).
+Records that are also learning actions are written with `createWithEvent` or `updateWithEvent` (`EventfulRepository`), which store the record and its learning event in one transaction ([EDD-Events](events.md)). Every package defines its own repository interfaces (for example `AttendanceRepository extends Repository<AttendanceRecord>`, `EnrollmentRepository`); each has a `Pb*` implementation for production and an `InMemory*` one for unit tests. `PbUserRepository` implements `UserRepository` directly (users are not a generic entity).
 
 ## 2. Algorithms and rules
 

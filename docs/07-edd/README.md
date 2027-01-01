@@ -15,6 +15,7 @@
 | [EDD-LectureContent](lecture-content.md) | `content/` (recordings, materials, practice) | §2.7 | FR-VS, FR-LP |
 | [EDD-Homework](homework.md) | `content/` (homework) | §2.7 | FR-HW |
 | [EDD-AI](ai.md) | `ai/` | §2.8 | the AI parts of the above |
+| [EDD-Events](events.md) | `events/` | §2.11 | FR-EV |
 | [EDD-Infrastructure](infra.md) | `infra/` | §2.9 | exports, storage, time |
 | [EDD-Web](web.md) | `apps/web/src` (screens, primitives, hooks) | §2.1 | NFR-09, NFR-10 |
 
