@@ -13,10 +13,17 @@ export interface CopilotQuestionRepository extends Pick<EventfulRepository<Copil
   listByCourseSince(courseId: string, since: Date): Promise<CopilotQuestion[]>;
 }
 
+export interface PublishedFile {
+  id: string;
+  sessionId: string;
+  /** Nothing more to read: all its passages are stored, or it is a kind of file without text. */
+  indexed: boolean;
+}
+
 export interface PublishedMaterial {
-  /**
-   * Everything a course has published, as passages, and the ids of its files. A file in `filesRead` is not read again,
-   * because its content never changes: it is only listed in `files`.
-   */
-  published(courseId: string, filesRead: ReadonlySet<string>): Promise<{ drafts: PassageDraft[]; files: Set<string> }>;
+  /** Everything a course has published, as passages, except its files, which are only listed. */
+  published(courseId: string): Promise<{ drafts: PassageDraft[]; files: PublishedFile[] }>;
+  /** A file's passages. Its content never changes, so once they are stored (`fileIndexed`) it is not read again. */
+  readFile(file: PublishedFile): Promise<PassageDraft[]>;
+  fileIndexed(id: string): Promise<void>;
 }

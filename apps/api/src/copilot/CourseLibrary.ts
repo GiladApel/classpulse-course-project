@@ -19,6 +19,8 @@ export interface MaterialWatcher {
 /** Vectors are saved after each batch, so a long course keeps its progress when the embedding quota runs out. */
 const EMBED_BATCH = 50;
 
+const MAX_RETRY_MS = 3600_000;
+
 const sameText = (a: PassageDraft, b: PassageDraft) => a.text === b.text && a.startSec === b.startSec;
 
 /**
@@ -29,7 +31,10 @@ export class CourseLibrary implements RetrievalService, MaterialWatcher {
   private readonly indexes = new Map<string, Promise<CourseIndex>>();
   private readonly waiting = new Set<string>();
   /** The first sync of each course since the API started: it catches up with changes a restart interrupted. */
-  private readonly opened = new Map<string, Promise<void>>();
+  private readonly opened = new Map<string, Promise<boolean>>();
+  /** Courses whose sync is waiting to run again, and how many times in a row it got nowhere. */
+  private readonly retrying = new Set<string>();
+  private readonly failures = new Map<string, number>();
 
   constructor(
     private readonly passages: PassageRepository,
@@ -52,14 +57,33 @@ export class CourseLibrary implements RetrievalService, MaterialWatcher {
     });
   }
 
-  async sync(courseId: string): Promise<void> {
+  /** False when something is still missing; it then runs again by itself. One failing file does not hold back the rest. */
+  async sync(courseId: string): Promise<boolean> {
+    let complete = true;
+    const failed = (what: string, e: unknown) => {
+      complete = false;
+      if (!(e instanceof LLMBusyError)) console.error(`Library of ${courseId}, ${what}:`, e);
+    };
+    try {
+      await this.update(courseId, failed);
+    } catch (e) {
+      failed('sync', e);
+    } finally {
+      this.indexes.delete(courseId);
+    }
+    if (complete) this.failures.delete(courseId);
+    else this.retryLater(courseId);
+    return complete;
+  }
+
+  private async update(courseId: string, failed: (what: string, e: unknown) => void): Promise<void> {
     const stored = new Map((await this.passages.listByCourse(courseId)).map((p) => [p.key, p]));
-    const filesRead = new Set([...stored.values()].flatMap((p) => p.materialId ?? []));
-    const { drafts, files } = await this.material.published(courseId, filesRead);
+    const { drafts, files } = await this.material.published(courseId);
+    const fileIds = new Set(files.map((f) => f.id));
     const wanted = new Map(drafts.map((d) => [d.key, d]));
-    // A file is read once: its stored passages stay as long as the file does.
+    // A file's stored passages stay as long as the file does.
     const keeps = (p: Passage) => {
-      if (p.materialId) return files.has(p.materialId);
+      if (p.materialId) return fileIds.has(p.materialId);
       const draft = wanted.get(p.key);
       return draft !== undefined && sameText(draft, p);
     };
@@ -68,25 +92,40 @@ export class CourseLibrary implements RetrievalService, MaterialWatcher {
       await this.passages.delete(p.id);
       stored.delete(p.key);
     }
-    for (const draft of wanted.values()) {
+    const add = async (draft: PassageDraft) => {
       if (!stored.has(draft.key)) stored.set(draft.key, await this.passages.create({ ...draft, courseId, vector: [] }));
+    };
+    for (const draft of wanted.values()) await add(draft).catch((e) => failed(draft.key, e));
+    for (const file of files.filter((f) => !f.indexed)) {
+      try {
+        for (const draft of await this.material.readFile(file)) await add(draft);
+        await this.material.fileIndexed(file.id);
+      } catch (e) {
+        failed(`file ${file.id}`, e);
+      }
     }
     this.indexes.delete(courseId);
 
     // Searchable by keywords from here on; the vectors follow.
     const bare = [...stored.values()].filter((p) => p.vector.length === 0);
-    try {
-      for (let i = 0; i < bare.length; i += EMBED_BATCH) {
-        const batch = bare.slice(i, i + EMBED_BATCH);
-        const vectors = await this.embeddings.embed(batch.map((p) => p.text), 'document');
-        for (const [j, p] of batch.entries()) await this.passages.saveVector(p.id, vectors[j]);
-      }
-    } catch (e) {
-      if (!(e instanceof LLMBusyError)) throw e;
-      setTimeout(() => this.queue.add(`library ${courseId}`, () => this.sync(courseId)), this.retryMs).unref();
-    } finally {
-      if (bare.length > 0) this.indexes.delete(courseId);
+    for (let i = 0; i < bare.length; i += EMBED_BATCH) {
+      const batch = bare.slice(i, i + EMBED_BATCH);
+      const vectors = await this.embeddings.embed(batch.map((p) => p.text), 'document');
+      for (const [j, p] of batch.entries()) await this.passages.saveVector(p.id, vectors[j]);
+      this.failures.delete(courseId);
     }
+  }
+
+  /** One waiting run per course, after a minute, and after twice as long each time nothing moved (up to an hour). */
+  private retryLater(courseId: string): void {
+    if (this.retrying.has(courseId)) return;
+    this.retrying.add(courseId);
+    const failures = this.failures.get(courseId) ?? 0;
+    this.failures.set(courseId, failures + 1);
+    setTimeout(() => {
+      this.retrying.delete(courseId);
+      this.queue.add(`library ${courseId}`, async () => void (await this.sync(courseId)));
+    }, Math.min(this.retryMs * 2 ** failures, MAX_RETRY_MS)).unref();
   }
 
   async search(courseId: string, question: string, limit: number): Promise<Passage[]> {
@@ -94,9 +133,14 @@ export class CourseLibrary implements RetrievalService, MaterialWatcher {
     let index = await this.index(courseId);
     if (index.passages.length === 0) {
       // Nothing stored yet: a course from before the Copilot, or one just being indexed.
-      await first;
+      const complete = await first;
       index = await this.index(courseId);
-      if (index.passages.length === 0) return [];
+      if (index.passages.length === 0) {
+        if (complete) return [];
+        // "The material does not cover it" would be wrong: the material could not be read.
+        this.opened.delete(courseId);
+        throw new LLMBusyError();
+      }
     }
     const [vector] = await this.embeddings.embed([question], 'question').catch((e) => {
       console.warn('Question embedding failed, searching by keywords only:', e instanceof Error ? e.message : e);
@@ -105,10 +149,10 @@ export class CourseLibrary implements RetrievalService, MaterialWatcher {
     return index.search(question, vector, limit);
   }
 
-  private open(courseId: string): Promise<void> {
+  private open(courseId: string): Promise<boolean> {
     const known = this.opened.get(courseId);
     if (known) return known;
-    const first = new Promise<void>((resolve) => this.queue.add(`library ${courseId}`, () => this.sync(courseId).finally(resolve)));
+    const first = new Promise<boolean>((resolve) => this.queue.add(`library ${courseId}`, async () => resolve(await this.sync(courseId))));
     this.opened.set(courseId, first);
     return first;
   }

@@ -397,7 +397,7 @@ flowchart LR
   1. On the course page the lecturer taps "ask the material".
   2. The panel shows the topics students asked about in the last 7 days, with the number of questions in each.
   3. The lecturer can also ask a question, to see what students get.
-- **Alternative flows:** 2a. Fewer than 3 questions: only a line that there are too few to show without revealing who asked.
+- **Alternative flows:** 2a. Fewer than 3 students asked: only a line that there are too few to show topics without revealing who asked.
 - **Postconditions:** none; the lecturer's own questions are not kept.
 - **Covers:** FR-CP-06
 
@@ -496,4 +496,4 @@ flowchart TD
 | US-11 | As a **lecturer**, I export the comments and questions of a lecture to Excel. | *Given* 3 or more comments, *when* I export, *then* the file has the questions with answers and the comments without names or times. |
 | US-12 | As a **lecturer**, I fix a student's mistyped email so they see my course. | *Given* a roster row waiting for a sign-in, *when* I correct the email to the one the student signed in with, *then* the row shows ✓ and the student sees the course. |
 | US-13 | As a **student** studying at night, I ask about the material and see where the answer comes from, so I can trust it. | *Given* a published lecture, *when* I ask about something said in it, *then* I get a short answer with a link to the lesson and the minute; and when nobody taught it, I am told so. |
-| US-14 | As a **lecturer**, I see what students did not understand this week before I plan the next lesson. | *Given* at least 3 questions this week, *when* I open the Copilot, *then* I see them grouped into topics and no names. |
+| US-14 | As a **lecturer**, I see what students did not understand this week before I plan the next lesson. | *Given* questions of at least 3 students this week, *when* I open the Copilot, *then* I see them grouped into topics and no names. |

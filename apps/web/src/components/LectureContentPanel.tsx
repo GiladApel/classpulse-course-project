@@ -145,6 +145,9 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
   );
 }
 
+/** The Course Copilot reads PDF and text files only; slides are often uploaded as PowerPoint. */
+const OFFICE_FILE = /\.(pptx?|docx?|odp|odt|key|pages)$/i;
+
 function MaterialsManager({ sessionId }: { sessionId: string }) {
   const materials = useLiveRecords<MaterialRecord>('materials', pb.filter('session = {:s}', { s: sessionId }), 'added_at');
   const [adding, setAdding] = useState(false);
@@ -205,7 +208,10 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
                 <li key={m.id} className="flex items-center justify-between gap-2 py-1">
                   <span className="flex min-w-0 items-center gap-2">
                     <Icon aria-hidden className="size-4 shrink-0 text-zinc-500" />
-                    <span className="truncate">{m.title}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate">{m.title}</span>
+                      {OFFICE_FILE.test(m.filename) && <span className="block text-sm text-zinc-600">לא נכנס לחיפוש בחומר. PDF כן.</span>}
+                    </span>
                   </span>
                   <Menu
                     icon={EllipsisVertical}

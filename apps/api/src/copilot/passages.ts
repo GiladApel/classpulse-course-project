@@ -2,6 +2,10 @@ import type { LectureSummary } from '../content/types.js';
 import type { PassageDraft } from './types.js';
 
 const MAX_WORDS = 220;
+/** For text that is hardly words (a long table, minified code); the stored field holds 10,000. */
+const MAX_CHARS = 4000;
+/** A file longer than this (about 300 dense pages) is searched by its beginning: one file must not fill the index. */
+const MAX_FILE_PASSAGES = 500;
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 interface Cue {
@@ -19,30 +23,44 @@ const seconds = (clock: string) =>
 export function transcriptCues(transcript: string): Cue[] {
   const text = transcript.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
   const timed = [...text.matchAll(/^((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d+)?) --> .*\n((?:.+\n?)*)/gm)];
-  if (timed.length > 0) return timed.map((m) => ({ startSec: Math.floor(seconds(m[1])), text: clean(m[2]) })).filter((c) => c.text);
-  const stamped = [...text.matchAll(/^\[((?:\d+:)?\d{1,2}:\d{2})\]\s*(.*)$/gm)];
-  if (stamped.length > 0) return stamped.map((m) => ({ startSec: seconds(m[1]), text: clean(m[2]) })).filter((c) => c.text);
+  if (timed.length > 0) return timed.map((m) => ({ startSec: Math.floor(seconds(m[1])), text: clean(m[2].replace(/<[^>]+>/g, '')) })).filter((c) => c.text);
+  // A stamp holds until the next one; what comes before the first has no time.
+  const [before, ...stamped] = text.split(/^\[((?:\d+:)?\d{1,2}:\d{2})\]/gm);
+  if (stamped.length > 0) {
+    const cues = stamped.flatMap((clock, i) => (i % 2 === 0 ? [{ startSec: seconds(clock), text: clean(stamped[i + 1]) }] : []));
+    return [{ text: clean(before) }, ...cues].filter((c) => c.text);
+  }
   return text
     .split(/\n\s*\n|\n/)
     .map((p) => ({ text: clean(p) }))
     .filter((c) => c.text);
 }
-const clean = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** Joins short lines and splits long ones, so a passage holds about a minute or two of speech and starts at its first line. */
 function chunk(cues: Cue[]): Cue[] {
   const out: Cue[] = [];
   let current: Cue | null = null;
   for (const cue of cues.flatMap(split)) {
-    if (current && words(current.text) + words(cue.text) <= MAX_WORDS) current.text += ` ${cue.text}`;
+    if (current && words(current.text) + words(cue.text) <= MAX_WORDS && current.text.length + cue.text.length < MAX_CHARS) current.text += ` ${cue.text}`;
     else out.push((current = { ...cue }));
   }
   return out;
 }
 function split(cue: Cue): Cue[] {
-  const list = cue.text.split(' ');
-  if (list.length <= MAX_WORDS) return [cue];
-  return Array.from({ length: Math.ceil(list.length / MAX_WORDS) }, (_, i) => ({ ...cue, text: list.slice(i * MAX_WORDS, (i + 1) * MAX_WORDS).join(' ') }));
+  const out: string[] = [];
+  let piece: string[] = [];
+  let length = 0;
+  for (const word of cue.text.split(' ').flatMap((w) => w.match(new RegExp(`.{1,${MAX_CHARS}}`, 'gsu')) ?? [])) {
+    if (piece.length === MAX_WORDS || (piece.length > 0 && length + word.length > MAX_CHARS)) {
+      out.push(piece.join(' '));
+      piece = [];
+      length = 0;
+    }
+    piece.push(word);
+    length += word.length + 1;
+  }
+  return [...out, piece.join(' ')].map((text) => ({ ...cue, text }));
 }
 
 /** Each kind of published material as passages. Keys are unique within a lesson's material of that kind. */
@@ -58,11 +76,13 @@ export const passagesOf = {
 
   /** `pages` is the text of each page; a page without text (a picture) gives no passage. */
   file: (sessionId: string, materialId: string, pages: string[]): PassageDraft[] =>
-    pages.flatMap((text, p) =>
-      chunk([{ text: clean(text) }])
-        .filter((c) => words(c.text) >= 3)
-        .map((c, i): PassageDraft => ({ key: `file:${materialId}:${p + 1}:${i}`, sessionId, kind: 'file', materialId, page: p + 1, text: c.text })),
-    ),
+    pages
+      .flatMap((text, p) =>
+        chunk([{ text: clean(text) }])
+          .filter((c) => words(c.text) >= 3)
+          .map((c, i): PassageDraft => ({ key: `file:${materialId}:${p + 1}:${i}`, sessionId, kind: 'file', materialId, page: p + 1, text: c.text })),
+      )
+      .slice(0, MAX_FILE_PASSAGES),
 
   practice: (sessionId: string, questionId: string, question: string): PassageDraft => ({ key: `practice:${questionId}`, sessionId, kind: 'practice', text: question }),
 

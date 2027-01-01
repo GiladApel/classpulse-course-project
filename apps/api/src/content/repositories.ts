@@ -19,8 +19,8 @@ export interface AssignmentRepository extends Repository<Assignment> {
   saveGuide(id: string, guide: ReviewGuide, outline: GuideOutline): Promise<Assignment>;
   getGuide(id: string): Promise<ReviewGuide | null>;
   listByGuideStatus(status: GuideStatus): Promise<Assignment[]>;
-  /** Homework of the course that can still be handed in: its rubric is ready and it is not past due. */
-  listOpen(courseId: string, now: Date): Promise<Assignment[]>;
+  /** Homework of the course without a due date, or due after `since`, whatever the state of its rubric. */
+  listDueAfter(courseId: string, since: Date): Promise<Assignment[]>;
   delete(id: string): Promise<void>;
 }
 
@@ -52,5 +52,8 @@ export interface MaterialRepository extends Repository<Material> {
   createWithFile(data: Omit<Material, 'id'>, file: FileInput): Promise<Material>;
   listBySession(sessionId: string): Promise<Material[]>;
   getFile(id: string): Promise<FileInput>;
+  /** Files whose text the Course Copilot has fully read (hidden field). */
+  listIndexed(sessionIds: string[]): Promise<Set<string>>;
+  markIndexed(id: string): Promise<void>;
   delete(id: string): Promise<void>;
 }

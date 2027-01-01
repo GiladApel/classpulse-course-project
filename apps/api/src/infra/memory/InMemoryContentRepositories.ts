@@ -61,8 +61,8 @@ export class InMemoryAssignmentRepository extends InMemoryRepository<Assignment>
     return this.all().filter((a) => a.guideStatus === status);
   }
 
-  async listOpen(courseId: string, now: Date) {
-    return this.all().filter((a) => a.courseId === courseId && a.guideStatus === 'ready' && (!a.dueAt || a.dueAt > now));
+  async listDueAfter(courseId: string, since: Date) {
+    return this.all().filter((a) => a.courseId === courseId && (!a.dueAt || a.dueAt > since));
   }
 
   async delete(id: string) {
@@ -150,6 +150,15 @@ export class InMemoryPracticeQuestionRepository extends InMemoryRepository<Pract
 
 export class InMemoryMaterialRepository extends InMemoryRepository<Material> implements MaterialRepository {
   readonly files = new Map<string, FileInput>();
+  private readonly indexed = new Set<string>();
+
+  async listIndexed(sessionIds: string[]) {
+    return new Set(this.all().filter((m) => sessionIds.includes(m.sessionId) && this.indexed.has(m.id)).map((m) => m.id));
+  }
+
+  async markIndexed(id: string) {
+    this.indexed.add(id);
+  }
 
   async listBySession(sessionId: string) {
     return this.all().filter((m) => m.sessionId === sessionId);

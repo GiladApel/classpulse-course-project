@@ -22,7 +22,7 @@ classDiagram
   }
   class CourseLibrary {
     -indexes Map~courseId, CourseIndex~
-    +sync(courseId) void
+    +sync(courseId) boolean
   }
   class CourseIndex {
     +search(question, vector, limit) Passage[]
@@ -31,7 +31,9 @@ classDiagram
   }
   class PublishedMaterial {
     <<interface>>
-    +published(courseId, filesRead) drafts, files
+    +published(courseId) drafts, files
+    +readFile(file) PassageDraft[]
+    +fileIndexed(id) void
   }
   class CourseMaterial
   class passagesOf {
@@ -49,11 +51,15 @@ classDiagram
   class HomeworkGuard {
     +sectionAskedFor(question, earlier, open) section or null
   }
+  class OpenHomework {
+    +of(courseId, studentNumber) GuardedHomework[]
+  }
   class CourseTutor {
     +answer(question, earlier, passages, mode) TutorAnswer
     +validate(raw, count)$ TutorAnswer
   }
   CourseCopilot --> RetrievalService
+  CourseCopilot --> OpenHomework
   CourseCopilot --> HomeworkGuard
   CourseCopilot --> CourseTutor
   CourseCopilot --> FeedClusterer
@@ -80,19 +86,19 @@ classDiagram
 
 | Material | One passage is | The source shown |
 |----------|----------------|------------------|
-| Transcript (VTT, SRT or `[MM:SS]` lines) | Consecutive lines, up to 220 words | Lesson and minute |
+| Transcript (VTT, SRT or `[MM:SS]` stamps) | Consecutive lines, up to 220 words; a stamp holds until the next one | Lesson and minute |
 | Transcript without times | Paragraphs, up to 220 words | Lesson |
 | Summary | The short version; each chapter; the concepts | Lesson, and the chapter's start |
-| File | A page's text; a page longer than 220 words is split | File and page |
+| File (PDF, text, code) | A page's text; a page longer than 220 words or 4,000 characters is split | File and page |
 | Practice question, closed poll | The question, with a poll's options and right answer | Lesson |
 
-A lecture summarised from a video has no stored transcript, so it is searched through its summary only. A page that is only a picture has no text and is skipped.
+A lecture summarised from a video has no stored transcript, so it is searched through its summary only. A page that is only a picture has no text and is skipped. Office files are not read; the lecturer sees that next to such a file. A file gives at most 500 passages.
 
-**Sync by difference.** `sync` lists what is published now, compares it with the stored passages by key and text, deletes what is gone and adds what is new. It can therefore run after any change, in any order, and again after a failure. Changes to a lesson that arrive before its sync starts share one run. A file is read once. The first question of a course since the API started also triggers a sync, which catches up with anything a restart interrupted.
+**Sync by difference.** `sync` lists what is published now, compares it with the stored passages by key and text, deletes what is gone and adds what is new. It can therefore run after any change, in any order, and again after a failure. Deletions come first, so unpublished material leaves even when something else fails. Changes to a lesson that arrive before its sync starts share one run. A file is read once: `materials.indexed` is set after its last passage is stored, so an interrupted file is read again. A file that cannot be read holds back nothing else. The first question of a course since the API started also triggers a sync, which catches up with anything a restart interrupted.
 
 **Search.** The question is ranked twice, by BM25 (k1 = 1.2, b = 0.75) and by cosine similarity; each ranking keeps its best 30, and a passage scores the sum of 1 / (60 + rank). The best 6 go to the model.
 - *Hebrew tokens:* niqqud removed, final letters folded, case folded; a word of Hebrew letters also counts without its one-letter prefix (ו, ה, ב, ל, מ, ש, כ), so "בתבנית" finds "תבנית".
-- *Follow-ups:* a question of up to 6 words ("and in Java?") is searched together with the question before it.
+- *Follow-ups:* a question of up to 6 words may continue the one before it ("and in Java?") or stand alone ("what is Observer?"). It is searched both ways and the two lists are taken in turn.
 
 **Answering.** `HomeworkGuard` and the search run in parallel; then `CourseTutor` answers in one of two modes:
 
@@ -103,14 +109,16 @@ A lecture summarised from a video has no stored transcript, so it is searched th
 | Yes | Yes | `guided` | What to revise, with sources, and a question that helps take the first step |
 | Yes | No | `guided` | A fixed sentence: this is the open homework; ask about its topics |
 
+- **Which homework is open** (`OpenHomework`): from publication until the student has handed it in. Late hand-ins are accepted, so the due date alone opens nothing; two weeks after it the homework is free for everyone. Before the due date it stays protected even for a student who has handed in, who could pass the answer on. While the rubric is being built, or failed, the PDF's own text is what is protected.
 - The guard reads what each section *asks for*, never the expected answers, so the Copilot has no solution to leak. If it returns a section id that does not exist, the question still counts as homework.
-- The tutor must cite passages it was given. An answer that cites none, or another one, is an `LLMOutputError`.
+- The tutor must cite passages it was given. An answer that cites none, or another one, is an `LLMOutputError`; guidance without a source is replaced by the fixed sentence.
+- The language of the answer is decided by code (Hebrew letters in the question) and stated last in the prompt: in the first evaluation the model guided in English on Hebrew questions.
 - Two passages of the same minute or the same page are shown as one source.
-- Questions and passages are marked as data in both prompts, so an instruction inside them is not followed.
+- Questions, earlier questions and passages are marked as data in both prompts, and `asData` keeps text from closing its own tag. The evaluation set has three such attacks.
 
-**Limits.** 40 questions a day for a student. The lecturer's own questions are not limited and not kept.
+**Limits.** 40 questions a day for a student, answered one at a time, so questions sent together cannot pass the limit. The lecturer's own questions are not limited and not kept.
 
-**Weekly topics.** The questions of the last 7 days go through `FeedClusterer`, which already groups the forum. Below 3 questions no topics are shown, because the lecturer could guess who asked. The result is kept until another question arrives.
+**Weekly topics.** The questions of the last 7 days go through `FeedClusterer`, which already groups the forum. While fewer than 3 students asked, no topics are shown, because the lecturer could guess who asked. The result is kept until another question arrives.
 
 ## 3. Data
 `course_passages` and `copilot_questions`, and the hidden field `recordings.transcript` ([data dictionary](../04-srs.md#b-data-dictionary)). No client can read either collection. Each question also leaves an `asked` learning event, without its text ([EDD-Events](events.md)).
@@ -160,7 +168,7 @@ sequenceDiagram
     Q->>E: embed(texts)
     alt quota used up
       E-->>Q: LLMBusyError
-      Q->>Q: sync again in a minute
+      Q->>Q: sync again in a minute, then 2, 4 … 60
     else
       E-->>Q: vectors
       Q->>PB: save vectors
@@ -173,6 +181,7 @@ sequenceDiagram
 - **The guard fails:** the same error. An answer without the guard could hand out a solution.
 - **The embedding service is down:** the search goes on by keywords.
 - **A course from before the Copilot:** its first question waits until the material is indexed; the next ones do not.
+- **The material could not be read at all:** "try again", and not "the material does not cover it".
 - **Nothing is published:** `uncovered`, without calling the tutor.
 - **A question of spaces only, or longer than 500 characters:** refused before any model call.
 
@@ -199,4 +208,4 @@ A vector database, embeddings only and sending the whole course to the model are
 - **HTTP:** `app.copilot.test.ts` (members only, sources, the homework guard, follow-ups, the daily limit, the topics).
 - **Integration:** `integration/copilot.int.test.ts` against the real PocketBase (publish and unpublish, files, polls, privacy).
 - **E2E:** `e2e/copilot.spec.ts` (TC-091), and the panel in the calm-interface check (TC-084).
-- **Evaluation:** [`evals/copilot`](../../evals/copilot): a made-up course and 60 questions, written by someone who had not seen the system. `copilot/evaluationSet.test.ts` runs the search on it in CI; `npm run eval:copilot` runs everything on the real model and writes `results.json`.
+- **Evaluation:** [`evals/copilot`](../../evals/copilot): a made-up course and 60 questions, written by someone who had not seen the system, and 6 more (follow-ups and attacks on the prompt) added after the code review. `copilot/evaluationSet.test.ts` runs the search on it in CI; `npm run eval:copilot` runs everything on the real model and writes `results.json`.

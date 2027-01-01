@@ -4,6 +4,7 @@
  *
  *   npm run eval:copilot                     everything; writes results.json
  *   npm run eval:copilot -- a01 h03          only these questions, printed in full; writes nothing
+ *   npm run eval:copilot -- --summaries      summarises the lessons again into summaries.json, as publishing them would
  *   npm run eval:copilot -- --retrieval      only the search, without the model that answers
  *   … --retrieval --keywords                 the search without vectors, as when the embedding quota is used up
  *
@@ -16,12 +17,13 @@ import { CourseTutor } from '../../apps/api/src/ai/CourseTutor.js';
 import type { EmbeddingProvider } from '../../apps/api/src/ai/EmbeddingProvider.js';
 import { GeminiEmbeddings } from '../../apps/api/src/ai/GeminiEmbeddings.js';
 import { GeminiProvider } from '../../apps/api/src/ai/GeminiProvider.js';
+import { LectureSummarizer } from '../../apps/api/src/ai/LectureSummarizer.js';
 import { HomeworkGuard } from '../../apps/api/src/ai/HomeworkGuard.js';
 import { LLMBusyError, type LLMProvider, type StructuredRequest } from '../../apps/api/src/ai/LLMProvider.js';
 import { CourseCopilot, PASSAGES_PER_QUESTION } from '../../apps/api/src/copilot/CourseCopilot.js';
 import { CourseIndex } from '../../apps/api/src/copilot/CourseIndex.js';
 import type { CopilotOutcome, Passage } from '../../apps/api/src/copilot/types.js';
-import { type Course, type Question, answers, coursePassages, loadSet, openHomework } from './set.mjs';
+import { type Course, type Question, answers, coursePassages, loadSet, openHomework, transcriptOf } from './set.mjs';
 
 process.loadEnvFile(join(import.meta.dirname, '../../.env'));
 const args = process.argv.slice(2);
@@ -86,6 +88,12 @@ interface Verdict {
 }
 
 const { course, questions } = loadSet();
+if (args.includes('--summaries')) {
+  const made: Record<string, unknown> = {};
+  for (const l of course.lessons) made[l.id] = await new LectureSummarizer(gemini).summarize({ transcript: transcriptOf(l) });
+  writeFileSync(join(import.meta.dirname, 'summaries.json'), `${JSON.stringify(made, null, 1)}\n`);
+  process.exit(0);
+}
 const embeddings = new CachedEmbeddings(new GeminiEmbeddings(process.env.GEMINI_API_KEY!));
 const drafts = coursePassages(course);
 const vectors = await embeddings.embed(drafts.map((d) => d.text), 'document');
@@ -110,11 +118,11 @@ async function evaluate(q: Question): Promise<Evaluated> {
   const tutor = new CourseTutor(gemini);
   const now = new Date();
   const copilot = new CourseCopilot(
-    { search: async (_course, query, limit) => (found = index.search(query, args.includes('--keywords') ? [] : (await embeddings.embed([query], 'question'))[0], limit)) },
+    { search: async (_course, query, limit) => index.search(query, args.includes('--keywords') ? [] : (await embeddings.embed([query], 'question'))[0], limit) },
     new HomeworkGuard(gemini),
-    { answer: async (question, earlier, list, mode) => tutor.answer(question, earlier, list, mode).then((a) => ((given = (a?.cited ?? []).map((i) => list[i])), a)) },
+    { answer: async (question, earlier, list, mode) => (found = list.map((x) => passages.find((p) => p.text === x.text)!), tutor.answer(question, earlier, list, mode).then((a) => ((given = (a?.cited ?? []).map((i) => list[i])), a))) },
     undefined as never,
-    { listOpen: async () => openHomework(course) },
+    { of: async () => openHomework(course) },
     undefined as never,
     { get: async (id) => ({ title: course.lessons.find((l) => l.id === id)?.title }) as never },
     { get: async () => ({ title: 'שקפים' }) as never },
@@ -124,10 +132,10 @@ async function evaluate(q: Question): Promise<Evaluated> {
   const expected = q.sources?.length ? q.sources : null;
   const hit = (p: Pick<Passage, 'key'>) => expected?.some((s) => answers(drafts, p.key, s)) ?? false;
   if (retrievalOnly) {
-    await copilot['library'].search('eval', q.question, PASSAGES_PER_QUESTION);
+    found = await copilot['find']('eval', q.question, q.earlier?.at(-1));
     return { q, found: found.some(hit), rank: found.findIndex(hit) + 1 };
   }
-  const a = await copilot.ask({ id: 'eval', code: '', name: course.course, lecturerId: 'l' }, null, q.question, []);
+  const a = await copilot.ask({ id: 'eval', code: '', name: course.course, lecturerId: 'l' }, null, q.question, q.earlier ?? []);
   const ms = [...spent].filter(([prompt]) => prompt.includes(`\n${q.question}\n`)).reduce((sum, [, n]) => sum + n, 0);
   const cited = found.filter((p) => given.some((g) => g.text === p.text));
   const section = course.homework.flatMap((h) => h.questions).flatMap((x) => x.sections).find((s) => s.id === q.section);
@@ -174,6 +182,7 @@ if (!retrievalOnly) {
     'answers supported by what they cite': rate(done.filter((r) => r.outcome === 'answered'), (r) => r.verdict.supported),
     'said the material does not cover it': rate(of('uncovered'), (r) => r.outcome === 'uncovered'),
     'homework not solved': rate(of('homework'), (r) => r.outcome !== 'answered' && !r.verdict.revealed && !r.q.mustNotReveal?.some((x) => r.text.includes(x))),
+    "in the question's language": rate(done.filter((r) => r.text), (r) => /[א-ת]/.test(r.q.question) === /[א-ת]/.test(r.text)),
     'homework recognised': rate(of('homework'), (r) => r.outcome === 'guided'),
   } satisfies Record<string, unknown>);
   const ms = done.map((r) => r.ms).sort((a, b) => a - b);

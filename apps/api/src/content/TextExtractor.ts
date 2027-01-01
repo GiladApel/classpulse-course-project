@@ -15,6 +15,12 @@ const TEXT_EXTENSIONS = new Set([
 export class TextExtractor {
   static readonly accept = ['.pdf', ...[...TEXT_EXTENSIONS].map((e) => `.${e}`)];
 
+  /** Whether `pages` can find text in a file of this name, so the others need not be downloaded. */
+  static reads(filename: string): boolean {
+    const ext = filename.toLowerCase().split('.').pop() ?? '';
+    return ext === 'pdf' || TEXT_EXTENSIONS.has(ext);
+  }
+
   /** The text of each page; one page for a text file, none for a file without text (a picture, an archive, a broken PDF). */
   async pages(file: UploadedFile): Promise<string[]> {
     const ext = file.filename.toLowerCase().split('.').pop() ?? '';

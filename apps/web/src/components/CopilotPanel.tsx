@@ -82,7 +82,7 @@ export default function CopilotPanel({ courseId, lecturer, open, onClose }: { co
                 <Bidi>{t.question}</Bidi>
               </p>
               <div aria-live="polite">
-                {t.answer ? <Reply answer={t.answer} courseId={courseId} onLeave={onClose} /> : t.error ? <ErrorText>{t.error}</ErrorText> : <Spinner label="מחפש בחומר…" />}
+                {t.answer ? <Reply answer={t.answer} courseId={courseId} lecturer={lecturer} onLeave={onClose} /> : t.error ? <ErrorText>{t.error}</ErrorText> : <Spinner label="מחפש בחומר…" />}
               </div>
             </div>
           ))}
@@ -98,7 +98,7 @@ export default function CopilotPanel({ courseId, lecturer, open, onClose }: { co
   );
 }
 
-function Reply({ answer, courseId, onLeave }: { answer: Answer; courseId: string; onLeave: () => void }) {
+function Reply({ answer, courseId, lecturer, onLeave }: { answer: Answer; courseId: string; lecturer: boolean; onLeave: () => void }) {
   if (answer.outcome === 'uncovered')
     return (
       <p>
@@ -117,7 +117,7 @@ function Reply({ answer, courseId, onLeave }: { answer: Answer; courseId: string
         <ul aria-label="מקורות" className="flex flex-wrap gap-2">
           {answer.sources.map((s, i) => (
             <li key={i}>
-              <SourceLink source={s} onLeave={onLeave} />
+              <SourceLink source={s} lecturer={lecturer} onLeave={onLeave} />
             </li>
           ))}
         </ul>
@@ -129,8 +129,8 @@ function Reply({ answer, courseId, onLeave }: { answer: Answer; courseId: string
 const sourceClass = 'inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-200 px-3 text-start text-sm hover:bg-zinc-50 sm:min-h-9';
 const minute = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
-/** A page of a file opens in a new tab at that page; anything said in the lesson opens the lesson's material. */
-function SourceLink({ source: s, onLeave }: { source: Source; onLeave: () => void }) {
+/** A page of a file opens in a new tab at that page; anything else opens the lesson's tab that shows it. */
+function SourceLink({ source: s, lecturer, onLeave }: { source: Source; lecturer: boolean; onLeave: () => void }) {
   const { run, error } = useAction();
   if (s.materialId)
     return (
@@ -142,8 +142,9 @@ function SourceLink({ source: s, onLeave }: { source: Source; onLeave: () => voi
         <ErrorText>{error}</ErrorText>
       </>
     );
+  const tab = s.kind !== 'poll' ? 'materials' : lecturer ? 'forum' : 'lesson';
   return (
-    <Link to={`/lesson/${s.sessionId}?tab=materials`} onClick={onLeave} className={sourceClass}>
+    <Link to={`/lesson/${s.sessionId}?tab=${tab}`} onClick={onLeave} className={sourceClass}>
       <Play aria-hidden className="size-4 shrink-0 text-zinc-500" />
       {s.lessonTitle}
       {s.startSec !== undefined && <span className="tabular-nums"> · {minute(s.startSec)}</span>}
@@ -165,7 +166,7 @@ function WeeklyTopics({ courseId }: { courseId: string }) {
     <section className="flex flex-col gap-3 border-t border-zinc-200 pt-4">
       <h3 className="font-semibold">מה הסטודנטים שאלו השבוע</h3>
       {week.topics.length === 0 ? (
-        <p className="text-sm text-zinc-600">{week.questions === 0 ? 'עוד לא נשאלו שאלות.' : 'עוד מעט מדי שאלות כדי להציג נושאים בלי לחשוף מי שאל.'}</p>
+        <p className="text-sm text-zinc-600">{week.questions === 0 ? 'עוד לא נשאלו שאלות.' : 'עוד מעט מדי סטודנטים שאלו כדי להציג נושאים בלי לחשוף מי שאל.'}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {week.topics.map((t) => (

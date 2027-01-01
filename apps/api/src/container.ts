@@ -34,6 +34,7 @@ import type { Config } from './config.js';
 import { CourseCopilot } from './copilot/CourseCopilot.js';
 import { CourseLibrary } from './copilot/CourseLibrary.js';
 import { CourseMaterial } from './copilot/CourseMaterial.js';
+import { OpenHomework } from './copilot/OpenHomework.js';
 import type { CopilotQuestionRepository, PassageRepository } from './copilot/repositories.js';
 import { HomeworkAnalysisService } from './content/HomeworkAnalysisService.js';
 import { MaterialService } from './content/MaterialService.js';
@@ -228,7 +229,7 @@ export function buildContainer(p: Ports): Container {
     ),
     practice: new PracticeService(p.practiceRepo, new PracticeQuestionGenerator(p.llm), p.clock, library),
     materials: new MaterialService(p.materialRepo, p.clock, library),
-    copilot: new CourseCopilot(library, new HomeworkGuard(p.llm), new CourseTutor(p.llm), p.copilotRepo, p.assignmentRepo, courses, p.sessionRepo, p.materialRepo, clusterer, p.clock),
+    copilot: new CourseCopilot(library, new HomeworkGuard(p.llm), new CourseTutor(p.llm), p.copilotRepo, new OpenHomework(p.assignmentRepo, p.submissionRepo, extractor, p.clock), courses, p.sessionRepo, p.materialRepo, clusterer, p.clock),
     library,
     admins: new UserAdminService(p.userRepo, p.adminEmails),
     queue,

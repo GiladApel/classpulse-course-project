@@ -3,6 +3,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { HTTPException } from 'hono/http-exception';
 import { CheckInRejected } from '../attendance/AttendanceService.js';
 import { TokenError } from '../attendance/QrTokenService.js';
+import { LLMOutputError } from '../ai/LLMProvider.js';
 import { DomainError, ForbiddenError, NotFoundError } from '../shared/errors.js';
 
 export class ValidationError extends DomainError {
@@ -24,6 +25,11 @@ export function handleError(thrown: Error, c: Context) {
   if (status === 500) {
     console.error(err);
     return c.json({ code: 'INTERNAL', message: 'Unexpected error' }, 500);
+  }
+  if (err instanceof LLMOutputError) {
+    // Its message says what was wrong with the model's reply, for the log and not for the user.
+    console.warn(err.message);
+    return c.json({ code: err.code, message: 'ה-AI לא החזיר תשובה תקינה. נסו שוב.' }, status);
   }
   return c.json({ code: (err as DomainError).code, message: err.message }, status);
 }

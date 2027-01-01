@@ -194,11 +194,11 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 | ID | The system shall… | Pri |
 |----|-------------------|-----|
 | FR-CP-01 | let a course member ask the Copilot a question in Hebrew from the course page or a lesson that is not live, and answer in the language of the question | M |
-| FR-CP-02 | answer only from the course's published material (lecture summaries and transcripts, materials, slides, practice questions, closed polls), and say so when the material does not cover the question instead of answering from general knowledge | M |
+| FR-CP-02 | answer only from the course's published material (lecture summaries and transcripts, slides and other files as PDF or text, practice questions, closed polls), and say so when the material does not cover the question instead of answering from general knowledge | M |
 | FR-CP-03 | give every answer its sources, each a link to the lesson, with the minute when the material has times, or to the file's page | M |
-| FR-CP-04 | recognise a question that asks for the solution of homework that is still open, and guide (what to revise, which lesson) without solving it | M |
+| FR-CP-04 | recognise a question that asks for the solution of homework that is still open, and guide (what to revise, which lesson) without solving it; homework is open from its publication until the student has handed it in, and no longer than two weeks after its due date | M |
 | FR-CP-05 | add new material to the course's index within a minute of its publication, and remove unpublished or deleted material | S |
-| FR-CP-06 | show the lecturer what students asked the Copilot this week, grouped into topics, without names; show no topics below 3 questions, when the author could be guessed | S |
+| FR-CP-06 | show the lecturer what students asked the Copilot this week, grouped into topics, without names; show no topics while fewer than 3 students asked, when the author could be guessed | S |
 
 #### F12: Mastery and early warning (source D-9/F12)
 | ID | The system shall… | Pri |
@@ -298,7 +298,7 @@ Collections in PocketBase (schema as code in `pocketbase/pb_migrations`). **Hidd
 | learning_events | **at**, **actor** (student key), **verb**, **object_type**, **object_id**, **session**, **course**, **assignment**, **result** (no client can read the collection) | Every learning action ([ADR-019](adr/ADR-019-learning-events.md)) |
 | course_passages | **course**, **session**, **material**, **key**, **kind**, **text**, **start_sec**, **page**, **vector** (no client can read the collection) | The published material in passages, for the Copilot's search ([ADR-017](adr/ADR-017-course-retrieval.md)) |
 | copilot_questions | **course**, **student_number**, **text**, **outcome**, **at** (no client can read the collection) | Questions to the Copilot, for the daily limit and the week's topics |
-| materials | session, title, kind, url, file, filename, added_at | Lecture files and links |
+| materials | session, title, kind, url, file, filename, added_at, **indexed** | Lecture files and links |
 | practice_questions | session, question, source, created_at | Open review questions |
 | assignments | course, session, title, due_at, file, **outline**, **guide**, guide_status, guide_error, **rubric_notes**, created_at | Homework and its hidden rubric |
 | submissions | assignment, student, student_number, student_name, **fingerprint**, status, error, total, late, submitted_at, reviewed_at, check_count, report, handed_in_at, files (protected), final_status, final_error, **final_report**, **final_total** | Feedback checks and hand-ins |

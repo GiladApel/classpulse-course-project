@@ -7,7 +7,10 @@ import { pb } from './pb';
  */
 export async function openFile(record: () => Promise<RecordModel> | RecordModel, page?: number): Promise<void> {
   const tab = window.open('about:blank', '_blank');
-  const [r, token] = await Promise.all([record(), pb.files.getToken()]);
+  const [r, token] = await Promise.all([record(), pb.files.getToken()]).catch((e) => {
+    tab?.close();
+    throw e;
+  });
   const url = `${pb.files.getURL(r, r.file, { token })}${page ? `#page=${page}` : ''}`;
   if (tab) tab.location.href = url;
   else location.href = url;

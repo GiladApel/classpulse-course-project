@@ -123,8 +123,8 @@ export class PbAssignmentRepository extends PbRepository<Assignment> implements 
     return (await this.col.getFullList({ filter: this.pb.filter('guide_status = {:s}', { s: status }) })).map((r) => this.toEntity(r));
   }
 
-  async listOpen(courseId: string, now: Date) {
-    const filter = this.pb.filter("course = {:c} && guide_status = 'ready' && (due_at = '' || due_at > {:now})", { c: courseId, now });
+  async listDueAfter(courseId: string, since: Date) {
+    const filter = this.pb.filter("course = {:c} && (due_at = '' || due_at > {:since})", { c: courseId, since });
     return (await this.col.getFullList({ filter })).map((r) => this.toEntity(r));
   }
 
@@ -346,6 +346,17 @@ export class PbMaterialRepository extends PbRepository<Material> implements Mate
     const res = await fetch(this.pb.files.getURL(r, r.file, { token: await this.pb.files.getToken() }));
     if (!res.ok) throw new Error(`lecture file ${id}: HTTP ${res.status}`);
     return { data: Buffer.from(await res.arrayBuffer()), filename: r.filename as string, mimeType: res.headers.get('content-type')?.split(';')[0] ?? '' };
+  }
+
+  async listIndexed(sessionIds: string[]) {
+    if (sessionIds.length === 0) return new Set<string>();
+    const filter = sessionIds.map((_, i) => `session = {:s${i}}`).join(' || ');
+    const params = Object.fromEntries(sessionIds.map((s, i) => [`s${i}`, s]));
+    return new Set((await this.col.getFullList({ filter: this.pb.filter(`indexed = true && (${filter})`, params), fields: 'id' })).map((r) => r.id));
+  }
+
+  async markIndexed(id: string) {
+    await this.col.update(id, { indexed: true });
   }
 
   async delete(id: string) {
