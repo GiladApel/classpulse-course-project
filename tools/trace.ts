@@ -6,6 +6,9 @@
  *   npm run trace -- --check fail if the matrix is stale, a referenced test does not exist, or a Must requirement
  *                            has no test case (used in CI); writes a summary to $GITHUB_STEP_SUMMARY when set
  *
+ * A requirement row that says "planned P<n>" is baselined but not built yet (project milestone Pn): it shows as Planned
+ * instead of Gap until its tests exist.
+ *
  * Sources: requirement rows in the SRS, "Covers:" lines in the use cases, the allocation table of the SDD and the
  * "Covers" line at the top of each component EDD, and the test-case tables of the STD, whose last column names
  * `path › test name` (checked to exist) or "Manual: …".
@@ -20,7 +23,7 @@ const SRS = 'docs/04-srs.md';
 const START = '<!-- trace:start -->';
 const END = '<!-- trace:end -->';
 
-type Status = 'Passed' | 'Manual' | 'Gap';
+type Status = 'Passed' | 'Manual' | 'Planned' | 'Gap';
 interface Requirement {
   id: string;
   priority: string;
@@ -29,6 +32,7 @@ interface Requirement {
   tests: Set<string>;
   automated: boolean;
   manual: boolean;
+  planned: string | null;
 }
 
 const ID = /\b(FR-[A-Z]+-\d{2}|NFR-\d{2})\b/g;
@@ -53,8 +57,9 @@ function requirements(): Map<string, Requirement> {
     const c = cells(line);
     if (c.length < 3 || !/^(FR-[A-Z]+-\d{2}|NFR-\d{2})$/.test(c[0])) continue;
     // NFR rows have no priority column; every NFR is a Must.
-    const priority = c[0].startsWith('NFR') ? 'M' : c[2];
-    reqs.set(c[0], { id: c[0], priority, useCases: new Set(), design: new Set(), tests: new Set(), automated: false, manual: false });
+    const priority = c[0].startsWith('NFR') ? 'M' : c[2].split(/\s/)[0];
+    const planned = /\bplanned (P\d)\b/.exec(line)?.[1] ?? null;
+    reqs.set(c[0], { id: c[0], priority, useCases: new Set(), design: new Set(), tests: new Set(), automated: false, manual: false, planned });
   }
   return reqs;
 }
@@ -117,15 +122,15 @@ function testCases(reqs: Map<string, Requirement>, problems: string[]) {
   }
 }
 
-const status = (r: Requirement): Status => (r.automated ? 'Passed' : r.manual ? 'Manual' : 'Gap');
+const status = (r: Requirement): Status => (r.automated ? 'Passed' : r.manual ? 'Manual' : r.planned ? 'Planned' : 'Gap');
 const list = (s: Set<string>) => (s.size ? [...s].sort().join(', ') : '—');
 
 function matrix(reqs: Map<string, Requirement>): string {
-  const rows = [...reqs.values()].map((r) => `| ${r.id} | ${r.priority} | ${list(r.useCases)} | ${list(r.design)} | ${list(r.tests)} | ${status(r)} |`);
-  const counts = { Passed: 0, Manual: 0, Gap: 0 };
+  const rows = [...reqs.values()].map((r) => `| ${r.id} | ${r.priority} | ${list(r.useCases)} | ${list(r.design)} | ${list(r.tests)} | ${status(r)}${status(r) === 'Planned' ? ` (${r.planned})` : ''} |`);
+  const counts = { Passed: 0, Manual: 0, Planned: 0, Gap: 0 };
   for (const r of reqs.values()) counts[status(r)]++;
   return [
-    `${reqs.size} requirements: ${counts.Passed} Passed, ${counts.Manual} Manual, ${counts.Gap} Gap.`,
+    `${reqs.size} requirements: ${counts.Passed} Passed, ${counts.Manual} Manual, ${counts.Planned} Planned, ${counts.Gap} Gap.`,
     '',
     '| Requirement | Pri | Use cases | Design | Test cases | Status |',
     '|-------------|-----|-----------|--------|------------|--------|',
