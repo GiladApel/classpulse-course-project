@@ -56,7 +56,7 @@ export default function ForumTab({ sessionId, courseId, lecturer, live, paused, 
       <FeedbackCard sessionId={sessionId} ended />
       <Card className="flex flex-wrap items-center justify-between gap-3 py-3">
         <p className="text-sm">השיעור הסתיים. יש שאלה? שאלו בפורום של הקורס. הערה על השיעור עצמו אפשר להשאיר כאן עד שבוע אחריו.</p>
-        <Link to={`/course/${courseId}?tab=forum`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 font-medium text-white hover:bg-accent-hover">
+        <Link to={`/course/${courseId}?tab=forum`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 font-medium hover:bg-zinc-50">
           לפורום הקורס
           <ArrowLeft aria-hidden className={`size-4 ${FLIP}`} />
         </Link>

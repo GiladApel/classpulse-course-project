@@ -64,6 +64,7 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
   const voted = useMemo(() => new Set(myVotes.map((v) => v.post)), [myVotes]);
   const myPosts = useMyPosts();
   const [anonymous, setAnonymous] = useState(true);
+  const [writing, setWriting] = useState(false);
   const [order, setOrder] = useState<Order>('top');
   const sorted = useSorted(posts, order);
   const { run, busy, error } = useAction();
@@ -76,6 +77,7 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
       const post = await api.post<{ id: string }>(postUrl(scope), { text, anonymous });
       rememberMyPost(post.id);
       form.reset();
+      setWriting(false);
     });
   };
 
@@ -87,17 +89,28 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
         )}
         {canPost && (
           <form onSubmit={submit} className="flex flex-col gap-2">
-            <textarea name="text" required maxLength={500} rows={2} placeholder={course ? 'שאלה לקורס…' : 'שאלה, הערה או הצעה למרצה…'} aria-label="השאלה שלך" className={inputClass} />
-            <div className="flex items-center justify-between gap-2">
-              <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-700">
-                <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="size-5 accent-zinc-950" />
-                <EyeOff aria-hidden className="size-4" />
-                אנונימי
-              </label>
-              <Button type="submit" loading={busy}>
-                שליחה
-              </Button>
-            </div>
+            <textarea
+              name="text"
+              required
+              maxLength={500}
+              rows={writing ? 3 : 1}
+              onFocus={() => setWriting(true)}
+              placeholder={course ? 'שאלה לקורס…' : 'שאלה, הערה או הצעה למרצה…'}
+              aria-label="השאלה שלך"
+              className={`${inputClass} ${writing ? '' : 'resize-none'}`}
+            />
+            {writing && (
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-700">
+                  <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="size-5 accent-zinc-950" />
+                  <EyeOff aria-hidden className="size-4" />
+                  אנונימי
+                </label>
+                <Button type="submit" variant={course ? 'primary' : 'secondary'} loading={busy}>
+                  שליחה
+                </Button>
+              </div>
+            )}
           </form>
         )}
         <ErrorText>{error}</ErrorText>
@@ -254,7 +267,7 @@ export function FeedBoard({ scope, more = [], status, className }: { scope: Feed
                     <div className="mt-2 flex flex-col gap-2">
                       <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={2000} autoFocus aria-label="תשובה" className={inputClass} />
                       <div className="flex gap-2">
-                        <Button loading={busy} onClick={() => saveAnswer(p)}>
+                        <Button variant="secondary" loading={busy} onClick={() => saveAnswer(p)}>
                           שמירת תשובה
                         </Button>
                         <Button variant="ghost" onClick={() => setAnswering('')}>

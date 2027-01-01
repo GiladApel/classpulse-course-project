@@ -61,6 +61,7 @@ function LostButton({ sessionId }: { sessionId: string }) {
     <div className="flex flex-col gap-2">
       <button
         onClick={signal}
+        data-variant="primary"
         disabled={left > 0 || busy}
         className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-accent px-4 text-xl font-bold text-white transition active:scale-[0.98] disabled:bg-zinc-200 disabled:text-zinc-700"
       >
