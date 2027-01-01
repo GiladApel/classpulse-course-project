@@ -1,11 +1,11 @@
 import type { RecordModel } from 'pocketbase';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { api, shownStudentId } from '../lib/api';
-import { CircleCheck, FileSpreadsheet, Pencil, Trash2, TriangleAlert, Users } from '../lib/icons';
+import { CircleCheck, FileSpreadsheet, Pencil, Trash2, TriangleAlert, UserPlus, Users } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { useLiveList } from '../lib/useLiveRecords';
-import { Badge, Button, type Column, DataTable, EmptyState, ErrorText, FilePicker, IconButton, inputClass, Section, useConfirm } from './ui';
+import { Badge, Button, type Column, DataTable, Dialog, EmptyState, ErrorText, FilePicker, IconButton, inputClass, Section, useConfirm } from './ui';
 
 interface EnrollmentRecord extends RecordModel {
   email: string;
@@ -32,8 +32,9 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
   const [result, setResult] = useState<ImportResult | null>(null);
   const [task, setTask] = useState('');
   const [paste, setPaste] = useState('');
+  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<{ id: string; email: string } | null>(null);
-  const { run, error } = useAction();
+  const { run, error, setError } = useAction();
   const confirm = useConfirm();
   const busy = task !== '';
 
@@ -69,16 +70,25 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
     return run(fn).finally(() => setTask(''));
   };
 
+  const imported = (r: ImportResult) => {
+    setResult(r);
+    setAdding(false);
+  };
+  const close = () => {
+    setAdding(false);
+    setError('');
+  };
+
   const upload = (file: File) => {
     const form = new FormData();
     form.set('file', file);
-    return go('file', async () => setResult(await api.upload<ImportResult>(`/courses/${courseId}/roster`, form)));
+    return go('file', async () => imported(await api.upload<ImportResult>(`/courses/${courseId}/roster`, form)));
   };
 
   const addPasted = (e: FormEvent) => {
     e.preventDefault();
     return go('paste', async () => {
-      setResult(await api.post<ImportResult>(`/courses/${courseId}/roster`, { text: paste }));
+      imported(await api.post<ImportResult>(`/courses/${courseId}/roster`, { text: paste }));
       setPaste('');
     });
   };
@@ -108,7 +118,7 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
         editing?.id === e.id ? (
           <form onSubmit={saveEmail} className="flex items-center gap-2" dir="ltr">
             <input type="email" value={editing.email} onChange={(ev) => setEditing({ id: e.id, email: ev.target.value })} aria-label="מייל מתוקן" autoFocus className={inputClass} />
-            <Button type="submit" size="sm" loading={task === `email-${e.id}`}>
+            <Button type="submit" variant="secondary" size="sm" loading={task === `email-${e.id}`}>
               שמירה
             </Button>
           </form>
@@ -144,54 +154,56 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
 
   return (
     <>
-      <Section title="רשימת הסטודנטים">
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-zinc-600">
-            שורה לכל סטודנט/ית: מייל ושם (מספר סטודנט לא חובה). מי שברשימה רואה את הקורס מיד כשנכנס/ת לאפליקציה עם אותו מייל. העלאה חוזרת מוסיפה ומעדכנת,
-            ולא מוחקת.
-          </p>
-          <FilePicker
-            label="העלאת קובץ Excel או CSV"
-            icon={FileSpreadsheet}
-            accept=".xlsx,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-            onFile={upload}
-            busy={task === 'file'}
-            disabled={busy}
-            variant="primary"
-          />
-          <form onSubmit={addPasted} className="flex flex-col gap-2">
-            <textarea
-              value={paste}
-              onChange={(e) => setPaste(e.target.value)}
-              rows={3}
-              dir="auto"
-              placeholder={'או הדביקו רשימה, שורה לכל סטודנט:\ndana@post.ariel.ac.il דנה כהן'}
-              aria-label="רשימה להדבקה"
-              className={inputClass}
-            />
-            <Button type="submit" variant="secondary" loading={task === 'paste'} disabled={busy || !paste.trim()}>
-              הוספת הרשימה
-            </Button>
-          </form>
-          {result && (
-            <div className="rounded-xl border border-ok-line bg-ok-soft px-3 py-2 text-sm" role="status">
-              <span className="flex items-center gap-1.5 text-ok">
-                <CircleCheck aria-hidden className="size-4" />
-                נוספו {result.added}, עודכנו {result.updated}
-              </span>
-              {result.skipped.length > 0 && (
-                <ul className="mt-1 list-disc ps-5 text-warn">
-                  {result.skipped.map((s) => (
-                    <li key={s.line}>
-                      שורה {s.line}: {SKIP_REASON[s.reason]}: {s.text}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+      {result && (
+        <div className="rounded-xl border border-ok-line bg-ok-soft px-3 py-2 text-sm" role="status">
+          <span className="flex items-center gap-1.5 text-ok">
+            <CircleCheck aria-hidden className="size-4" />
+            נוספו {result.added}, עודכנו {result.updated}
+          </span>
+          {result.skipped.length > 0 && (
+            <ul className="mt-1 list-disc ps-5 text-warn">
+              {result.skipped.map((s) => (
+                <li key={s.line}>
+                  שורה {s.line}: {SKIP_REASON[s.reason]}: {s.text}
+                </li>
+              ))}
+            </ul>
           )}
-          <ErrorText>{error}</ErrorText>
         </div>
+      )}
+
+      {pending > 0 && (
+        <p className="flex items-start gap-2 rounded-xl border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn" role="status">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {pending} ברשימה עוד לא נכנסו לאפליקציה. אם מישהו/י אומר/ת שנכנס/ה ולא רואה את הקורס, כנראה המייל ברשימה שונה מזה שאיתו נכנסו: לחצו על העיפרון
+            ליד המייל ותקנו.
+          </span>
+        </p>
+      )}
+
+      <Section
+        title={`סטודנטים (${roster.length})`}
+        actions={
+          <Button icon={UserPlus} onClick={() => setAdding(true)}>
+            הוספת סטודנטים
+          </Button>
+        }
+      >
+        {!adding && <ErrorText>{error}</ErrorText>}
+        <ErrorText onRetry={retry}>{loadError}</ErrorText>
+        <DataTable
+          caption="רשימת הסטודנטים בקורס"
+          columns={columns}
+          rows={roster}
+          rowKey={(e) => e.id}
+          loading={loading}
+          empty={
+            <EmptyState icon={Users} title="הרשימה ריקה">
+              מוסיפים מקובץ Excel או מרשימה מודבקת. מי שברשימה רואה את הקורס מיד כשנכנס/ת עם אותו מייל.
+            </EmptyState>
+          }
+        />
       </Section>
 
       {notOnRoster.length > 0 && (
@@ -215,31 +227,33 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
         </Section>
       )}
 
-      {pending > 0 && (
-        <p className="flex items-start gap-2 rounded-xl border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn" role="status">
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>
-            {pending} ברשימה עוד לא נכנסו לאפליקציה. אם מישהו/י אומר/ת שנכנס/ה ולא רואה את הקורס, כנראה המייל ברשימה שונה מזה שאיתו נכנסו: לחצו על העיפרון
-            ליד המייל ותקנו.
-          </span>
-        </p>
-      )}
-
-      <Section title={`${roster.length} סטודנטים`}>
-        <ErrorText onRetry={retry}>{loadError}</ErrorText>
-        <DataTable
-          caption="רשימת הסטודנטים בקורס"
-          columns={columns}
-          rows={roster}
-          rowKey={(e) => e.id}
-          loading={loading}
-          empty={
-            <EmptyState icon={Users} title="הרשימה ריקה">
-              העלו קובץ או הדביקו רשימה.
-            </EmptyState>
-          }
+      <Dialog open={adding} onClose={close} title="הוספת סטודנטים">
+        <p className="text-sm text-zinc-600">שורה לכל סטודנט/ית: מייל ושם. העלאה חוזרת מוסיפה ומעדכנת, ולא מוחקת.</p>
+        <FilePicker
+          label="העלאת קובץ Excel או CSV"
+          icon={FileSpreadsheet}
+          accept=".xlsx,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+          onFile={upload}
+          busy={task === 'file'}
+          disabled={busy}
+          variant="primary"
         />
-      </Section>
+        <form onSubmit={addPasted} className="flex flex-col gap-2">
+          <textarea
+            value={paste}
+            onChange={(e) => setPaste(e.target.value)}
+            rows={3}
+            dir="auto"
+            placeholder={'או הדביקו רשימה, שורה לכל סטודנט:\ndana@post.ariel.ac.il דנה כהן'}
+            aria-label="רשימה להדבקה"
+            className={inputClass}
+          />
+          <Button type="submit" variant="secondary" loading={task === 'paste'} disabled={busy || !paste.trim()}>
+            הוספת הרשימה
+          </Button>
+        </form>
+        <ErrorText>{error}</ErrorText>
+      </Dialog>
     </>
   );
 }

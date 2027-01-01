@@ -94,7 +94,7 @@ export default function TimetableEditor({ course }: { course: CourseRecord }) {
           </Field>
         </div>
         <ErrorText>{error}</ErrorText>
-        <Button type="submit" loading={busy} icon={saved && !busy ? Check : undefined}>
+        <Button type="submit" variant="secondary" loading={busy} icon={saved && !busy ? Check : undefined}>
           {saved && !busy ? 'נשמר' : 'שמירת מערכת השעות'}
         </Button>
       </form>

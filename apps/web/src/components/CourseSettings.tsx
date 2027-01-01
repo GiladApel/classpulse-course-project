@@ -1,39 +1,63 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../lib/api';
-import { Check, Trash2 } from '../lib/icons';
+import { Check, Pencil, Trash2 } from '../lib/icons';
 import { pb } from '../lib/pb';
 import type { CourseRecord } from '../lib/timetable';
 import { useAction } from '../lib/useAction';
 import { Button, Dialog, ErrorText, Field, inputClass, Section, useToast } from './ui';
 
-/** Lecturer: the course's code and name. "שמירה" is enabled once something changed. */
+/** Lecturer: the course's code and name, edited in a dialog. "שמירה" is enabled once something changed. */
 export default function CourseDetails({ course, onSaved }: { course: CourseRecord; onSaved: (c: CourseRecord) => void }) {
   const [code, setCode] = useState(course.code);
   const [name, setName] = useState(course.name);
-  const { run, busy, error } = useAction();
+  const [open, setOpen] = useState(false);
+  const { run, busy, error, setError } = useAction();
   const changed = code.trim() !== course.code || name.trim() !== course.name;
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const saved = await run(() => api.put<{ code: string; name: string }>(`/courses/${course.id}`, { code: code.trim(), name: name.trim() }));
-    if (saved) onSaved({ ...course, ...saved });
+    if (!saved) return;
+    onSaved({ ...course, ...saved });
+    setOpen(false);
+  };
+  const edit = () => {
+    setCode(course.code);
+    setName(course.name);
+    setError('');
+    setOpen(true);
   };
 
   return (
-    <Section title="פרטי הקורס">
-      <form onSubmit={save} className="grid gap-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
-        <Field label="קוד קורס">
-          <input value={code} onChange={(e) => setCode(e.target.value)} required maxLength={20} dir="ltr" className={inputClass} />
-        </Field>
-        <Field label="שם הקורס">
-          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} className={inputClass} />
-        </Field>
-        <Button type="submit" icon={Check} loading={busy} disabled={!changed}>
-          שמירה
+    <Section
+      title="פרטי הקורס"
+      actions={
+        <Button variant="secondary" size="sm" icon={Pencil} onClick={edit}>
+          עריכת פרטים
         </Button>
-      </form>
-      <ErrorText>{error}</ErrorText>
+      }
+    >
+      <p>
+        {course.name}{' '}
+        <bdi dir="ltr" className="text-zinc-600">
+          {course.code}
+        </bdi>
+      </p>
+      <Dialog open={open} onClose={() => setOpen(false)} title="פרטי הקורס">
+        <form onSubmit={save} className="flex flex-col gap-3">
+          <Field label="קוד קורס">
+            <input value={code} onChange={(e) => setCode(e.target.value)} required maxLength={20} dir="ltr" className={inputClass} />
+          </Field>
+          <Field label="שם הקורס">
+            <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} className={inputClass} />
+          </Field>
+          <ErrorText>{error}</ErrorText>
+          <Button type="submit" icon={Check} loading={busy} disabled={!changed}>
+            שמירה
+          </Button>
+        </form>
+      </Dialog>
     </Section>
   );
 }

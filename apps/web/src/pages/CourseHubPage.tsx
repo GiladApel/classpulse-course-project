@@ -23,7 +23,7 @@ type Tab = (typeof TABS)[number];
 
 /**
  * One page per course, for the lecturer and the students: its lessons, the course forum and homework; the lecturer also
- * gets "ניהול" (the course's details, roster and weekly timetable, and deleting it), so a phone still shows four tabs.
+ * gets "ניהול" (the roster, the weekly timetable, the course's details and deleting it), so a phone still shows four tabs.
  */
 export default function CourseHubPage() {
   const { id = '' } = useParams();
@@ -61,9 +61,9 @@ export default function CourseHubPage() {
             {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}
             {tab === 'manage' && lecturer && (
               <>
-                <CourseDetails course={course} onSaved={setCourse} />
                 <RosterPanel courseId={id} />
                 <TimetableEditor course={course} />
+                <CourseDetails course={course} onSaved={setCourse} />
                 <DeleteCourse course={course} />
               </>
             )}
