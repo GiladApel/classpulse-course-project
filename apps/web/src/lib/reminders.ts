@@ -7,7 +7,17 @@ export const canRemind = () => 'serviceWorker' in navigator && 'PushManager' in 
 
 const current = async () => (await navigator.serviceWorker.getRegistration(WORKER))?.pushManager.getSubscription() ?? null;
 
-export const remindersOn = async () => canRemind() && Notification.permission === 'granted' && (await current()) !== null;
+/**
+ * Whether this browser reminds the signed-in student; the server knows whose the subscription is. One that belongs to
+ * somebody else (they left without signing out), or that the server does not have, is dropped.
+ */
+export async function remindersOn(): Promise<boolean> {
+  const subscription = canRemind() && Notification.permission === 'granted' ? await current() : null;
+  if (!subscription) return false;
+  const { on } = await api.post('/reminders/status', { body: { endpoint: subscription.endpoint } });
+  if (!on) await subscription.unsubscribe();
+  return on;
+}
 
 /** Asks for permission and subscribes this browser. False when the student refused. */
 export async function turnOnReminders(publicKey: string): Promise<boolean> {
@@ -16,7 +26,12 @@ export async function turnOnReminders(publicKey: string): Promise<boolean> {
   const { pushManager } = await navigator.serviceWorker.ready;
   const subscription = (await pushManager.getSubscription()) ?? (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }));
   const { endpoint, keys } = subscription.toJSON();
-  await api.put('/reminders', { body: { endpoint: endpoint!, p256dh: keys!.p256dh, auth: keys!.auth } });
+  try {
+    await api.put('/reminders', { body: { endpoint: endpoint!, p256dh: keys!.p256dh, auth: keys!.auth } });
+  } catch (e) {
+    await subscription.unsubscribe();
+    throw e;
+  }
   return true;
 }
 
@@ -24,9 +39,8 @@ export async function turnOnReminders(publicKey: string): Promise<boolean> {
 export async function turnOffReminders(): Promise<void> {
   const subscription = canRemind() ? await current() : null;
   if (!subscription) return;
-  try {
-    await api.post('/reminders/off', { body: { endpoint: subscription.endpoint } });
-  } finally {
-    await subscription.unsubscribe();
-  }
+  // When the server does not hear it, the push service tells it at the next reminder that this browser is gone.
+  const told = api.post('/reminders/off', { body: { endpoint: subscription.endpoint } }).catch((e) => console.error('reminders', e));
+  await subscription.unsubscribe();
+  await told;
 }

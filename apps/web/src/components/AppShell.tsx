@@ -5,9 +5,12 @@ import { pb, useUser } from '../lib/pb';
 import { useIsAdmin } from '../lib/useIsAdmin';
 import { FLIP, Menu } from './ui';
 
-/** The reminders belong to the student and not to the browser, so they stop with the session. */
-async function signOut() {
-  await import('../lib/reminders').then((m) => m.turnOffReminders()).catch((e) => console.error('reminders', e));
+const SIGN_OUT_WAIT_MS = 2000;
+
+/** The reminders belong to the student and not to the browser, so they stop with the session. A slow network does not hold it. */
+export async function signOut() {
+  const off = import('../lib/reminders').then((m) => m.turnOffReminders()).catch((e) => console.error('reminders', e));
+  await Promise.race([off, new Promise((done) => setTimeout(done, SIGN_OUT_WAIT_MS))]);
   pb.authStore.clear();
 }
 
