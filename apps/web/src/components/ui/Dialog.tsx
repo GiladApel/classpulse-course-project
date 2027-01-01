@@ -1,11 +1,13 @@
 import { X } from '../../lib/icons';
-import { createContext, type FormEvent, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type FormEvent, type ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Button, IconButton } from './Button';
 import { Field, inputClass } from './Form';
 
 /** A modal on the native <dialog>: the browser keeps focus inside it, Esc closes it, and the page behind is inert. */
 export function Dialog({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A page may hold several dialogs, so each one names its own title.
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -18,13 +20,13 @@ export function Dialog({ open, onClose, title, children, footer }: { open: boole
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl bg-white p-0 text-zinc-950 shadow-xl"
     >
       {open && (
         <div className="flex flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
-            <h2 id="dialog-title" className="text-lg font-semibold">
+            <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
             <IconButton icon={X} label="סגירה" onClick={onClose} className="-m-2" />

@@ -2,7 +2,23 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { DataTable, DialogProvider, FilePicker, Tabs, useConfirm, usePrompt } from '.';
+import { DataTable, Dialog, DialogProvider, FilePicker, Tabs, useConfirm, usePrompt } from '.';
+
+describe('Dialog', () => {
+  it('is named by its own title when a page holds several dialogs', () => {
+    render(
+      <>
+        <Dialog open={false} onClose={() => {}} title="הוספת חומר">
+          א
+        </Dialog>
+        <Dialog open onClose={() => {}} title="הוספת שאלה">
+          ב
+        </Dialog>
+      </>,
+    );
+    expect(screen.getAllByRole('dialog', { hidden: true, name: 'הוספת שאלה' })).toHaveLength(1);
+  });
+});
 
 describe('DialogProvider', () => {
   function Harness({ onResult }: { onResult: (v: unknown) => void }) {
