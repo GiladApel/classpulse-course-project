@@ -5,7 +5,7 @@ import { needAttention } from '../components/ClassInsights';
 import LiveLessonLink from '../components/LiveLessonLink';
 import StartLessonDialog, { type LessonCourse } from '../components/StartLessonDialog';
 import Timetable from '../components/Timetable';
-import { Button, Card, Dialog, EmptyState, ErrorText, Field, inputClass, LiveDot, Menu, PageHeader, Section, Skeleton } from '../components/ui';
+import { Badge, Button, Card, Dialog, EmptyState, ErrorText, Field, inputClass, LiveDot, Menu, PageHeader, Section, Skeleton } from '../components/ui';
 import { api } from '../lib/api';
 import { textFields } from '../lib/form';
 import { EllipsisVertical, Plus, Users } from '../lib/icons';
@@ -84,7 +84,7 @@ export default function LecturerHomePage() {
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
                   <span className="flex flex-col">
                     <Link to={`/course/${c.id}`} className="min-h-11 content-center underline-offset-2 hover:underline">
-                      <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span>
+                      <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span> {c.lecturer !== user.id && <Badge>מתרגל/ת</Badge>}
                     </Link>
                     {!!attention.get(c.id) && (
                       <Link to={`/course/${c.id}?attention=1`} className="flex min-h-11 items-center gap-1.5 text-sm text-warn underline-offset-2 hover:underline sm:min-h-7">

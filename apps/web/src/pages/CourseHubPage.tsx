@@ -7,12 +7,13 @@ import { Feed, FeedBoard } from '../components/Feed';
 import StudentAssignments from '../components/StudentAssignments';
 import { ErrorText, PageHeader, Skeleton, type TabItem, TabPanel, Tabs } from '../components/ui';
 import { pb, useUser } from '../lib/pb';
-import type { CourseRecord } from '../lib/timetable';
+import { type CourseRecord, isStaff } from '../lib/timetable';
 import { errorMessage } from '../lib/useAction';
 import { useTab } from '../lib/useTab';
 
-// Lecturer-only, so students never download them.
+// For the course's staff only, so students never download them.
 const AssignmentManager = lazy(() => import('../components/AssignmentManager'));
+const CourseAssistants = lazy(() => import('../components/CourseAssistants'));
 const CourseDetails = lazy(() => import('../components/CourseSettings'));
 const DeleteCourse = lazy(() => import('../components/CourseSettings').then((m) => ({ default: m.DeleteCourse })));
 const ClassInsights = lazy(() => import('../components/ClassInsights'));
@@ -28,8 +29,9 @@ const TABS = ['lessons', 'forum', 'homework', 'manage'] as const;
 type Tab = (typeof TABS)[number];
 
 /**
- * One page per course, for the lecturer and the students: its lessons, the course forum and homework; the lecturer also
- * gets "ניהול" (the roster, the weekly timetable, the course's details and deleting it), so a phone still shows four tabs.
+ * One page per course, for its staff and the students: its lessons, the course forum and homework; the staff also get
+ * "ניהול" (the roster, the weekly timetable, the assistants, the course's details), so a phone still shows four tabs.
+ * Here and in the components `lecturer` means the course's staff; only its lecturer deletes it or chooses assistants.
  */
 export default function CourseHubPage() {
   const { id = '' } = useParams();
@@ -39,7 +41,7 @@ export default function CourseHubPage() {
   /** Grows after practice, which moves the student's concept map. */
   const [practised, setPractised] = useState(0);
   const [tab, setTab] = useTab<Tab>(TABS, 'lessons');
-  const lecturer = !!course && course.lecturer === user.id;
+  const lecturer = !!course && isStaff(course, user.id);
 
   useEffect(() => {
     pb.collection('courses')
@@ -75,8 +77,9 @@ export default function CourseHubPage() {
                 <RosterPanel courseId={id} />
                 <TimetableEditor course={course} />
                 <ConceptSettings courseId={id} />
+                <CourseAssistants courseId={id} owner={course.lecturer === user.id} />
                 <CourseDetails course={course} onSaved={setCourse} />
-                <DeleteCourse course={course} />
+                {course.lecturer === user.id && <DeleteCourse course={course} />}
               </>
             )}
             </Suspense>

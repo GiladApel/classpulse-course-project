@@ -10,6 +10,8 @@ export interface CourseRecord extends RecordModel {
   code: string;
   name: string;
   lecturer: string;
+  /** Teaching assistants (user ids). */
+  assistants: string[];
   term_start: string;
   term_end: string;
 }
@@ -45,7 +47,14 @@ export function nextSlot(slots: SlotRecord[], now: Date): SlotRecord | undefined
   return [...slots].sort((a, b) => until(a) - until(b))[0];
 }
 
-/** Courses on the home screen: a lecturer's own; a student's from the roster plus any course they attended. */
+/** Whether the user runs the course: its lecturer, or a teaching assistant. */
+export const isStaff = (course: CourseRecord, userId: string) => course.lecturer === userId || !!course.assistants?.includes(userId);
+
+/** The courses the user runs, as their lecturer or as an assistant. */
+export const staffCourses = (userId: string) =>
+  pb.collection('courses').getFullList<CourseRecord>({ filter: pb.filter('lecturer = {:u} || assistants.id ?= {:u}', { u: userId }), sort: 'code' });
+
+/** Courses on the home screen: those the user runs; for a student also the roster's and any course they attended. */
 export function useMyCourses(user: UserRecord) {
   const [courses, setCourses] = useState<CourseRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -53,14 +62,14 @@ export function useMyCourses(user: UserRecord) {
 
   useEffect(() => {
     const load = async (): Promise<CourseRecord[]> => {
-      if (user.role === 'lecturer') {
-        return pb.collection('courses').getFullList<CourseRecord>({ filter: pb.filter('lecturer = {:u}', { u: user.id }), sort: 'code' });
-      }
-      const [enrolled, attended] = await Promise.all([
-        pb.collection('enrollments').getFullList({ expand: 'course' }),
+      if (user.role === 'lecturer') return staffCourses(user.id);
+      const [run, enrolled, attended] = await Promise.all([
+        staffCourses(user.id),
+        // By number: an assistant may also read the whole roster of the course they run.
+        pb.collection('enrollments').getFullList({ filter: pb.filter('student_number = {:n}', { n: user.student_id }), expand: 'course' }),
         pb.collection('attendance_records').getFullList({ filter: pb.filter("student = {:u} && status != 'removed'", { u: user.id }), expand: 'session.course' }),
       ]);
-      const byId = new Map<string, CourseRecord>();
+      const byId = new Map(run.map((c) => [c.id, c]));
       for (const e of enrolled) if (e.expand?.course) byId.set(e.course, e.expand.course as CourseRecord);
       for (const r of attended) {
         const c = r.expand?.session?.expand?.course as CourseRecord | undefined;
@@ -71,7 +80,7 @@ export function useMyCourses(user: UserRecord) {
     load()
       .then(setCourses, () => setCourses([]))
       .finally(() => setLoaded(true));
-  }, [user.id, user.role, version]);
+  }, [user.id, user.role, user.student_id, version]);
 
   const ids = courses.map((c) => c.id);
   const byCourse = ids.length ? ids.map((id) => pb.filter('course = {:c}', { c: id })).join(' || ') : 'id = ""';

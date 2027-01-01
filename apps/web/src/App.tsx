@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { AssignmentForStudent, CourseRedirect, LessonRedirect, RequireLecturer, RequireSignedIn, RequireStudent } from './components/guards';
+import { AssignmentForStudent, CourseRedirect, LessonRedirect, RequireLecturer, RequireSignedIn, RequireStaff, RequireStudent } from './components/guards';
 import { Screen, Spinner } from './components/ui';
 import CheckInPage from './pages/CheckInPage';
 import CourseHubPage from './pages/CourseHubPage';
@@ -28,10 +28,10 @@ const router = createBrowserRouter([
   { path: '/admin', element: <AdminPage /> },
   { path: '/dash', element: <RequireLecturer><LecturerHomePage /></RequireLecturer> },
   { path: '/dash/course/:id', element: <CourseRedirect /> },
-  { path: '/dash/assignment/:id', element: <RequireLecturer><AssignmentAdminPage /></RequireLecturer> },
-  { path: '/hw/:id', element: <RequireLecturer><SubmissionPage /></RequireLecturer> },
+  { path: '/dash/assignment/:id', element: <RequireStaff><AssignmentAdminPage /></RequireStaff> },
+  { path: '/hw/:id', element: <RequireStaff><SubmissionPage /></RequireStaff> },
   { path: '/dash/:id', element: <LessonRedirect /> },
-  { path: '/projector/:id', element: <RequireLecturer><ProjectorPage /></RequireLecturer> },
+  { path: '/projector/:id', element: <RequireStaff><ProjectorPage /></RequireStaff> },
 ]);
 
 export default function App() {

@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router';
 import { api, ApiError } from '../lib/api';
 import { pb, useUser } from '../lib/pb';
+import { staffCourses } from '../lib/timetable';
 import AssignmentPage from '../pages/AssignmentPage';
 
 const nextParam = (loc: { pathname: string; search: string }) => `?next=${encodeURIComponent(loc.pathname + loc.search)}`;
@@ -57,6 +58,20 @@ export function RequireSignedIn({ children }: { children: ReactNode }) {
   if (!user) return <Navigate to={`/login${nextParam(loc)}`} replace />;
   if (user.role !== 'lecturer' && !user.student_id) return <LinkStudent />;
   return children;
+}
+
+/** A lecturer, or a teaching assistant of some course; the page's own data is refused when the course is not theirs. */
+export function RequireStaff({ children }: { children: ReactNode }) {
+  const user = useUser();
+  const loc = useLocation();
+  const [assists, setAssists] = useState<boolean>();
+  const student = user && user.role !== 'lecturer' ? user.id : '';
+  useEffect(() => {
+    if (student) staffCourses(student).then((list) => setAssists(list.length > 0), () => setAssists(false));
+  }, [student]);
+  if (!user) return <Navigate to={`/login${nextParam(loc)}`} replace />;
+  if (!student || assists) return children;
+  return assists === false ? <Navigate to="/" replace /> : null;
 }
 
 export function RequireLecturer({ children }: { children: ReactNode }) {

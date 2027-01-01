@@ -14,6 +14,7 @@ import { api } from '../lib/api';
 import { parseDate } from '../lib/device';
 import { useLessonHomework } from '../lib/lessonHomework';
 import { pb, useUser } from '../lib/pb';
+import { isStaff } from '../lib/timetable';
 import { useAction } from '../lib/useAction';
 import { useLiveRecords } from '../lib/useLiveRecords';
 import { useSession } from '../lib/useSession';
@@ -42,7 +43,7 @@ export default function LessonPage() {
   const { id = '' } = useParams();
   const user = useUser()!;
   const { session, course, live, questionsPaused, error: loadError } = useSession(id);
-  const lecturer = !!course && course.lecturer === user.id;
+  const lecturer = !!course && isStaff(course, user.id);
   const mine = useLiveRecords<MyRecord>('attendance_records', pb.filter('session = {:s} && student = {:u}', { s: id, u: user.id }), '', !lecturer && !!session);
   const record = mine.find((r) => r.status !== 'removed');
   const homework = useLessonHomework(session?.course ?? '', lecturer).get(id);

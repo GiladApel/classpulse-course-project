@@ -5,10 +5,10 @@ import { LinkStudent } from '../components/guards';
 import LiveLessonLink from '../components/LiveLessonLink';
 import OpenHomework from '../components/OpenHomework';
 import Timetable from '../components/Timetable';
-import { EmptyState, PageHeader, Section, Skeleton } from '../components/ui';
+import { Badge, EmptyState, PageHeader, Section, Skeleton } from '../components/ui';
 import { ChevronLeft, ScanLine } from '../lib/icons';
 import { type UserRecord, useUser } from '../lib/pb';
-import { DAYS, nextSlot, useMyCourses } from '../lib/timetable';
+import { DAYS, isStaff, nextSlot, useMyCourses } from '../lib/timetable';
 
 export default function HomePage() {
   const user = useUser();
@@ -26,7 +26,7 @@ function StudentHome({ user }: { user: UserRecord }) {
   return (
     <AppShell wide>
       <PageHeader title={`שלום ${user.name.split(' ')[0]}`} />
-      <AfterClassChecks />
+      {loaded && <AfterClassChecks courses={courses} />}
 
       {live.map((s) => (
         <LiveLessonLink key={s.id} to={`/lesson/${s.id}`} label="שיעור פעיל עכשיו" title={`${courseById.get(s.course)?.name ?? ''} · ${s.title}`} action="כניסה לשיעור" />
@@ -40,7 +40,7 @@ function StudentHome({ user }: { user: UserRecord }) {
         </p>
       )}
 
-      <OpenHomework courses={courses} />
+      <OpenHomework courses={courses.filter((c) => !isStaff(c, user.id))} />
 
       {slots.length > 0 && (
         <Section title="מערכת השעות שלי">
@@ -65,7 +65,7 @@ function StudentHome({ user }: { user: UserRecord }) {
               <li key={c.id}>
                 <Link to={`/course/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 py-3 hover:text-zinc-600">
                   <span>
-                    <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span>
+                    <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span> {isStaff(c, user.id) && <Badge>מתרגל/ת</Badge>}
                   </span>
                   <span className="flex items-center gap-1 text-sm text-zinc-500">
                     שיעורים ומטלות

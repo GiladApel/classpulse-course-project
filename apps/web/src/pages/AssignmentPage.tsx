@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import AppShell from '../components/AppShell';
 import HomeworkReport from '../components/HomeworkReport';
 import { Badge, Button, ErrorText, FilePicker, PageHeader, Section, Skeleton, Spinner, useConfirm } from '../components/ui';
@@ -8,13 +8,14 @@ import { type AssignmentRecord, MAX_CHECKS, openHandInFile, openHomeworkPdf, typ
 import { parseDate } from '../lib/device';
 import { CircleCheck, FileText, Paperclip, Send, Sparkles } from '../lib/icons';
 import { pb } from '../lib/pb';
+import { type CourseRecord, isStaff } from '../lib/timetable';
 import { errorMessage, useAction } from '../lib/useAction';
 import { useLiveRecords } from '../lib/useLiveRecords';
 
 const ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp';
 const when = (iso: string) => parseDate(iso).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
 
-/** Student: read the homework, get feedback on a solution (up to MAX_CHECKS times), then hand in once. */
+/** Student (the course's staff go to their own page for it): read the homework, get feedback on a solution (up to MAX_CHECKS times), then hand in once. */
 export default function AssignmentPage() {
   const { id = '' } = useParams();
   const userId = pb.authStore.record?.id ?? '';
@@ -29,7 +30,7 @@ export default function AssignmentPage() {
 
   useEffect(() => {
     pb.collection('assignments')
-      .getOne<AssignmentRecord>(id)
+      .getOne<AssignmentRecord>(id, { expand: 'course' })
       .then(setAssignment, (e) => setLoadError(e?.status === 404 ? 'המטלה לא נמצאה, או שאינכם רשומים לקורס' : errorMessage(e)));
   }, [id]);
   const hw = live ?? assignment;
@@ -48,6 +49,9 @@ export default function AssignmentPage() {
     await run(() => api.post(kind === 'check' ? '/assignments/{id}/checks' : '/assignments/{id}/handin', { path: { id }, body: form }));
     setSending('');
   };
+
+  const course = assignment?.expand?.course as CourseRecord | undefined;
+  if (course && isStaff(course, userId)) return <Navigate to={`/dash/assignment/${id}`} replace />;
 
   const due = hw?.due_at ? parseDate(hw.due_at) : null;
   const used = mine?.check_count ?? 0;

@@ -45,14 +45,11 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
   // The Google name next to the roster name, so a student who typed someone else's ID stands out.
   useEffect(() => {
     if (numbers.length === 0) return setSignedUp(new Map());
-    const chunks = Array.from({ length: Math.ceil(numbers.length / 40) }, (_, i) => numbers.slice(i * 40, i * 40 + 40));
-    Promise.all(
-      chunks.map((c) => pb.collection('users').getFullList({ filter: c.map((n) => pb.filter('student_id = {:n}', { n })).join(' || '), fields: 'student_id,name' })),
-    ).then(
-      (lists) => setSignedUp(new Map(lists.flat().map((u) => [u.student_id as string, u.name as string]))),
+    api.get('/courses/{id}/signed-in', { path: { id: courseId } }).then(
+      (list) => setSignedUp(new Map(list.map((u) => [u.studentNumber, u.name]))),
       (e) => console.error('signed-up users', e),
     );
-  }, [numbers]);
+  }, [numbers, courseId]);
 
   useEffect(() => {
     pb.collection('attendance_records')

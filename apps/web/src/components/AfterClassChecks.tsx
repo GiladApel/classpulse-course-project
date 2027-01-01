@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { pb } from '../lib/pb';
 import { type ChallengeRecord, isAfterClass, until } from '../lib/useChallenge';
+import { type CourseRecord, isStaff } from '../lib/timetable';
 import { ChevronLeft } from '../lib/icons';
 
-type Pending = ChallengeRecord & { expand?: { session?: { title: string } } };
+type Pending = ChallengeRecord & { expand?: { session?: { title: string; course: string } } };
 
-/** Student home: after-class attendance checks still waiting for this student's tap. PB lists only lessons they attended. */
-export default function AfterClassChecks() {
+/** Student home: after-class attendance checks still waiting for this student's tap. PB lists lessons they attended, and every lesson of a course they assist. */
+export default function AfterClassChecks({ courses }: { courses: CourseRecord[] }) {
   const [pending, setPending] = useState<Pending[]>([]);
 
   useEffect(() => {
@@ -24,9 +25,12 @@ export default function AfterClassChecks() {
       .catch((e) => console.error('after-class checks', e));
   }, []);
 
+  const userId = pb.authStore.record?.id ?? '';
+  const assisted = new Set(courses.filter((c) => isStaff(c, userId)).map((c) => c.id));
+
   return (
     <>
-      {pending.map((c) => (
+      {pending.filter((c) => !assisted.has(c.expand?.session?.course ?? '')).map((c) => (
         <Link key={c.id} to={`/lesson/${c.session}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn-line bg-warn-soft p-4 hover:border-warn">
           <span>
             <span className="block font-semibold text-warn">בדיקת נוכחות: {c.expand?.session?.title ?? 'שיעור'}</span>
