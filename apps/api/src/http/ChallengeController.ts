@@ -48,7 +48,7 @@ export class ChallengeController {
         ...lecturer,
         tags: ['Attendance checks'],
         summary: 'Class photo → count and boxes',
-        request: { params: Id, body: form(z.object({ photo: file('An image, up to 15 MB') })) },
+        request: { params: Id, body: form({ photo: file('An image, up to 15 MB') }, 'photo') },
         responses: created(S.Headcount),
       }),
       async (c) => {

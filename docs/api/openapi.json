@@ -2420,7 +2420,10 @@
                     "format": "binary",
                     "description": "Excel or CSV, up to 5 MB"
                   }
-                }
+                },
+                "required": [
+                  "file"
+                ]
               }
             },
             "application/json": {
@@ -3416,7 +3419,10 @@
                     "format": "binary",
                     "description": "An image, up to 15 MB"
                   }
-                }
+                },
+                "required": [
+                  "photo"
+                ]
               }
             }
           }
@@ -4469,7 +4475,10 @@
                     "format": "binary",
                     "description": "An image of the slide, up to 10 MB"
                   }
-                }
+                },
+                "required": [
+                  "slide"
+                ]
               }
             }
           }
@@ -5287,7 +5296,8 @@
                     "type": "string"
                   },
                   "dueAt": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "date-time"
                   },
                   "sessionId": {
                     "type": "string"
@@ -5297,6 +5307,7 @@
                   }
                 },
                 "required": [
+                  "file",
                   "title"
                 ]
               }
@@ -5565,11 +5576,18 @@
                 "type": "object",
                 "properties": {
                   "files": {
-                    "type": "string",
-                    "format": "binary",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary",
+                      "description": "A PDF or a photo"
+                    },
                     "description": "One PDF, or up to 10 photos; up to 20 MB together"
                   }
-                }
+                },
+                "required": [
+                  "files"
+                ]
               }
             }
           }
@@ -5628,11 +5646,18 @@
                 "type": "object",
                 "properties": {
                   "files": {
-                    "type": "string",
-                    "format": "binary",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary",
+                      "description": "A PDF or a photo"
+                    },
                     "description": "One PDF, or up to 10 photos; up to 20 MB together"
                   }
-                }
+                },
+                "required": [
+                  "files"
+                ]
               }
             }
           }
@@ -6060,7 +6085,10 @@
                     "format": "binary",
                     "description": "A PDF or an image, up to 50 MB"
                   }
-                }
+                },
+                "required": [
+                  "deck"
+                ]
               }
             }
           }
@@ -6175,7 +6203,10 @@
                   "title": {
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "file"
+                ]
               }
             },
             "application/json": {

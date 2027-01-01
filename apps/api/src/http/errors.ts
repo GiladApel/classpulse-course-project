@@ -12,8 +12,8 @@ export class ValidationError extends DomainError {
 }
 
 export function handleError(thrown: Error, c: Context) {
-  // The request validator throws its own error for a body that is not JSON or not a form.
-  const err = thrown instanceof HTTPException && thrown.status === 400 ? new ValidationError(thrown.message) : thrown;
+  // The request validator throws its own errors: a body that is not JSON (400), or one of another content type (415).
+  const err = thrown instanceof HTTPException && thrown.status < 500 ? new ValidationError(thrown.message || 'Unsupported content type') : thrown;
   const status: ContentfulStatusCode =
     err instanceof ValidationError || err instanceof TokenError ? 400
     : err instanceof ForbiddenError ? 403

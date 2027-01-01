@@ -4,7 +4,7 @@ import type { SessionService } from '../attendance/SessionService.js';
 import type { StudentLinker } from '../attendance/StudentLinker.js';
 import type { CourseSlot, Enrollment } from '../attendance/types.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, file, Id, json, lecturer, ok, optionalText, signedIn, text } from './contract.js';
+import { created, createRouter, file, formSchema, Id, json, lecturer, ok, optionalText, signedIn, text } from './contract.js';
 import { ValidationError } from './errors.js';
 import { jsonBody, str } from './validate.js';
 import * as S from './schemas.js';
@@ -119,7 +119,7 @@ export class CourseController {
         ...lecturer,
         tags: ['Courses'],
         summary: 'Import a roster',
-        request: { params: Id, body: { content: { 'multipart/form-data': { schema: z.object({ file: file('Excel or CSV, up to 5 MB') }) }, 'application/json': { schema: z.object({ text: text(200_000) }) } } } },
+        request: { params: Id, body: { content: { 'multipart/form-data': { schema: formSchema({ file: file('Excel or CSV, up to 5 MB') }, 'file') }, 'application/json': { schema: z.object({ text: text(200_000) }) } } } },
         responses: ok(S.RosterImport),
       }),
       async (c) => {

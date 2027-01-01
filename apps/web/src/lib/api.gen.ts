@@ -266,11 +266,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "multipart/form-data": {
-                        /**
-                         * Format: binary
-                         * @description One PDF, or up to 10 photos; up to 20 MB together
-                         */
-                        files?: string;
+                        /** @description One PDF, or up to 10 photos; up to 20 MB together */
+                        files: string[];
                     };
                 };
             };
@@ -370,11 +367,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "multipart/form-data": {
-                        /**
-                         * Format: binary
-                         * @description One PDF, or up to 10 photos; up to 20 MB together
-                         */
-                        files?: string;
+                        /** @description One PDF, or up to 10 photos; up to 20 MB together */
+                        files: string[];
                     };
                 };
             };
@@ -1078,12 +1072,13 @@ export interface paths {
             requestBody: {
                 content: {
                     "multipart/form-data": {
+                        /** Format: date-time */
                         dueAt?: string;
                         /**
                          * Format: binary
                          * @description The homework as a PDF, up to 20 MB
                          */
-                        file?: string;
+                        file: string;
                         notes?: string;
                         sessionId?: string;
                         title: string;
@@ -1389,7 +1384,7 @@ export interface paths {
                          * Format: binary
                          * @description Excel or CSV, up to 5 MB
                          */
-                        file?: string;
+                        file: string;
                     };
                 };
             };
@@ -1980,7 +1975,7 @@ export interface paths {
                          * Format: binary
                          * @description An image of the slide, up to 10 MB
                          */
-                        slide?: string;
+                        slide: string;
                     };
                 };
             };
@@ -3023,7 +3018,7 @@ export interface paths {
                          * Format: binary
                          * @description An image, up to 15 MB
                          */
-                        photo?: string;
+                        photo: string;
                     };
                 };
             };
@@ -3131,7 +3126,7 @@ export interface paths {
                          * Format: binary
                          * @description Any file, up to 50 MB
                          */
-                        file?: string;
+                        file: string;
                         title?: string;
                     };
                 };
@@ -3364,7 +3359,7 @@ export interface paths {
                          * Format: binary
                          * @description A PDF or an image, up to 50 MB
                          */
-                        deck?: string;
+                        deck: string;
                     };
                 };
             };

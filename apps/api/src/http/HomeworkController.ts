@@ -11,7 +11,7 @@ import { participant } from './EngagementController.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
 
-const SolutionForm = z.object({ files: file('One PDF, or up to 10 photos; up to 20 MB together') });
+const solutionForm = form({ files: { type: 'array', items: file('A PDF or a photo'), description: 'One PDF, or up to 10 photos; up to 20 MB together' } }, 'files');
 
 export const MAX_HOMEWORK_BYTES = 20 * 1024 * 1024;
 export const MAX_SOLUTION_BYTES = 20 * 1024 * 1024;
@@ -87,7 +87,11 @@ export class HomeworkController {
         ...lecturer,
         tags: ['Homework'],
         summary: 'Publish homework',
-        request: { params: Id, body: form(z.object({ file: file('The homework as a PDF, up to 20 MB'), title: z.string(), dueAt: z.string().optional(), sessionId: z.string().optional(), notes: z.string().optional() })) },
+        request: { params: Id, body: form(
+            { file: file('The homework as a PDF, up to 20 MB'), title: { type: 'string' }, dueAt: { type: 'string', format: 'date-time' }, sessionId: { type: 'string' }, notes: { type: 'string' } },
+            'file',
+            'title',
+          ) },
         responses: created(S.Assignment),
       }),
       async (c) => {
@@ -186,7 +190,7 @@ export class HomeworkController {
         ...signedIn,
         tags: ['Homework'],
         summary: 'Feedback check',
-        request: { params: Id, body: form(SolutionForm) },
+        request: { params: Id, body: solutionForm },
         responses: accepted(S.Submission),
       }),
       async (c) => {
@@ -205,7 +209,7 @@ export class HomeworkController {
         ...signedIn,
         tags: ['Homework'],
         summary: 'Final hand-in',
-        request: { params: Id, body: form(SolutionForm) },
+        request: { params: Id, body: solutionForm },
         responses: accepted(S.Submission),
       }),
       async (c) => {

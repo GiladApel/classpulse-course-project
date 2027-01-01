@@ -4,7 +4,7 @@ import { MAX_MATERIAL_BYTES, type MaterialService } from '../content/MaterialSer
 import type { PracticeService } from '../content/PracticeService.js';
 import type { Material, PracticeQuestion } from '../content/types.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, file, form, Id, json, lecturer, ok, optionalText, text } from './contract.js';
+import { created, createRouter, file, form, formSchema, Id, json, lecturer, ok, optionalText, text } from './contract.js';
 import { ValidationError } from './errors.js';
 import { jsonBody, str } from './validate.js';
 import * as S from './schemas.js';
@@ -62,7 +62,7 @@ export class LectureContentController {
         ...lecturer,
         tags: ['Lecture page'],
         summary: 'AI drafts from the slide deck',
-        request: { params: Id, body: form(z.object({ deck: file('A PDF or an image, up to 50 MB') })) },
+        request: { params: Id, body: form({ deck: file('A PDF or an image, up to 50 MB') }, 'deck') },
         responses: ok(S.PracticeDrafts),
       }),
       async (c) => {
@@ -101,7 +101,7 @@ export class LectureContentController {
         ...lecturer,
         tags: ['Lecture page'],
         summary: 'Add a file or link',
-        request: { params: Id, body: { content: { 'multipart/form-data': { schema: z.object({ file: file('Any file, up to 50 MB'), title: z.string().optional() }) }, 'application/json': { schema: z.object({ url: text(2000), title: optionalText(200) }) } } } },
+        request: { params: Id, body: { content: { 'multipart/form-data': { schema: formSchema({ file: file('Any file, up to 50 MB'), title: { type: 'string' } }, 'file') }, 'application/json': { schema: z.object({ url: text(2000), title: optionalText(200) }) } } } },
         responses: created(S.Material),
       }),
       async (c) => {

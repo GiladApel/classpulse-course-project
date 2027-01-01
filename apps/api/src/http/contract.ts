@@ -38,13 +38,18 @@ export const created = <T extends z.ZodType>(schema: T) => ({ 201: success(schem
 export const accepted = <T extends z.ZodType>(schema: T) => ({ 202: success(schema, 'Accepted; the work goes on in the background'), default: error });
 
 export const json = <T extends z.ZodType>(schema: T) => ({ required: true, content: { 'application/json': { schema } } });
-/** The handler reads and checks the files itself (type, size, count), so this only documents the form. */
-export const form = <T extends z.ZodType>(schema: T) => ({ required: true, content: { 'multipart/form-data': { schema } } });
-export const file = (description: string) => z.any().openapi({ type: 'string', format: 'binary', description });
+type Field = { type: 'string'; format?: string; description?: string } | { type: 'array'; items: Field; description?: string };
+export const file = (description: string): Field => ({ type: 'string', format: 'binary', description });
+/**
+ * A multipart form, as plain OpenAPI and not a zod schema: the router then leaves the body unread, and the handler reads
+ * it only after it has checked that the course or the homework exists and is the caller's.
+ */
+export const formSchema = (properties: Record<string, Field>, ...required: string[]) => ({ type: 'object' as const, properties, ...(required.length ? { required } : {}) });
+export const form = (properties: Record<string, Field>, ...required: string[]) => ({ required: true, content: { 'multipart/form-data': { schema: formSchema(properties, ...required) } } });
 
 export const Id = z.object({ id: z.string().openapi({ param: { name: 'id', in: 'path' }, example: 'l33k9bqelc24qhf' }) });
 
-/** Required text, trimmed. Text of spaces only becomes '', which the services refuse with a message in Hebrew. */
+/** Required text, trimmed. Text of spaces only becomes '': every service that takes one refuses it with a message in Hebrew. */
 export const text = (max: number) => z.string().min(1, 'is required').trim().max(max);
 /** Trimmed text; missing, null and empty all mean ''. */
 export const optionalText = (max: number) =>

@@ -51,7 +51,7 @@ export class PollController {
         ...lecturer,
         tags: ['Polls'],
         summary: '3 AI drafts from a slide',
-        request: { body: form(z.object({ slide: file('An image of the slide, up to 10 MB') })) },
+        request: { body: form({ slide: file('An image of the slide, up to 10 MB') }, 'slide') },
         responses: ok(S.PollDrafts),
       }),
       async (c) => {
