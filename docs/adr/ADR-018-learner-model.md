@@ -1,0 +1,53 @@
+# ADR-018: Learner model: Bayesian Knowledge Tracing and a rule-based, explained risk line
+
+| | |
+|---|---|
+| **Status** | Accepted (P1); parameters and thresholds checked on the pilot in P8 |
+| **Deciders** | Gilad Apel |
+| **Scope** | How mastery per student and concept is estimated, and when a student is flagged (F12, F13) |
+| **Related** | [ADR-019](ADR-019-learning-events.md) · FR-MS-01 … FR-MS-06 · FR-AP-03 · risk R-10 |
+
+## Context
+The lecturer should learn who is falling behind weeks before the exam (goal G-5). Two separate questions are involved:
+1. **What does a student know?** This is mastery per concept, estimated from answers to polls, practice questions and homework sections.
+2. **Who needs attention, and why?** A risk alert that a person acts on.
+
+The constraints are strict:
+- **Little data.** One course has tens of students and a few hundred answers, with no history to train a model on.
+- **Explanation is part of the requirement.** The alert must say why (FR-MS-04). An unexplained score about a person is neither fair nor useful.
+- **The student is a person, not a label.** Students never see a risk label (FR-MS-06). The alert only informs; the lecturer decides (SRS §2.4).
+
+## Decision
+- **Mastery: Bayesian Knowledge Tracing (BKT)**, one hidden "knows / does not know" state per student and concept.
+  - Each answer updates the estimate with four parameters: initial knowledge, learning, slip and guess.
+  - Defaults follow the literature (Corbett & Anderson): initial knowledge 0.3, learning 0.1, slip 0.1. Guess is 1 / number of options, so 0.25 for a four-option poll. For open practice and homework sections, a section score of 60 or more counts as correct.
+  - Parameters are per course and can be changed. They are not fitted, because there is too little data.
+  - `MasteryEstimator` is a pure function of the learning events (ADR-019), so it can always be recomputed and tested with property-based tests (NFR-11).
+- **Risk: explained rules, not a trained model.** `RiskAssessor` checks a small, named set of signals. Each signal has a threshold and a sentence:
+
+  | Signal | Flags when | Sentence |
+  |---|---|---|
+  | Attendance trend | 3 or more of the last 4 lessons missed | "החסיר/ה 3 מ-4 השיעורים האחרונים" |
+  | Weak concept | Mastery < 0.4 on a concept taught 2 or more weeks ago | "40% במושג 'בחירה חמדנית'" |
+  | Homework | A due homework not handed in, or a graded total < 55 | "לא הגיש/ה את תרגיל 2" |
+  | Lost often | "I'm lost" in 3 or more of the last 4 attended lessons | "לחץ/ה 'הלכתי לאיבוד' ב-3 שיעורים" |
+
+  - A student is flagged when two signals fire, or when attendance fires alone.
+  - The alert lists every sentence that fired.
+  - Thresholds live in one place and are documented in the EDD.
+
+## Options considered
+| Option | Works with little data | Explains itself | Testable | Notes |
+|---|---|---|---|---|
+| **BKT + explained rules** | Yes | Yes, in words | Pure functions | Standard in intelligent tutoring systems |
+| Elo / IRT ability per student | Yes | A number, not a reason | Yes | Good for ranking questions; hides which concept is weak |
+| Trained classifier (logistic regression, gradient boosting) | No: needs past outcomes | Only with extra tooling | Needs data | Revisit after several semesters of events |
+| Ask the LLM who is at risk | Yes | Sounds convincing, is not reproducible | No | Unacceptable for a judgement about a person |
+
+## Consequences
+- Every alert can be reproduced from the events and read in Hebrew.
+- The rules are simple enough to be wrong in visible ways. The pilot (P8) compares alerts with the lecturer's own view of the class, and the thresholds are revised there.
+- A privacy impact assessment (D-14) covers this feature before it is released. It sets who sees what, retention, and that students see their own map only.
+
+## Evidence
+To be recorded in P4 (property-based and E2E tests) and P8 (pilot comparison in the pilot report, D-16).
