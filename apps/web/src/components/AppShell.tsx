@@ -5,6 +5,12 @@ import { pb, useUser } from '../lib/pb';
 import { useIsAdmin } from '../lib/useIsAdmin';
 import { FLIP, Menu } from './ui';
 
+/** The reminders belong to the student and not to the browser, so they stop with the session. */
+async function signOut() {
+  await import('../lib/reminders').then((m) => m.turnOffReminders()).catch((e) => console.error('reminders', e));
+  pb.authStore.clear();
+}
+
 /** Every screen except the projector: a light top bar (back, home, admin, the signed-in user's menu) over the page content. */
 export default function AppShell({ back, wide = false, children }: { back?: string; wide?: boolean; children: ReactNode }) {
   const user = useUser();
@@ -38,7 +44,7 @@ export default function AppShell({ back, wide = false, children }: { back?: stri
                 variant="ghost"
                 icon={UserRound}
                 label={user.name?.split(' ')[0] || role}
-                items={[{ label: `יציאה (${user.name} · ${role})`, icon: LogOut, onSelect: () => pb.authStore.clear() }]}
+                items={[{ label: `יציאה (${user.name} · ${role})`, icon: LogOut, onSelect: () => void signOut() }]}
               />
             )}
           </div>
