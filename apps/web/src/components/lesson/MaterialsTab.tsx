@@ -1,5 +1,6 @@
 import { lazy, useEffect, useState } from 'react';
 import type { MaterialRecord, PracticeRecord, RecordingRecord } from '../../lib/content';
+import { openFile } from '../../lib/files';
 import { pb } from '../../lib/pb';
 import { useLiveRecords } from '../../lib/useLiveRecords';
 import SummaryView from '../SummaryView';
@@ -78,18 +79,7 @@ function StudentMaterials({ sessionId }: { sessionId: string }) {
   );
 }
 
-/**
- * Protected files need a short-lived file token in the URL, so it is fetched on click. The tab is opened first,
- * synchronously, because mobile Safari blocks window.open after an await.
- */
 function MaterialLink({ material: m }: { material: MaterialRecord }) {
-  const open = async () => {
-    const tab = window.open('about:blank', '_blank');
-    const token = await pb.files.getToken();
-    const url = pb.files.getURL(m, m.file, { token });
-    if (tab) tab.location.href = url;
-    else location.href = url;
-  };
   const cls = 'flex min-h-11 items-center gap-2 text-start underline-offset-2 hover:underline';
   return m.kind === 'link' ? (
     <a href={m.url} target="_blank" rel="noopener noreferrer" className={cls}>
@@ -97,7 +87,7 @@ function MaterialLink({ material: m }: { material: MaterialRecord }) {
       {m.title}
     </a>
   ) : (
-    <button onClick={open} className={cls}>
+    <button onClick={() => openFile(() => m)} className={cls}>
       <FileText aria-hidden className="size-4 shrink-0 text-zinc-500" />
       {m.title}
       {m.filename !== m.title && <span className="text-xs text-zinc-600">({m.filename})</span>}

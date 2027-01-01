@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import AppShell from '../components/AppShell';
 import CourseLessons from '../components/CourseLessons';
+import Copilot from '../components/Copilot';
 import { Feed, FeedBoard } from '../components/Feed';
 import StudentAssignments from '../components/StudentAssignments';
 import { ErrorText, PageHeader, Skeleton, type TabItem, TabPanel, Tabs } from '../components/ui';
@@ -69,6 +70,7 @@ export default function CourseHubPage() {
             )}
             </Suspense>
           </TabPanel>
+          <Copilot courseId={id} lecturer={lecturer} />
         </>
       )}
     </AppShell>

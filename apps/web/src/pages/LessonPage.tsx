@@ -3,6 +3,7 @@ import type { RecordModel } from 'pocketbase';
 import { lazy, type ReactNode, Suspense } from 'react';
 import { Link, useParams } from 'react-router';
 import AppShell from '../components/AppShell';
+import Copilot from '../components/Copilot';
 import ChallengeOverlay from '../components/ChallengeOverlay';
 import HomeworkBadge from '../components/HomeworkBadge';
 import ForumTab from '../components/lesson/ForumTab';
@@ -130,6 +131,8 @@ export default function LessonPage() {
           <TabPanel id={tab} className="flex flex-col gap-4">
             <Suspense fallback={<Skeleton className="py-4" />}>{panels[tab]}</Suspense>
           </TabPanel>
+          {/* Not during the lesson: the phone is for "I'm lost", polls and questions to the lecturer then. */}
+          {course && !live && <Copilot courseId={course.id} lecturer={lecturer} />}
         </>
       )}
     </AppShell>
