@@ -162,6 +162,12 @@ test('capture the main screens', async ({ browser }) => {
   await shot(lp, '23-lecturer-lesson-ended');
   await dana.goto(`/lesson/${sessionId}`);
   await shot(dana, '24-student-lesson-ended-phone');
+  await dana.goto(`/course/${klass.courseId}`);
+  const askMaterial = dana.getByRole('button', { name: 'שאלו את החומר' });
+  if (await askMaterial.count()) {
+    await askMaterial.click();
+    await shot(dana, '24b-student-copilot-phone');
+  }
   const guest = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await guest.goto('/login?demo=1');
   await shot(guest, '25-login');

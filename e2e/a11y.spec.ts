@@ -206,4 +206,13 @@ test('calm interface: every screen has at most one primary action and four tabs'
   await sp.goto(`/lesson/${sessionId}?tab=lesson`);
   await expect(sp.getByRole('link', { name: 'לפורום הקורס' })).toBeVisible({ timeout: 15_000 });
   await expectCalm(sp, 'student after the lesson');
+
+  // The Course Copilot is one quiet button on the page, and its panel keeps the same rule (ADR-020).
+  for (const [page, who] of [[sp, 'student'], [lp, 'lecturer']] as const) {
+    await page.goto(`/course/${klass.courseId}`);
+    await page.getByRole('button', { name: 'שאלו את החומר' }).click();
+    await expect(page.getByRole('dialog').getByLabel('השאלה שלך')).toBeVisible();
+    await expectCalm(page, `Copilot panel, ${who}`);
+    await expectAccessible(page, `Copilot panel, ${who}`);
+  }
 });
