@@ -60,6 +60,10 @@ test('15 · Teaching assistant: added by email, runs the lesson and the homework
   await ap.goto(`/a/${homework}`);
   await ap.waitForURL(new RegExp(`/dash/assignment/${homework}`), { timeout: 30_000 });
   await expect(ap.getByText('תרגיל בית 1').first()).toBeVisible();
+  const now = new Date().toISOString();
+  const handIn = await klass.pb.collection('submissions').create({ assignment: homework, student: klass.students[0].id, student_number: klass.students[0].student_id, student_name: 'דנה כהן', status: 'done', total: -1, submitted_at: now, handed_in_at: now });
+  await ap.goto(`/hw/${handIn.id}`);
+  await expect(ap.getByRole('heading', { name: 'דנה כהן' })).toBeVisible({ timeout: 30_000 });
 
   await ap.goto(`/course/${klass.courseId}`);
   await openTab(ap, 'ניהול');
