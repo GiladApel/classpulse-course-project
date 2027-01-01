@@ -25,7 +25,7 @@ The text is Hebrew with English terms. Plain keyword search is weak on Hebrew, b
   - The in-memory index is rebuilt from that collection at start-up and updated when material is published or removed (FR-CP-05), on the existing `BackgroundQueue`.
 - **Hybrid ranking.**
   - **BM25** over lightly normalised Hebrew: niqqud removed, final letters folded, and one leading prefix letter stripped as a second token.
-  - **Cosine similarity** over Gemini embeddings. Each passage is a separate request item; the tools report showed that a multi-item request can be merged into one vector.
+  - **Cosine similarity** over Gemini embeddings. One request per passage: in v1 development a request with several items came back as one merged vector. P3 repeats that check as a field test before relying on it.
   - The two rankings are merged by reciprocal-rank fusion, and the top 6 passages go to the model.
 - **No answer without evidence.**
   - If the best passage scores below a threshold, the Copilot answers that the material does not cover the question (FR-CP-02).

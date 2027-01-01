@@ -20,7 +20,7 @@ The constraints are strict:
 ## Decision
 - **Mastery: Bayesian Knowledge Tracing (BKT)**, one hidden "knows / does not know" state per student and concept.
   - Each answer updates the estimate with four parameters: initial knowledge, learning, slip and guess.
-  - Defaults follow the literature (Corbett & Anderson): initial knowledge 0.3, learning 0.1, slip 0.1. Guess is 1 / number of options, so 0.25 for a four-option poll. For open practice and homework sections, a section score of 60 or more counts as correct.
+  - The model is from the literature (Corbett & Anderson, 1994); the starting values are our own choice: initial knowledge 0.3, learning 0.1, slip 0.1. Guess is 1 / number of options, so 0.25 for a four-option poll. For open practice and homework sections, a section score of 60 or more counts as correct.
   - Parameters are per course and can be changed. They are not fitted, because there is too little data.
   - `MasteryEstimator` is a pure function of the learning events (ADR-019), so it can always be recomputed and tested with property-based tests (NFR-11).
 - **Risk: explained rules, not a trained model.** `RiskAssessor` checks a small, named set of signals. Each signal has a threshold and a sentence:
