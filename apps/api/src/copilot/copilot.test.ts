@@ -10,7 +10,7 @@ import { InMemoryPassageRepository } from '../infra/memory/InMemoryCopilotReposi
 import { makeSession } from '../test/fixtures.js';
 import { CourseIndex } from './CourseIndex.js';
 import { CourseLibrary } from './CourseLibrary.js';
-import { hebrewTokens } from './hebrewTokens.js';
+import { hebrewTokens, questionTokens } from './hebrewTokens.js';
 import { passagesOf, transcriptCues } from './passages.js';
 import type { PublishedMaterial } from './repositories.js';
 import type { Passage, PassageDraft } from './types.js';
@@ -23,6 +23,12 @@ describe('hebrewTokens', () => {
     // Too short to carry a prefix safely: "לוח" is a word, not ל+וח.
     expect(hebrewTokens('לוח')).toEqual(['לוח']);
     expect(hebrewTokens('בית־ספר')).toEqual(['בית', 'ספר']);
+  });
+
+  it('a question is searched by what it is about, and by all its words when it has nothing else', () => {
+    expect(questionTokens('איך בכלל עובד Observer?')).toEqual(['עובד', 'observer']);
+    expect(questionTokens('מה זה כלל')).toEqual(['כלל']);
+    expect(questionTokens('מה זה?')).toEqual(['מה', 'זה']);
   });
 });
 

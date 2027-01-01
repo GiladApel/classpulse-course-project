@@ -1,4 +1,4 @@
-import { hebrewTokens } from './hebrewTokens.js';
+import { hebrewTokens, questionTokens } from './hebrewTokens.js';
 import type { Passage } from './types.js';
 
 const K1 = 1.2;
@@ -41,7 +41,7 @@ export class CourseIndex {
   private byKeywords(question: string): number[] {
     const n = this.passages.length;
     const scores = this.passages.map(() => 0);
-    for (const term of new Set(hebrewTokens(question))) {
+    for (const term of new Set(questionTokens(question))) {
       const df = this.documentsWith.get(term);
       if (!df) continue;
       const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
