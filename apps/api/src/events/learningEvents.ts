@@ -25,7 +25,7 @@ export const learningEvents = {
     context: { sessionId: s.sessionId },
   }),
 
-  answered: (poll: Poll, studentNumber: string, optionIndex: number, at: Date): LearningEvent => ({
+  answered: (poll: Pick<Poll, 'id' | 'sessionId' | 'correctIndex'>, studentNumber: string, optionIndex: number, at: Date): LearningEvent => ({
     at,
     actor: studentNumber,
     verb: 'answered',
