@@ -53,9 +53,20 @@ export async function makeClass(tag: string, studentNames: string[], opts: { adm
   }
 
   return {
+    /** The database as superuser, for what no user can do (moving a lesson to last month). */
+    pb,
     lecturer,
     students,
     courseId: course.id,
+    /** Calls the API as `who` without a browser. */
+    async api(who: Person, method: string, path: string, body?: unknown) {
+      const own = new PocketBase(PB_URL);
+      await own.collection('users').authWithPassword(who.email, PASSWORD);
+      const res = await fetch(`http://127.0.0.1:8788${path}`, { method, headers: { Authorization: `Bearer ${own.authStore.token}`, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const reply = await res.json();
+      if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${JSON.stringify(reply)}`);
+      return reply;
+    },
     async cleanup() {
       // Includes courses a promoted student created during the test.
       const people = [lecturer, ...students];
