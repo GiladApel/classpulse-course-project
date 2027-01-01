@@ -12,11 +12,11 @@ const RecordingPanel = lazy(() => import('../RecordingPanel'));
 const LectureContentPanel = lazy(() => import('../LectureContentPanel'));
 
 /** Summary, files and links, review questions. The lecturer manages them; students read them. */
-export default function MaterialsTab({ sessionId, lecturer }: { sessionId: string; lecturer: boolean }) {
+export default function MaterialsTab({ sessionId, lecturer, live }: { sessionId: string; lecturer: boolean; live: boolean }) {
   if (lecturer)
     return (
       <>
-        <RecordingPanel sessionId={sessionId} />
+        <RecordingPanel sessionId={sessionId} live={live} />
         <LectureContentPanel sessionId={sessionId} />
       </>
     );

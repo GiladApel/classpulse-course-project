@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from 'react';
 import { api } from '../lib/api';
 import type { MaterialRecord, PracticeRecord } from '../lib/content';
-import { EllipsisVertical, FileText, Link, Pencil, Sparkles, Trash2, Upload } from '../lib/icons';
+import { EllipsisVertical, FileText, Link, Pencil, Plus, Sparkles, Trash2, Upload } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { useLiveRecords } from '../lib/useLiveRecords';
-import { Button, ErrorText, FilePicker, IconButton, inputClass, Menu, Section, useConfirm, usePrompt } from './ui';
+import { Button, Dialog, ErrorText, FilePicker, IconButton, inputClass, Menu, Section, useConfirm, usePrompt } from './ui';
 import { Bidi } from './ui/Bidi';
 
 /** Lecturer: what students find on the lecture page. Works during and after the lecture. */
@@ -21,12 +21,12 @@ export default function LectureContentPanel({ sessionId }: { sessionId: string }
 /** One busy label per card, so each button shows its own spinner. */
 function useTask() {
   const [task, setTask] = useState('');
-  const { run, error } = useAction();
+  const { run, error, setError } = useAction();
   const go = (label: string, fn: () => Promise<unknown>) => {
     setTask(label);
     return run(fn).finally(() => setTask(''));
   };
-  return { task, busy: task !== '', error, go };
+  return { task, busy: task !== '', error, clearError: () => setError(''), go };
 }
 
 function PracticeManager({ sessionId }: { sessionId: string }) {
@@ -35,7 +35,8 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
   const [source, setSource] = useState<'manual' | 'ai'>('manual');
   const [drafts, setDrafts] = useState<string[]>([]);
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const { task, busy, error, go } = useTask();
+  const [adding, setAdding] = useState(false);
+  const { task, busy, error, clearError, go } = useTask();
   const confirm = useConfirm();
 
   const publish = () =>
@@ -43,6 +44,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
       await api.post(`/sessions/${sessionId}/practice`, { question: text.trim(), source });
       setText('');
       setSource('manual');
+      if (drafts.length === 0) setAdding(false);
     });
 
   const fromDeck = (file: File) => {
@@ -62,7 +64,13 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
       for (const i of [...picked].sort((a, b) => a - b)) await api.post(`/sessions/${sessionId}/practice`, { question: drafts[i], source: 'ai' });
       setDrafts([]);
       setPicked(new Set());
+      setAdding(false);
     });
+
+  const close = () => {
+    setAdding(false);
+    clearError();
+  };
 
   /** Moves one draft into the text box for editing; the rest stay in the list. */
   const edit = (i: number) => {
@@ -77,11 +85,18 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
   };
 
   return (
-    <Section title="שאלות לתרגול">
+    <Section
+      title="שאלות לתרגול"
+      actions={
+        <Button variant="secondary" size="sm" icon={Plus} onClick={() => setAdding(true)}>
+          הוספת שאלה
+        </Button>
+      }
+    >
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-zinc-600">שאלות פתוחות לחזרה על החומר. מופיעות בדף השיעור לכל סטודנטי הקורס.</p>
-
-        {questions.length > 0 && (
+        {questions.length === 0 ? (
+          <p className="text-sm text-zinc-600">שאלות פתוחות לחזרה, לכל סטודנטי הקורס.</p>
+        ) : (
           <ol className="flex flex-col divide-y divide-zinc-100">
             {questions.map((q, i) => (
               <li key={q.id} className="flex items-start justify-between gap-2 py-1">
@@ -93,9 +108,12 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
             ))}
           </ol>
         )}
+        {!adding && <ErrorText>{error}</ErrorText>}
+      </div>
 
+      <Dialog open={adding} onClose={close} title="הוספת שאלה לתרגול">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={300} placeholder="שאלה חדשה" aria-label="שאלה לתרגול" className={inputClass} />
-        <Button loading={task === 'save'} disabled={busy || !text.trim()} onClick={publish}>
+        <Button variant={drafts.length > 0 ? 'secondary' : 'primary'} loading={task === 'save'} disabled={busy || !text.trim()} onClick={publish}>
           פרסום שאלה
         </Button>
         <FilePicker label="העלאת ההרצאה (PDF): ה-AI יציע 8 שאלות" icon={Sparkles} accept="application/pdf,image/*" onFile={fromDeck} busy={task === 'drafts'} disabled={busy} />
@@ -121,14 +139,15 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
           </>
         )}
         <ErrorText>{error}</ErrorText>
-      </div>
+      </Dialog>
     </Section>
   );
 }
 
 function MaterialsManager({ sessionId }: { sessionId: string }) {
   const materials = useLiveRecords<MaterialRecord>('materials', pb.filter('session = {:s}', { s: sessionId }), 'added_at');
-  const { task, busy, error, go } = useTask();
+  const [adding, setAdding] = useState(false);
+  const { task, busy, error, clearError, go } = useTask();
   const confirm = useConfirm();
   const prompt = usePrompt();
 
@@ -136,17 +155,24 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
   const addFile = (file: File) => {
     const form = new FormData();
     form.set('file', file);
-    return go('file', () => api.upload(`/sessions/${sessionId}/materials`, form));
+    return go('file', async () => {
+      await api.upload(`/sessions/${sessionId}/materials`, form);
+      setAdding(false);
+    });
   };
 
   const addLink = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
+    const data = new FormData(e.currentTarget);
     return go('link', async () => {
       await api.post(`/sessions/${sessionId}/materials`, { title: data.get('title'), url: data.get('url') });
-      form.reset();
+      setAdding(false);
     });
+  };
+
+  const close = () => {
+    setAdding(false);
+    clearError();
   };
 
   const rename = async (m: MaterialRecord) => {
@@ -159,11 +185,18 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
   };
 
   return (
-    <Section title="חומרים לשיעור">
+    <Section
+      title="חומרים לשיעור"
+      actions={
+        <Button variant="secondary" size="sm" icon={Plus} onClick={() => setAdding(true)}>
+          הוספת חומר
+        </Button>
+      }
+    >
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-zinc-600">שקפים, קוד, תמונות או קישורים. הסטודנטים מורידים אותם מדף השיעור.</p>
-
-        {materials.length > 0 && (
+        {materials.length === 0 ? (
+          <p className="text-sm text-zinc-600">שקפים, קוד, תמונות או קישורים.</p>
+        ) : (
           <ul className="flex flex-col divide-y divide-zinc-100">
             {materials.map((m) => {
               const Icon = m.kind === 'link' ? Link : FileText;
@@ -187,7 +220,10 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
             })}
           </ul>
         )}
+        {!adding && <ErrorText>{error}</ErrorText>}
+      </div>
 
+      <Dialog open={adding} onClose={close} title="הוספת חומר">
         <FilePicker label="העלאת קובץ או תמונה" icon={Upload} accept="*/*" onFile={addFile} busy={task === 'file'} disabled={busy} variant="primary" />
 
         <form onSubmit={addLink} className="flex flex-col gap-2 border-t border-zinc-100 pt-3">
@@ -200,7 +236,7 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
           </div>
         </form>
         <ErrorText>{error}</ErrorText>
-      </div>
+      </Dialog>
     </Section>
   );
 }

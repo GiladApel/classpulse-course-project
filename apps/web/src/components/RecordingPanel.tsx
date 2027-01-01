@@ -10,7 +10,7 @@ import { errorMessage } from '../lib/useAction';
 import { Badge, Button, ErrorText, FilePicker, Section, Spinner } from './ui';
 
 /** Lecturer: upload the lecture recording (or transcript), follow processing live, review the summary, publish it, and read the report on the lecture. */
-export default function RecordingPanel({ sessionId }: { sessionId: string }) {
+export default function RecordingPanel({ sessionId, live }: { sessionId: string; live: boolean }) {
   const recordings = useLiveRecords<RecordingRecord>('recordings', pb.filter('session = {:s}', { s: sessionId }), 'created_at');
   const latest = [...recordings].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const [progress, setProgress] = useState<number | null>(null);
@@ -52,27 +52,26 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
 
   const busy = progress !== null || (latest && ['uploading', 'queued', 'processing'].includes(latest.status));
 
+  const picker = <FilePicker label={latest ? 'העלאה מחדש' : 'העלאת הקלטה או תמליל'} icon={Film} accept="video/*,audio/*,.vtt,.srt,.txt" onFile={upload} />;
+
   return (
     <>
     <Section
       title="סיכום ההרצאה"
       actions={
-        latest?.status === 'done' && (
+        latest?.status === 'done' ? (
           <>
             <Badge tone={latest.published ? 'ok' : 'neutral'}>{latest.published ? 'פורסם לסטודנטים' : 'טיוטה: רק אתם רואים'}</Badge>
-            <Button variant={latest.published ? 'secondary' : 'primary'} onClick={() => publish(!latest.published)}>
+            <Button variant={latest.published || live ? 'secondary' : 'primary'} onClick={() => publish(!latest.published)}>
               {latest.published ? 'ביטול פרסום' : 'פרסום לסטודנטים'}
             </Button>
           </>
+        ) : (
+          !busy && picker
         )
       }
     >
-
-      {!busy && (
-        <div className="mb-3">
-          <FilePicker label={latest ? 'העלאה מחדש' : 'העלאת הקלטה או תמליל'} icon={Film} accept="video/*,audio/*,.vtt,.srt,.txt" onFile={upload} variant="primary" />
-        </div>
-      )}
+      {!latest && progress === null && <p className="text-sm text-zinc-600">עוד אין סיכום.</p>}
 
       {progress !== null && (
         <div className="mb-3">
@@ -93,6 +92,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
 
       <ErrorText>{error || timelineError}</ErrorText>
       {latest?.status === 'done' && latest.summary && <SummaryView summary={latest.summary} timeline={timeline} />}
+      {latest?.status === 'done' && !busy && <div className="mt-4">{picker}</div>}
     </Section>
     {/* The report is hidden from realtime and is written after the summary: every update of the recording reloads it. */}
     {latest?.status === 'done' && <CoachingReport recordingId={latest.id} refreshKey={latest} />}
