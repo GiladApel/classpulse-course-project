@@ -1,6 +1,6 @@
 # ClassPulse
 
-[![CI](https://github.com/GiladApel/classpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/GiladApel/classpulse/actions/workflows/ci.yml)
+[![CI](https://github.com/GiladApel/classpulse-course-project/actions/workflows/ci.yml/badge.svg)](https://github.com/GiladApel/classpulse-course-project/actions/workflows/ci.yml)
 
 **One web app for the in-person lecture: attendance that is hard to fake, a live channel from the class to the lecturer, and AI help after class — on every student's phone, with nothing to install.**
 Built for *Introduction to Software Engineering*, Ariel University (Assignment 2).
