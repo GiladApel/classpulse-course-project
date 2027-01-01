@@ -49,10 +49,13 @@ flowchart LR
     UC22[UC-22 Manage users: lecturer role, delete unused]
     UC23[UC-23 Edit or delete a course]
     UC25[UC-25 See what students asked]
+    UC26[UC-26 See who needs attention]
+    UC27[UC-27 Manage the concept map]
+    UC28[UC-28 See my own concept map]
     SIGN[Sign in and link by email]
   end
-  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24
-  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25
+  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24 & UC28
+  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25 & UC26 & UC27
   A --- UC22
   UC01 -. include .-> SIGN
   UC05 -. include .-> SIGN
@@ -67,6 +70,7 @@ flowchart LR
   UC17 --- AI
   UC24 --- AI
   UC25 --- AI
+  UC27 --- AI
   T --- UC04
   T --- UC02
 ```
@@ -224,6 +228,17 @@ flowchart LR
   - 3d. **More than 40 questions in a day:** refused until the next day.
 - **Postconditions:** the question is kept without being shown to anyone by name; the conversation itself is gone when the page is closed.
 - **Covers:** FR-CP-01, FR-CP-02, FR-CP-03, FR-CP-04, FR-CP-05, FR-EV-01
+
+#### UC-28: See my own concept map
+- **Actor:** Student, a course member.
+- **Preconditions:** the lecturer accepted concepts, and the student answered at least two questions about one of them.
+- **Main flow:**
+  1. The student opens the course page.
+  2. Under the lessons, a card lists the concepts from the one to revise first, each with a bar and a few words ("worth revising", "on the way", "solid").
+  3. The student taps a concept and reads its explanation.
+- **Alternative flows:** 2a. Not enough answers yet: there is no card.
+- **Postconditions:** none. The student never learns from the system whether the lecturer's list names them.
+- **Covers:** FR-MS-03, FR-MS-06
 
 ### Lecturer
 
@@ -401,6 +416,33 @@ flowchart LR
 - **Postconditions:** none; the lecturer's own questions are not kept.
 - **Covers:** FR-CP-06
 
+#### UC-26: See who needs attention
+- **Actor:** Lecturer.
+- **Preconditions:** the course is the lecturer's own.
+- **Main flow:**
+  1. On the home page, a line under the course says how many students need attention.
+  2. The lecturer taps it and reads each student's name with the reasons in words.
+  3. Below, the lecturer sees how the class knows each concept, the weakest first, and decides what to teach again.
+- **Alternative flows:**
+  - 1a. Nobody is flagged: there is no line.
+  - 2a. A reason is wrong (an absence that was excused, a question matched to the wrong concept): the lecturer corrects the attendance (UC-12) or the question (UC-27), and the list follows.
+- **Postconditions:** none. The system only informs; nothing is sent to the student.
+- **Covers:** FR-MS-03, FR-MS-04, FR-MS-05
+
+#### UC-27: Manage the concept map
+- **Actor:** Lecturer. **Secondary:** LLM Provider.
+- **Preconditions:** the summary of a lesson was published.
+- **Main flow:**
+  1. The course page says that new concepts wait for approval.
+  2. Under "ניהול" the lecturer opens the list and accepts all of them, or one by one.
+  3. The system matches the polls, practice questions and homework sections to the accepted concepts.
+- **Alternative flows:**
+  - 2a. The lecturer renames or removes a concept; a removed one is not proposed again.
+  - 3a. The lecturer changes the concepts of a question; the AI does not change them again.
+  - 3b. The AI service is busy: the questions are matched later.
+- **Postconditions:** answers to the matched questions count towards mastery.
+- **Covers:** FR-MS-01, FR-MS-02
+
 ### Admin
 
 #### UC-22: Make a user a lecturer
@@ -497,3 +539,5 @@ flowchart TD
 | US-12 | As a **lecturer**, I fix a student's mistyped email so they see my course. | *Given* a roster row waiting for a sign-in, *when* I correct the email to the one the student signed in with, *then* the row shows ✓ and the student sees the course. |
 | US-13 | As a **student** studying at night, I ask about the material and see where the answer comes from, so I can trust it. | *Given* a published lecture, *when* I ask about something said in it, *then* I get a short answer with a link to the lesson and the minute; and when nobody taught it, I am told so. |
 | US-14 | As a **lecturer**, I see what students did not understand this week before I plan the next lesson. | *Given* questions of at least 3 students this week, *when* I open the Copilot, *then* I see them grouped into topics and no names. |
+| US-15 | As a **lecturer**, I learn who is falling behind, and why, while there is still time to help. | *Given* a student who missed 3 of the last 4 lessons, *when* I open my home page, *then* I see that someone needs attention, and one tap shows the name and the reason. |
+| US-16 | As a **student**, I see what to revise before the exam, without being graded or compared. | *Given* I answered questions about two concepts, *when* I open the course, *then* I see my own map, the weakest first, and nothing about other students. |

@@ -64,7 +64,7 @@ const enough = (m: Mastery | undefined): m is Mastery => m !== undefined && m.an
 const byTime = <T>(time: (x: T) => Date) => (a: T, b: T) => time(a).getTime() - time(b).getTime();
 
 /**
- * What the learning events say about a course (F12, F13): each student's mastery of each concept, and who may need
+ * What the learning events say about a course (F12): each student's mastery of each concept, and who may need
  * attention. Nothing is stored: it is computed from the events when someone looks, and kept for half a minute.
  */
 export class CourseInsights {
