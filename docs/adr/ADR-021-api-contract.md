@@ -22,7 +22,7 @@ Version 2 adds many routes (Copilot, mastery, practice), so the three descriptio
   - `apps/web/src/lib/api.gen.ts`, the types from which `api.get`, `api.post`, `api.put` and `api.del` know what each route takes and returns.
 - **CI refuses a stale contract** (`npm run contract -- --check`), so a changed route that breaks the web client fails the build.
 - **Served by the API:** `/api/openapi.json` and a page at `/api/docs`. The page's viewer is loaded from a CDN, pinned by version and hash.
-- **Files stay checked by hand.** The schemas document multipart forms; the handlers check type, size and count, because those rules depend on the files' content.
+- **Files stay checked by hand.** Multipart forms are documented as plain OpenAPI, so the router does not read them. The handler reads the files after it has checked access, then checks their type, size and count.
 
 ## Options considered
 | Option | Cannot drift | Request checks | Client types | Work |
@@ -34,11 +34,12 @@ Version 2 adds many routes (Copilot, mastery, practice), so the three descriptio
 
 ## Consequences
 - The helpers that checked numbers and enumerations by hand are gone.
-- A request that is not valid JSON is a `400 VALIDATION` like any other invalid request.
+- A request that is not valid JSON, or has another content type, is a `400 VALIDATION` like any other invalid request.
 - `openapi-typescript` needs TypeScript 5 while the project uses 7. It gets its own copy through an `overrides` entry; only the generator uses it.
 - The web bundle does not grow: the generated file holds types only.
 
 ## Evidence
 - `app.contract.test.ts`: every route the server answers is in the document and nothing else is; signed out, each protected route answers 401; a student is refused with 403 exactly on the routes that list a role.
 - `api.test.ts` in the web app holds four calls that must not compile (an unknown route, a missing path parameter, a wrong field, a wrong value); the build fails if one of them ever does.
+- An independent review of P2 compared every handler with its version before the conversion. It found five small defects, all fixed before the merge (wrong content type answered 500; uploads were read before the access check; two event duplicates in rare races; a blank course name answered 500).
 - Converting the 74 calls of the web app to the typed client found no field that had already drifted.

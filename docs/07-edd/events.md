@@ -92,6 +92,7 @@ sequenceDiagram
 ```
 
 ## 5. Errors and edge cases
+- Two removals or two approvals at the same moment: `AttendanceService` runs the changes of one student's record one at a time (`KeyedLock`), so only the first leaves an event.
 - Two scans at the same moment: the unique index refuses the second batch, so its event is not stored either.
 - An event the schema refuses fails the action. Integration tests write every verb to a real PocketBase.
 

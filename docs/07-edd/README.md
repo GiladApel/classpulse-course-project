@@ -304,7 +304,7 @@ Success returns JSON (`201` when something is created, `202` when work is queued
 | 422 | A check-in rule refused it | `TOKEN_EXPIRED`, `DEVICE_IN_USE`, `REMOVED` |
 | 500 | Unexpected | `INTERNAL` (details only in the server log) |
 
-`message` is Hebrew, ready to show to the user.
+`message` is Hebrew, ready to show to the user, except for `VALIDATION`: it means the client sent something its own form should have stopped, and names the field in English.
 
 ### Examples
 Check in:
