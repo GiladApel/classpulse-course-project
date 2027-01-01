@@ -21,8 +21,8 @@ describe('Integration: learning events against real PocketBase (ADR-019)', () =>
   });
   afterAll(async () => h?.cleanup());
 
-  it('a check-in, a tap on "I\'m lost", a vote and a graded hand-in each leave one event', async () => {
-    await h.checkIn(sessionId, dana);
+  it('a check-in, its removal, a tap on "I\'m lost", a vote, a homework check and a graded hand-in each leave one event', async () => {
+    const { id: recordId } = await h.checkIn(sessionId, dana);
     await h.checkIn(sessionId, dana); // already present: no second event
     await h.call(dana, 'POST', `/sessions/${sessionId}/lost`);
     await h.call(dana, 'POST', `/sessions/${sessionId}/lost`); // inside the cooldown
@@ -37,18 +37,23 @@ describe('Integration: learning events against real PocketBase (ADR-019)', () =>
       ['answered', 'poll', poll.id],
     ]);
     expect(lesson[2].result).toEqual({ correct: true });
+    expect((await h.call(h.lecturer, 'DELETE', `/attendance/${recordId}`)).status).toBe(200);
+    expect((await eventsOf(`session = "${sessionId}" && actor = "${number(dana)}"`)).at(-1)).toMatchObject({ verb: 'removed', object_id: sessionId });
 
     const form = new FormData();
     form.set('title', 'תרגיל');
     form.set('file', new File([Buffer.from('%PDF-1.4 homework')], 'hw.pdf', { type: 'application/pdf' }));
     const homework = (await h.call(h.lecturer, 'POST', `/courses/${h.course.id}/assignments`, form)).body;
     await h.container.queue.idle();
-    const solution = new FormData();
-    solution.set('files', new File([Buffer.from('%PDF-1.4 solution')], 'sol.pdf', { type: 'application/pdf' }));
-    await h.call(dana, 'POST', `/assignments/${homework.id}/handin`, solution);
-    await h.container.queue.idle();
-    const [graded, ...rest] = await eventsOf(`assignment = "${homework.id}"`);
+    for (const step of ['checks', 'handin']) {
+      const solution = new FormData();
+      solution.set('files', new File([Buffer.from('%PDF-1.4 solution')], 'sol.pdf', { type: 'application/pdf' }));
+      await h.call(dana, 'POST', `/assignments/${homework.id}/${step}`, solution);
+      await h.container.queue.idle();
+    }
+    const [checked, graded, ...rest] = await eventsOf(`assignment = "${homework.id}"`);
     expect(rest).toEqual([]);
+    expect(checked).toMatchObject({ verb: 'checked', actor: number(dana) });
     expect(graded).toMatchObject({ verb: 'graded', actor: number(dana), course: h.course.id, session: '', result: { score: 0.36 } });
 
     // Deleting the homework takes its events along.
