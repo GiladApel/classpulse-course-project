@@ -12,7 +12,8 @@ classDiagram
     +ofClass(courseId) ClassInsights
     +ofStudent(courseId, studentNumber) OwnConcept[]
     +attention(lecturerId) flagged per course
-    -snapshots Map~courseId, Snapshot~
+    -classes Map~courseId, ClassInsights~
+    -maps Map~courseId, CourseMap~
   }
   class ConceptMap {
     +ensure(courseId) void
@@ -40,7 +41,8 @@ classDiagram
   }
   class LearningEventReader {
     <<interface>>
-    +listByCourse(courseId) LearningEvent[]
+    +listByCourse(courseId, sessionIds) LearningEvent[]
+    +listByStudent(studentNumber, courseId, sessionIds) LearningEvent[]
   }
   class MaterialWatcher {
     <<interface>>
@@ -69,15 +71,16 @@ classDiagram
 ## 2. Algorithms and rules
 
 **Concepts.** A published summary already lists its key concepts. Each becomes a proposal, in the order the lessons were taught. Only what the lecturer accepted is measured and shown.
-- `key` is the term as first proposed, without case, spaces and punctuation. It stays when the concept is renamed or removed, so neither comes back with the next summary.
+- `key` is the term as first proposed, without case, spaces and punctuation. It stays when the concept is renamed or removed, so neither comes back with the next summary. A renamed concept is known by its new name too.
 - A proposal nobody decided on goes when its summary is unpublished. An accepted concept stays.
 
 **Questions.** `CourseQuestions` lists what can be answered right or wrong: closed polls that have a right answer, practice questions, and the sections of each homework's rubric. The AI gives each one up to three accepted concepts.
 - A question is tagged once. It goes to the model again only when its text changed, or a concept it was not offered was accepted.
 - A tag the lecturer set is not replaced, unless the question's text changed.
+- Accepting all the proposals matches the questions at once. While some still wait for a decision, it happens on a visit a minute after the last accept, so deciding one by one costs one matching and not one per concept.
 - A question that matches no concept stays without one and does not count.
 
-**From events to answers.** A poll answer is right or wrong. A homework section counts as right from a score of 60. Both practice checks and the hand-in count, in the order they happened, so an improvement after feedback raises the estimate.
+**From events to answers.** A poll answer is right or wrong. A homework section counts as right from a score of 60. Both practice checks and the hand-in count, in the order they happened, so an improvement after feedback raises the estimate. A section that was not attempted (score 0) is skipped in a practice check, which may be of half the homework, and is a wrong answer in the hand-in.
 
 **Mastery** (Bayesian Knowledge Tracing). For one student and one concept, with `known` the estimate so far:
 
@@ -107,9 +110,12 @@ An estimate from a single answer is not shown to anyone and flags nobody (`minAn
 - Every signal becomes a sentence; at most two sentences per signal, the weakest concepts and the latest homework first.
 - **"I'm lost" is not a signal**, and the reader does not even load those events.
 - A lesson counts only when it ended and at least one student was marked present, so a lesson held without attendance is nobody's absence.
-- The class is the roster; without one, everyone who attended. A student counts from the day they were added to the roster or the first lesson they attended, whichever came first. A roster row whose student never signed in has no events, so it is left out and not judged.
+- Homework counts only when its rubric is ready and at least one student handed it in here, so a rubric that failed, or homework handed in elsewhere, is nobody's missing work.
+- The class is the roster; without one, everyone who attended. A student counts from the day they were added to the roster or the first lesson they attended, whichever came first. A roster row that no account has and that never attended is left out and not judged, even when the lecturer typed an ID for it. The course's lecturer is never counted, even after trying the check-in.
 
-**When it is computed.** When someone looks. A course's result is kept for 30 seconds and is dropped as soon as its concepts or tags change. Nothing about a student is stored.
+**When it is computed.** When someone looks. The class is kept for two minutes and is dropped as soon as its concepts, tags or questions change. Nothing about a student is stored.
+
+**The student's own map** reads only that student's events and is never kept. It leaves out the hand-in: its grade is a draft that only the lecturer sees, and a level that moved would give it away. The lecturer's view counts it, so the two can differ.
 
 ## 3. Data
 `concepts` and `concept_tags` ([data dictionary](../04-srs.md#b-data-dictionary)). No client can read either: the API serves the class to its lecturer and each student their own map. Mastery and flags are not stored anywhere.
@@ -151,7 +157,7 @@ sequenceDiagram
   participant E as MasteryEstimator
   participant A as RiskAssessor
   L->>I: GET /courses/:id/insights
-  alt computed in the last 30 s and nothing changed
+  alt computed in the last two minutes and nothing changed
     I-->>L: the same result
   else
     I->>PB: events, concepts, tags, lessons, roster, homework
@@ -165,7 +171,7 @@ sequenceDiagram
 
 ## 5. Errors and edge cases
 - **The model is busy or returns nonsense:** the course keeps its earlier tags. Reads try again after ten minutes, a change to the course at once, so many visitors cannot use up the quota.
-- **The lecturer tags a question while the model works on it:** the tags are read again before saving, and the lecturer's stays.
+- **The lecturer tags a question while the model works on it:** the tags are read again before saving, and reading and saving are one step under a lock per course, so the lecturer's stays.
 - **A question or homework is deleted:** its tag goes with the next sync, and its answers stop counting.
 - **The rubric is rebuilt with new sections:** they are tagged again. Practice checks made against the old rubric count by section number, which may point to another question; hand-ins lock the rubric, so they are never affected.
 - **A hand-in that waits for its grade** is handed in: no reason.
@@ -176,6 +182,8 @@ sequenceDiagram
 |------|-------|
 | BKT parameters, thresholds | `BKT` in `MasteryEstimator.ts`, `RISK` in `RiskAssessor.ts` |
 | Model calls | One per 30 questions, when there is something new to tag |
+| Reading a class | Lesson by lesson, each through its own index; hand-ins without their reports; `/attention` takes one course at a time |
+| A student's own map | One query for the student's events; concepts and tags are kept in memory until they change |
 | Lessons from before P2 | `npm run backfill:events -w apps/api` counts the missing events, `-- --write` adds them |
 
 ## 7. Alternatives considered

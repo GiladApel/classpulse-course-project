@@ -34,6 +34,8 @@ The constraints are strict:
   - **"I'm lost" is not a signal.** The P1 version listed it. The student's screen says the tap is completely anonymous, so a line that names them for it would break that promise (corrected in P2). It counts only for the whole class.
   - **An estimate needs two answers** (added in P4). Before any answer the model says 0.3, below the threshold, so without this every quiet student would be "weak". The same limit holds for the student's own map and the class average.
   - **Only lessons where attendance was taken count** (added in P4), and only from the day the student joined the course.
+  - **Only homework that somebody handed in here counts** (added in P4 after the review), and a section left out of a practice check is not a wrong answer.
+  - **The student's own map leaves out the hand-in** (added in P4 after the review): its grade is a draft that only the lecturer sees, and the map would give it away.
   - A student is flagged when two signals fire, or when attendance fires alone.
   - The alert lists every sentence that fired.
   - Thresholds live in one place and are documented in the EDD.

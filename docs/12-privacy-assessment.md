@@ -12,7 +12,7 @@ The system estimates how well each student knows each concept of a course, and t
 |---|---|---|
 | Check-ins and removals | Attendance | The attendance signal |
 | Right or wrong answers in polls | Lessons | Mastery |
-| Scores of homework sections, in practice checks and hand-ins | Homework | Mastery, the homework signal |
+| Scores of homework sections, in practice checks and hand-ins | Homework | Mastery, the homework signal. The student's own map leaves the hand-in out |
 | Due dates and whether homework was handed in | Homework | The homework signal |
 
 **Not used:** "I'm lost" taps, lesson feedback, anonymous questions, questions to the Course Copilot, photos, and anything from outside the course. Students are promised that the first three are anonymous, so the code that reads events for this feature does not load them.
@@ -26,6 +26,8 @@ The AI model receives course questions and concept names only. It never receives
 | The student | Yes, in words | No | No; nothing tells them they were flagged (FR-MS-06) |
 | The course's lecturer | — | Yes | Yes |
 | Other lecturers, other students, admins | No | No | No |
+
+The AI's grade of a hand-in is a draft that only the lecturer sees, so it does not move the student's own map, where a student could work it out.
 
 The collections behind it have no read rules, so only the API can read them, and it checks that the course is the caller's.
 
