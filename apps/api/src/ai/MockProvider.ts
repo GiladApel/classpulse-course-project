@@ -110,5 +110,12 @@ export const DEFAULT_FIXTURES: Record<string, unknown> = {
       mistakes: ['חסרה דוגמה'],
     };
   },
+  // The Copilot without a model: nothing is homework unless the question says so, and the answer repeats the best passage.
+  guard_homework: (req: StructuredRequest) => {
+    const question = /<message>\n([\s\S]*)\n<\/message>/.exec(req.prompt)?.[1] ?? '';
+    return { section: /תפתור|פתרון|solve/i.test(question) ? (/<homework>\n(\S+):/.exec(req.prompt)?.[1] ?? '') : '' };
+  },
+  answer_question: (req: StructuredRequest) => ({ covered: true, answer: (/<passage id="p1"[^>]*>\n([\s\S]*?)\n<\/passage>/.exec(req.prompt)?.[1] ?? '').slice(0, 300), citations: ['p1'] }),
+  guide_homework: { covered: true, answer: 'זו שאלה מהמטלה הפתוחה, אז לא אפתור אותה. כדאי לחזור על הנושא הזה בשיעור. מה לדעתך הצעד הראשון?', citations: ['p1'] },
   aggregate_mistakes: { mistakes: [{ title: 'חסרות בדיקות יחידה', description: 'כתבו בדיקה לכל מחלקה בדומיין לפני ההגשה.', count: 1 }] },
 };

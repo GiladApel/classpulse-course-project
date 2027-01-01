@@ -32,7 +32,7 @@ interface Raw {
 export class FeedClusterer {
   constructor(private readonly llm: LLMProvider) {}
 
-  async cluster(posts: FeedPost[]): Promise<Theme[]> {
+  async cluster(posts: Pick<FeedPost, 'id' | 'text'>[]): Promise<Theme[]> {
     const lines = posts.map((p) => `${p.id}: ${p.text.replace(/\s+/g, ' ')}`).join('\n');
     const raw = await this.llm.generateStructured<Raw>({ task: 'cluster_feed', prompt: `${PROMPT}\n\n${lines}`, schema: SCHEMA });
     if (!raw || !Array.isArray(raw.themes)) throw new LLMOutputError('cluster_feed: missing themes[]');

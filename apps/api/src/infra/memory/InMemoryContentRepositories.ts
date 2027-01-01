@@ -11,6 +11,16 @@ import type { Assignment, AssignmentInsights, GuideOutline, GuideStatus, Materia
 import { InMemoryRepository } from '../InMemoryRepository.js';
 
 export class InMemoryRecordingRepository extends InMemoryRepository<Recording> implements RecordingRepository {
+  readonly transcripts = new Map<string, string>();
+
+  async saveTranscript(id: string, transcript: string) {
+    this.transcripts.set(id, transcript);
+  }
+
+  async getTranscript(id: string) {
+    return this.transcripts.get(id) ?? '';
+  }
+
   async listBySessions(sessionIds: string[]) {
     return this.all().filter((r) => sessionIds.includes(r.sessionId));
   }
@@ -49,6 +59,10 @@ export class InMemoryAssignmentRepository extends InMemoryRepository<Assignment>
 
   async listByGuideStatus(status: GuideStatus) {
     return this.all().filter((a) => a.guideStatus === status);
+  }
+
+  async listOpen(courseId: string, now: Date) {
+    return this.all().filter((a) => a.courseId === courseId && a.guideStatus === 'ready' && (!a.dueAt || a.dueAt > now));
   }
 
   async delete(id: string) {
@@ -125,6 +139,10 @@ export class InMemoryInsightsRepository extends InMemoryRepository<AssignmentIns
 }
 
 export class InMemoryPracticeQuestionRepository extends InMemoryRepository<PracticeQuestion> implements PracticeQuestionRepository {
+  async listBySession(sessionId: string) {
+    return this.all().filter((q) => q.sessionId === sessionId);
+  }
+
   async delete(id: string) {
     this.items.delete(id);
   }
@@ -132,6 +150,14 @@ export class InMemoryPracticeQuestionRepository extends InMemoryRepository<Pract
 
 export class InMemoryMaterialRepository extends InMemoryRepository<Material> implements MaterialRepository {
   readonly files = new Map<string, FileInput>();
+
+  async listBySession(sessionId: string) {
+    return this.all().filter((m) => m.sessionId === sessionId);
+  }
+
+  async getFile(id: string) {
+    return this.files.get(id)!;
+  }
 
   async createWithFile(data: Omit<Material, 'id'>, file: FileInput) {
     const created = await this.create(data);

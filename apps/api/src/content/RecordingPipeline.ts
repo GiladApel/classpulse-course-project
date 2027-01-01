@@ -5,6 +5,7 @@ import { LLMBusyError, LLMOutputError } from '../ai/LLMProvider.js';
 import type { AttendanceService } from '../attendance/AttendanceService.js';
 import type { Session } from '../attendance/types.js';
 import type { ConfusionMeter } from '../engagement/ConfusionMeter.js';
+import type { MaterialWatcher } from '../copilot/CourseLibrary.js';
 import type { BackgroundQueue } from '../infra/BackgroundQueue.js';
 import type { Clock } from '../infra/Clock.js';
 import type { UploadStore } from '../infra/UploadStore.js';
@@ -44,6 +45,7 @@ export class RecordingPipeline {
     private readonly attendance: Pick<AttendanceService, 'presentCount'>,
     private readonly queue: BackgroundQueue,
     private readonly clock: Clock,
+    private readonly library: MaterialWatcher,
   ) {}
 
   static kindOf(mimeType: string, filename: string): RecordingKind | null {
@@ -92,7 +94,10 @@ export class RecordingPipeline {
     return queued;
   }
 
-  /** The upload is deleted whatever happens: recordings are never kept, only their summary. */
+  /**
+   * The upload is deleted whatever happens: a recording is never kept, only its summary. The text of a transcript is kept
+   * in a hidden field for the Course Copilot, which searches it while the summary is published.
+   */
   async process(recordingId: string): Promise<void> {
     const recording = await this.get(recordingId);
     await this.recordings.update(recordingId, { status: 'processing' });
@@ -101,6 +106,7 @@ export class RecordingPipeline {
       const source: LectureSource =
         recording.kind === 'media' ? { media: { mimeType: recording.mimeType, path } } : { transcript: (await readFile(path, 'utf8')).slice(0, 500_000) };
       const summary = await this.summarizer.summarize(source);
+      if ('transcript' in source) await this.recordings.saveTranscript(recordingId, source.transcript);
       await this.recordings.update(recordingId, { status: 'done', summary, error: '', processedAt: this.clock.now() });
       // The lecturer's report reads the same source before the file is deleted; its failure never fails the summary.
       await this.runCoaching({ ...recording, summary }, source);
@@ -199,7 +205,9 @@ export class RecordingPipeline {
 
   async publish(recording: Recording, published: boolean): Promise<Recording> {
     if (recording.status !== 'done') throw new DomainError('NOT_READY', 'אפשר לפרסם רק סיכום מוכן');
-    return this.recordings.update(recording.id, { published });
+    const updated = await this.recordings.update(recording.id, { published });
+    this.library.lessonChanged(recording.sessionId);
+    return updated;
   }
 
   async get(recordingId: string): Promise<Recording> {

@@ -11,7 +11,7 @@ import {
   InMemoryPostVoteRepository,
 } from '../infra/memory/InMemoryEngagementRepositories.js';
 import { DomainError } from '../shared/errors.js';
-import { makeSession, T0 } from '../test/fixtures.js';
+import { makeSession, noLibrary, T0 } from '../test/fixtures.js';
 import { ConfusionMeter } from './ConfusionMeter.js';
 import { FeedService } from './FeedService.js';
 import { MAX_POLL_SEC, PollService } from './PollService.js';
@@ -175,7 +175,7 @@ describe('PollService', () => {
 
   beforeEach(() => {
     clock = new FixedClock(T0);
-    polls = new PollService(new InMemoryPollRepository(), new InMemoryPollVoteRepository(), attendance, new McqGenerator(new MockProvider()), clock);
+    polls = new PollService(new InMemoryPollRepository(), new InMemoryPollVoteRepository(), attendance, new McqGenerator(new MockProvider()), clock, noLibrary);
   });
 
   it('a timed poll closes by itself when its time is up; an invalid duration is refused', async () => {
@@ -195,7 +195,7 @@ describe('PollService', () => {
 
   it('records each vote as an answer: right, wrong, or neither in an opinion poll', async () => {
     const votes = new InMemoryPollVoteRepository();
-    const svc = new PollService(new InMemoryPollRepository(), votes, attendance, new McqGenerator(new MockProvider()), clock);
+    const svc = new PollService(new InMemoryPollRepository(), votes, attendance, new McqGenerator(new MockProvider()), clock, noLibrary);
     const quiz = await svc.create(session, { question: 'מה נכון?', options: ['א', 'ב'], correctIndex: 1 }, 'manual');
     await svc.open(session, quiz.id);
     await svc.vote(quiz.id, dana, 1);

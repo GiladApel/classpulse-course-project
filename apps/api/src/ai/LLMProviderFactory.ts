@@ -1,5 +1,8 @@
+import type { EmbeddingProvider } from './EmbeddingProvider.js';
+import { GeminiEmbeddings } from './GeminiEmbeddings.js';
 import { GeminiProvider } from './GeminiProvider.js';
 import type { LLMProvider } from './LLMProvider.js';
+import { MockEmbeddings } from './MockEmbeddings.js';
 import { MockProvider } from './MockProvider.js';
 
 export interface AiConfig {
@@ -15,5 +18,9 @@ export class LLMProviderFactory {
       return new GeminiProvider(cfg.geminiApiKey, cfg.geminiModel);
     }
     return new MockProvider();
+  }
+
+  static createEmbeddings(cfg: AiConfig): EmbeddingProvider {
+    return cfg.provider === 'gemini' && cfg.geminiApiKey ? new GeminiEmbeddings(cfg.geminiApiKey) : new MockEmbeddings();
   }
 }

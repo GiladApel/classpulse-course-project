@@ -2,6 +2,7 @@ import type { Attachment } from '../ai/LLMProvider.js';
 import type { McqGenerator } from '../ai/McqGenerator.js';
 import type { LessonParticipation } from '../attendance/LessonAccess.js';
 import type { Session } from '../attendance/types.js';
+import type { MaterialWatcher } from '../copilot/CourseLibrary.js';
 import { learningEvents } from '../events/learningEvents.js';
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, NotFoundError } from '../shared/errors.js';
@@ -18,6 +19,7 @@ export class PollService {
     private readonly attendance: LessonParticipation,
     private readonly generator: McqGenerator,
     private readonly clock: Clock,
+    private readonly library: MaterialWatcher,
   ) {}
 
   draftFromSlide(slide: Attachment): Promise<McqDraft[]> {
@@ -103,6 +105,7 @@ export class PollService {
     for (const v of await this.votes.listByPoll(pollId)) if (v.optionIndex < counts.length) counts[v.optionIndex]++;
     const results: PollResults = { counts, total: counts.reduce((a, b) => a + b, 0), correctIndex: poll.correctIndex };
     await this.polls.update(pollId, { status: 'closed', closedAt: this.clock.now(), results });
+    this.library.lessonChanged(poll.sessionId);
     return results;
   }
 

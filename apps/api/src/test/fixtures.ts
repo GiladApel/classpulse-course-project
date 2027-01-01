@@ -50,3 +50,6 @@ export function minimalPdf(line: string): Buffer {
   out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(out, 'latin1');
 }
+
+/** For services whose test does not look at the Copilot's library. */
+export const noLibrary = { lessonChanged: () => {} };

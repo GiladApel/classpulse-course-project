@@ -4,7 +4,7 @@ import { LECTURE_QUESTIONS, PracticeQuestionGenerator } from '../ai/PracticeQues
 import { FixedClock } from '../infra/Clock.js';
 import { InMemoryMaterialRepository, InMemoryPracticeQuestionRepository } from '../infra/memory/InMemoryContentRepositories.js';
 import { DomainError } from '../shared/errors.js';
-import { makeSession, T0 } from '../test/fixtures.js';
+import { makeSession, noLibrary, T0 } from '../test/fixtures.js';
 import { MaterialService, MAX_MATERIAL_BYTES } from './MaterialService.js';
 import { PracticeService } from './PracticeService.js';
 
@@ -17,7 +17,7 @@ describe('PracticeService', () => {
 
   beforeEach(() => {
     llm = new MockProvider();
-    practice = new PracticeService(new InMemoryPracticeQuestionRepository(), new PracticeQuestionGenerator(llm), new FixedClock(T0));
+    practice = new PracticeService(new InMemoryPracticeQuestionRepository(), new PracticeQuestionGenerator(llm), new FixedClock(T0), noLibrary);
   });
 
   it('an open question is added after the lecture ended, trimmed; an empty one is rejected', async () => {
@@ -61,7 +61,7 @@ describe('MaterialService', () => {
 
   beforeEach(() => {
     repo = new InMemoryMaterialRepository();
-    materials = new MaterialService(repo, new FixedClock(T0));
+    materials = new MaterialService(repo, new FixedClock(T0), noLibrary);
   });
 
   it('links: http(s) only, title defaults to the host', async () => {

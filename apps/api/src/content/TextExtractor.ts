@@ -15,6 +15,18 @@ const TEXT_EXTENSIONS = new Set([
 export class TextExtractor {
   static readonly accept = ['.pdf', ...[...TEXT_EXTENSIONS].map((e) => `.${e}`)];
 
+  /** The text of each page; one page for a text file, none for a file without text (a picture, an archive, a broken PDF). */
+  async pages(file: UploadedFile): Promise<string[]> {
+    const ext = file.filename.toLowerCase().split('.').pop() ?? '';
+    if (ext === 'pdf' || file.mimeType === 'application/pdf') {
+      return extractText(new Uint8Array(file.data), { mergePages: false }).then(
+        (r) => r.text.map((t) => t.replace(/\u0000/g, '')),
+        () => [],
+      );
+    }
+    return TEXT_EXTENSIONS.has(ext) ? [file.data.toString('utf8')] : [];
+  }
+
   async extract(file: UploadedFile): Promise<{ text: string; kind: TextKind }> {
     const ext = file.filename.toLowerCase().split('.').pop() ?? '';
     let text: string;

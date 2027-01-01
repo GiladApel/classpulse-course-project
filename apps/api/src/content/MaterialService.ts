@@ -1,4 +1,5 @@
 import type { Session } from '../attendance/types.js';
+import type { MaterialWatcher } from '../copilot/CourseLibrary.js';
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, NotFoundError } from '../shared/errors.js';
 import type { FileInput, MaterialRepository } from './repositories.js';
@@ -11,6 +12,7 @@ export class MaterialService {
   constructor(
     private readonly materials: MaterialRepository,
     private readonly clock: Clock,
+    private readonly library: MaterialWatcher,
   ) {}
 
   async addLink(session: Session, title: string, url: string): Promise<Material> {
@@ -34,10 +36,12 @@ export class MaterialService {
   async addFile(session: Session, title: string, file: FileInput): Promise<Material> {
     if (file.data.length === 0) throw new DomainError('EMPTY_FILE', 'הקובץ ריק');
     if (file.data.length > MAX_MATERIAL_BYTES) throw new DomainError('FILE_TOO_LARGE', 'הקובץ גדול מ-50MB');
-    return this.materials.createWithFile(
+    const material = await this.materials.createWithFile(
       { sessionId: session.id, title: title.trim() || file.filename, kind: 'file', url: '', filename: file.filename, addedAt: this.clock.now() },
       file,
     );
+    this.library.lessonChanged(session.id);
+    return material;
   }
 
   /** A file's title starts as its file name; the lecturer can give it a readable one. */
@@ -48,8 +52,9 @@ export class MaterialService {
   }
 
   async remove(materialId: string): Promise<void> {
-    await this.get(materialId);
+    const { sessionId } = await this.get(materialId);
     await this.materials.delete(materialId);
+    this.library.lessonChanged(sessionId);
   }
 
   async get(materialId: string): Promise<Material> {

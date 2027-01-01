@@ -6,6 +6,9 @@ export type FileInput = { data: Buffer; filename: string; mimeType: string };
 export interface RecordingRepository extends Repository<Recording> {
   listByStatus(statuses: Recording['status'][]): Promise<Recording[]>;
   listBySessions(sessionIds: string[]): Promise<Recording[]>;
+  /** The text of an uploaded transcript, a hidden field; '' for a recording, which is never kept. */
+  saveTranscript(id: string, transcript: string): Promise<void>;
+  getTranscript(id: string): Promise<string>;
 }
 
 export interface AssignmentRepository extends Repository<Assignment> {
@@ -16,6 +19,8 @@ export interface AssignmentRepository extends Repository<Assignment> {
   saveGuide(id: string, guide: ReviewGuide, outline: GuideOutline): Promise<Assignment>;
   getGuide(id: string): Promise<ReviewGuide | null>;
   listByGuideStatus(status: GuideStatus): Promise<Assignment[]>;
+  /** Homework of the course that can still be handed in: its rubric is ready and it is not past due. */
+  listOpen(courseId: string, now: Date): Promise<Assignment[]>;
   delete(id: string): Promise<void>;
 }
 
@@ -38,11 +43,14 @@ export interface InsightsRepository {
 }
 
 export interface PracticeQuestionRepository extends Repository<PracticeQuestion> {
+  listBySession(sessionId: string): Promise<PracticeQuestion[]>;
   delete(id: string): Promise<void>;
 }
 
 export interface MaterialRepository extends Repository<Material> {
   /** Stores the uploaded file alongside the record. */
   createWithFile(data: Omit<Material, 'id'>, file: FileInput): Promise<Material>;
+  listBySession(sessionId: string): Promise<Material[]>;
+  getFile(id: string): Promise<FileInput>;
   delete(id: string): Promise<void>;
 }

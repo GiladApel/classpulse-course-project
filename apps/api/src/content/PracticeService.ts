@@ -1,6 +1,7 @@
 import type { Attachment } from '../ai/LLMProvider.js';
 import type { PracticeQuestionGenerator } from '../ai/PracticeQuestionGenerator.js';
 import type { Session } from '../attendance/types.js';
+import type { MaterialWatcher } from '../copilot/CourseLibrary.js';
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, NotFoundError } from '../shared/errors.js';
 import type { PracticeQuestionRepository } from './repositories.js';
@@ -12,6 +13,7 @@ export class PracticeService {
     private readonly questions: PracticeQuestionRepository,
     private readonly generator: Pick<PracticeQuestionGenerator, 'fromLecture'>,
     private readonly clock: Clock,
+    private readonly library: MaterialWatcher,
   ) {}
 
   /** AI drafts from the lecture's slide deck; nothing is saved until the lecturer adds the ones they want. */
@@ -22,12 +24,15 @@ export class PracticeService {
   async add(session: Session, question: string, source: PracticeQuestion['source']): Promise<PracticeQuestion> {
     const text = question.trim();
     if (!text) throw new DomainError('INVALID_QUESTION', 'חסרה שאלה');
-    return this.questions.create({ sessionId: session.id, question: text, source, createdAt: this.clock.now() });
+    const created = await this.questions.create({ sessionId: session.id, question: text, source, createdAt: this.clock.now() });
+    this.library.lessonChanged(session.id);
+    return created;
   }
 
   async remove(questionId: string): Promise<void> {
-    await this.get(questionId);
+    const { sessionId } = await this.get(questionId);
     await this.questions.delete(questionId);
+    this.library.lessonChanged(sessionId);
   }
 
   async get(questionId: string): Promise<PracticeQuestion> {

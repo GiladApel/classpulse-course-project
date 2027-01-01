@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { MockEmbeddings } from '../ai/MockEmbeddings.js';
 import { MockProvider } from '../ai/MockProvider.js';
 import { buildContainer, type Ports } from '../container.js';
 import type { UserIdentity } from '../infra/pb/pbClient.js';
@@ -20,6 +21,7 @@ import {
   InMemoryRecordingRepository,
   InMemorySubmissionRepository,
 } from '../infra/memory/InMemoryContentRepositories.js';
+import { InMemoryCopilotQuestionRepository, InMemoryPassageRepository } from '../infra/memory/InMemoryCopilotRepositories.js';
 import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseRepository.js';
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
 import { InMemoryCourseSlotRepository, InMemoryEnrollmentRepository } from '../infra/memory/InMemoryEnrollmentRepositories.js';
@@ -80,9 +82,12 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
     insightsRepo: new InMemoryInsightsRepository(),
     practiceRepo: new InMemoryPracticeQuestionRepository(),
     materialRepo: new InMemoryMaterialRepository(),
+    passageRepo: new InMemoryPassageRepository(),
+    copilotRepo: new InMemoryCopilotQuestionRepository(),
     uploads: new UploadStore(join(tmpdir(), `classpulse-test-${process.pid}-${++storeSeq}`)),
     exporters: new Map([['csv' as const, new CsvExporter()]]),
     llm,
+    embeddings: new MockEmbeddings(),
     images: new FakeImageProcessor(),
     resolveUser: async (t: string) => USERS[t] ?? null,
     qrWindowSec: 10,

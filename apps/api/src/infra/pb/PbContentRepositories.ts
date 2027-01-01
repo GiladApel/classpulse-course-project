@@ -39,6 +39,14 @@ export class PbRecordingRepository extends PbRepository<Recording> implements Re
     return (await this.col.getFullList({ filter: this.pb.filter(filter, params) })).map((r) => this.toEntity(r));
   }
 
+  async saveTranscript(id: string, transcript: string) {
+    await this.col.update(id, { transcript });
+  }
+
+  async getTranscript(id: string) {
+    return ((await this.col.getOne(id, { fields: 'transcript' })).transcript as string) ?? '';
+  }
+
   async listByStatus(statuses: Recording['status'][]) {
     const filter = statuses.map((_, i) => `status = {:s${i}}`).join(' || ');
     const params = Object.fromEntries(statuses.map((s, i) => [`s${i}`, s]));
@@ -113,6 +121,11 @@ export class PbAssignmentRepository extends PbRepository<Assignment> implements 
 
   async listByGuideStatus(status: GuideStatus) {
     return (await this.col.getFullList({ filter: this.pb.filter('guide_status = {:s}', { s: status }) })).map((r) => this.toEntity(r));
+  }
+
+  async listOpen(courseId: string, now: Date) {
+    const filter = this.pb.filter("course = {:c} && guide_status = 'ready' && (due_at = '' || due_at > {:now})", { c: courseId, now });
+    return (await this.col.getFullList({ filter })).map((r) => this.toEntity(r));
   }
 
   async delete(id: string) {
@@ -286,6 +299,10 @@ export class PbPracticeQuestionRepository extends PbRepository<PracticeQuestion>
     super(pb, 'practice_questions');
   }
 
+  async listBySession(sessionId: string) {
+    return (await this.col.getFullList({ filter: this.pb.filter('session = {:s}', { s: sessionId }), sort: 'created_at' })).map((r) => this.toEntity(r));
+  }
+
   async delete(id: string) {
     await this.col.delete(id);
   }
@@ -317,6 +334,18 @@ export class PbMaterialRepository extends PbRepository<Material> implements Mate
 
   async createWithFile(data: Omit<Material, 'id'>, file: FileInput) {
     return this.toEntity(await this.col.create({ ...this.toRecord(data), file: toFile(file) }));
+  }
+
+  async listBySession(sessionId: string) {
+    return (await this.col.getFullList({ filter: this.pb.filter('session = {:s}', { s: sessionId }), sort: 'added_at' })).map((r) => this.toEntity(r));
+  }
+
+  /** The file is protected, so the API (superuser) downloads it with a file token. */
+  async getFile(id: string) {
+    const r = await this.col.getOne(id);
+    const res = await fetch(this.pb.files.getURL(r, r.file, { token: await this.pb.files.getToken() }));
+    if (!res.ok) throw new Error(`lecture file ${id}: HTTP ${res.status}`);
+    return { data: Buffer.from(await res.arrayBuffer()), filename: r.filename as string, mimeType: res.headers.get('content-type')?.split(';')[0] ?? '' };
   }
 
   async delete(id: string) {

@@ -18,7 +18,7 @@ import {
 } from '../infra/memory/InMemoryContentRepositories.js';
 import { UploadStore } from '../infra/UploadStore.js';
 import { DomainError } from '../shared/errors.js';
-import { makeSession, minimalPdf, T0 } from '../test/fixtures.js';
+import { makeSession, minimalPdf, noLibrary, T0 } from '../test/fixtures.js';
 import { HomeworkAnalysisService, MAX_CHECKS } from './HomeworkAnalysisService.js';
 import { RecordingPipeline } from './RecordingPipeline.js';
 import { SimilarityAnalyzer } from './SimilarityAnalyzer.js';
@@ -124,6 +124,7 @@ describe('RecordingPipeline', () => {
       { presentCount: async () => 10 },
       queue,
       clock,
+      noLibrary,
     );
 
   beforeEach(async () => {
