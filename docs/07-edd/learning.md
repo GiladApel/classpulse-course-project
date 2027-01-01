@@ -10,6 +10,7 @@ classDiagram
   direction LR
   class CourseInsights {
     +ofClass(courseId) ClassInsights
+    +numbers(courseId) CourseNumbers
     +ofStudent(courseId, studentNumber) OwnConcept[]
     +attention(lecturerId) flagged per course
     +masteryOf(courseId, studentNumber) Map~conceptId, Mastery~

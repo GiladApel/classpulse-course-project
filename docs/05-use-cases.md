@@ -9,7 +9,10 @@
 |-------|------|------|
 | Student | Person | Attend, take part, learn, get homework feedback |
 | Lecturer | Person | Run the lesson, know the class, improve the lecture |
-| Admin | Person | Decide who is a lecturer |
+| Teaching assistant | Person | Help run one course: its lessons, questions and homework |
+| Department head | Person | See where the department's courses need help |
+| Admin | Person | Decide who is a lecturer and who heads a department |
+| Calendar app | External system | Shows a course's meetings and due dates |
 | LLM Provider | External system | Counts people, drafts questions, summarises, reviews |
 | Timer | System | Closes polls and challenges when their time is up |
 
@@ -20,6 +23,9 @@ flowchart LR
   S([Student])
   L([Lecturer])
   A([Admin])
+  TA([Teaching assistant])
+  H([Department head])
+  CAL([Calendar app])
   AI([LLM Provider])
   T([Timer])
   subgraph ClassPulse
@@ -54,11 +60,20 @@ flowchart LR
     UC27[UC-27 Manage the concept map]
     UC28[UC-28 See my own concept map]
     UC30[UC-30 Publish practice questions]
+    UC31[UC-31 Choose teaching assistants]
+    UC32[UC-32 Run a course as an assistant]
+    UC33[UC-33 See the department in numbers]
+    UC34[UC-34 Export grades to Moodle]
+    UC35[UC-35 Put a course in a calendar]
     SIGN[Sign in and link by email]
   end
-  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24 & UC28 & UC29
-  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25 & UC26 & UC27 & UC30
+  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24 & UC28 & UC29 & UC35
+  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25 & UC26 & UC27 & UC30 & UC31 & UC34
   A --- UC22
+  TA --- UC32
+  H --- UC33
+  UC35 --- CAL
+  UC32 -. include .-> UC11
   UC01 -. include .-> SIGN
   UC05 -. include .-> SIGN
   UC20 -. extend .-> UC19
@@ -258,6 +273,17 @@ flowchart LR
   - 1a. Nothing is due: the page says when the next questions come.
 - **Postconditions:** the answers update the student's mastery and decide when each question returns.
 - **Covers:** FR-AP-01, FR-AP-03, FR-AP-04, FR-EV-01
+
+#### UC-35: Put a course in a calendar
+- **Actor:** Student, lecturer, teaching assistant. **Secondary:** Calendar app.
+- **Preconditions:** they are a member of the course.
+- **Main flow:**
+  1. From the course page's menu they pick "הוספה ליומן".
+  2. They tap "Google Calendar", or copy the address into another calendar app.
+  3. The weekly meetings and the homework due dates appear in their calendar.
+- **Alternative flows:** 3a. The lecturer changes the timetable: the calendar app shows it the next time it reads the feed.
+- **Postconditions:** none in the system.
+- **Covers:** FR-IN-04
 
 ### Lecturer
 
@@ -476,6 +502,61 @@ flowchart LR
 - **Postconditions:** the questions join the students' daily practice, first for those who are weak in the concept.
 - **Covers:** FR-AP-02
 
+#### UC-31: Choose teaching assistants
+- **Actor:** Lecturer.
+- **Preconditions:** the course is the lecturer's own; the assistant has signed in once.
+- **Main flow:**
+  1. Under "ניהול" the lecturer taps "הוספת מתרגל/ת" and reads what an assistant can do.
+  2. The lecturer types the email the assistant signs in with.
+  3. The assistant appears in the list, and the course appears on the assistant's home page.
+- **Alternative flows:**
+  - 2a. Nobody signed in with this email: the system says so and asks that they sign in once.
+  - 2b. The email belongs to a student of the course: refused, because an assistant sees the grades.
+  - 3a. The lecturer removes an assistant: the course closes to them at once, and what they did stays.
+- **Postconditions:** the assistant runs this course and no other.
+- **Covers:** FR-IN-01
+
+#### UC-34: Export grades to Moodle
+- **Actor:** Lecturer, teaching assistant.
+- **Preconditions:** at least one hand-in was graded.
+- **Main flow:**
+  1. From the menu of the course's homework the lecturer picks "ציונים ל-Moodle (CSV)".
+  2. The system says that the grades are the AI's suggestion and should be reviewed first.
+  3. The lecturer downloads the file and imports it in Moodle, matching students by email or ID.
+- **Alternative flows:** 3a. Nothing was graded yet: the system says so and there is no file.
+- **Postconditions:** none in the system. What Moodle shows is the lecturer's decision.
+- **Covers:** FR-IN-03
+
+### Teaching assistant
+
+#### UC-32: Run a course as an assistant
+- **Actor:** Teaching assistant.
+- **Preconditions:** the lecturer added them (UC-31).
+- **Main flow:**
+  1. On the home page the course is marked "מתרגל/ת", next to the courses they study in.
+  2. They open it and see what the lecturer sees.
+  3. They start a lesson, follow attendance and questions, and read hand-ins, as in UC-11 … UC-17.
+- **Alternative flows:**
+  - 2a. Deleting the course, its department and choosing assistants are not offered, and the server refuses them.
+  - 3a. They scan the lesson's code: they are not counted in the class.
+- **Postconditions:** lessons they start belong to the course and its lecturer.
+- **Covers:** FR-IN-01
+
+### Department head
+
+#### UC-33: See the department in numbers
+- **Actor:** Department head. **Secondary:** Admin, lecturer.
+- **Preconditions:** an admin appointed them; a lecturer chose the department in the course's details.
+- **Main flow:**
+  1. From their menu the head opens "המחלקה שלי".
+  2. They see each course with its lecturer: average attendance, how many answered polls, how much homework was handed in.
+- **Alternative flows:**
+  - 2a. No lecturer shared a course yet: the page says how a course gets there.
+  - 2b. A class of fewer than 5 students: no numbers.
+  - 2c. The lecturer takes the course out of the department: it is gone from the page.
+- **Postconditions:** none. Nothing on the page opens a course or names a student.
+- **Covers:** FR-IN-02
+
 ### Admin
 
 #### UC-22: Make a user a lecturer
@@ -485,9 +566,9 @@ flowchart LR
   1. The admin opens "manage users".
   2. The admin types part of a name, email or ID.
   3. The admin taps "make lecturer"; the user's next visit opens the lecturer home.
-- **Alternative flows:** 1a. Not an admin: refused. 3a. "Back to student" reverses it; an admin cannot change their own role. 3b. The admin picks "delete user" in the row's menu and confirms: an account with no activity is deleted; one with activity is kept and the admin is told what it has (for example "3 attendance records, one hand-in"); their own account and other admins' are never deleted.
+- **Alternative flows:** 1a. Not an admin: refused. 3a. "Back to student" reverses it; an admin cannot change their own role. 3b. The admin picks "delete user" in the row's menu and confirms: an account with no activity is deleted; one with activity is kept and the admin is told what it has (for example "3 attendance records, one hand-in"); their own account and other admins' are never deleted. 3c. "Head of department" in the same menu makes the user the head of a department, or takes it away with an empty name (UC-33).
 - **Postconditions:** the user's role is changed, or an unused account is gone.
-- **Covers:** FR-AD-01, FR-AD-04
+- **Covers:** FR-AD-01, FR-AD-04, FR-IN-02
 
 ## 4. Activity diagrams
 
@@ -575,3 +656,6 @@ flowchart TD
 | US-15 | As a **lecturer**, I learn who is falling behind, and why, while there is still time to help. | *Given* a student who missed 3 of the last 4 lessons, *when* I open my home page, *then* I see that someone needs attention, and one tap shows the name and the reason. |
 | US-16 | As a **student**, I see what to revise before the exam, without being graded or compared. | *Given* I answered questions about two concepts, *when* I open the course, *then* I see my own map, the weakest first, and nothing about other students. |
 | US-17 | As a **student**, I practise a few minutes a day on what I am about to forget, without choosing what to study. | *Given* questions are due, *when* I open the course, *then* I get at most 5, each marked at once, and a question I got wrong returns another day. |
+| US-18 | As a **teaching assistant**, I run the practice lesson of a course without the lecturer's password. | *Given* the lecturer added my email, *when* I open my home page, *then* the course is there and I can start its lesson, and I cannot delete it. |
+| US-19 | As a **department head**, I see which courses need help without watching anyone. | *Given* lecturers shared their courses, *when* I open the department, *then* I see averages per course and no student's name. |
+| US-20 | As a **student**, I have the course's meetings and due dates in the calendar I already use. | *Given* I am in the course, *when* I add its address to my calendar, *then* the meetings are there, and a change reaches me without doing anything. |

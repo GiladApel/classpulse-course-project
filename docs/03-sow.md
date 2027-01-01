@@ -115,7 +115,7 @@ Actual dates are taken from the Git history. M1–M7 were developed locally and 
 | P3 | Course Copilot with sources, the homework guard, the evaluation set, "what students asked" | F11, D-13 | Planned |
 | P4 | Concepts, mastery (BKT), the explained risk line, the lecturer's and the student's views, privacy impact assessment | F12, D-14 | In review |
 | P5 | Spaced repetition, questions for weak concepts, web push | F13 | In review |
-| P6 | Teaching-assistant role, department view, Moodle CSV, calendar feed | F15 | Planned |
+| P6 | Teaching-assistant role, department view, Moodle CSV, calendar feed | F15 | In review |
 | P7 | Hardening: threat model and ASVS, rate limits, metrics and SLOs, deploy with rollback, mutation, property-based, visual and load tests | NFR-11 … NFR-15, D-14, D-15 | Planned |
 | P8 | Pilot, SUS, AI evaluation report, demo video 2, conclusion | D-11, D-13, D-16 | Planned |
 

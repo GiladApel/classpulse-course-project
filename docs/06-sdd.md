@@ -21,7 +21,7 @@ flowchart LR
   CF[Cloudflare<br/>HTTPS, tunnel]
   ST -- "check in, ask, vote, homework" --> CF
   LE -- "run lessons, rosters, reports" --> CF
-  AD -- "appoint lecturers" --> CF
+  AD -- "appoint lecturers, department heads" --> CF
   CF --> SYS
   SYS -- "sign-in" --> G
   SYS -- "count, draft, summarise, review" --> GEM
@@ -83,6 +83,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 - The Course Copilot is one white button in the bottom corner of the course page and of a lesson that is not live; the page leaves free room under its content, so the button covers nothing. It is the only control that floats.
 - Mastery and the early warning add no tab: one line in the course's row on the lecturer home, one card above the lessons, one section under "ניהול", and one card for the student. Each card is left out when it has nothing to say, and the details open in a dialog.
 - Daily practice is one line above the student's lessons with one button; the questions open in a dialog, one at a time. The lecturer's questions sit behind the concept they belong to.
+- What the institution needs adds no button: the calendar, the Moodle file and the department head's page are items in menus that already exist, assistants are one section under "ניהול", and the department is one field in the course's details, shown only when a department exists.
 - Every tab row fits a 390 px phone without scrolling sideways. The student's lesson page has three tabs (שיעור, חומרים, שיעורי בית): their attendance is a line at the top of "שיעור", above the poll, "I'm lost" and the questions. The lecturer's has four (נוכחות, שאלות וסקרים, חומרים, שיעורי בית); the course page has four for the lecturer, with the roster and the timetable together under "ניהול".
 - One word per concept:
 
@@ -125,10 +126,13 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | A flagged check-in | לבדיקה |
 | Students the early warning names (lecturer home row, course page) / the dialog behind it | 3 סטודנטים צריכים תשומת לב / איך הכיתה |
 | The student's own concept map; its three levels | מה כבר יושב לי; כדאי לחזור, בדרך, יושב טוב |
+| Teaching assistants (in ניהול; the mark on their home page) | מתרגלים / הוספת מתרגל/ת / מתרגל/ת |
+| The department head's page (user menu) / choosing a course's department (in פרטי הקורס) | המחלקה שלי / מחלקה |
+| The homework grades for Moodle (the homework tab's menu) / the course in a calendar (the course page's menu) | ציונים ל-Moodle (CSV) / הוספה ליומן |
 | The concept list and the questions matched to it (in ניהול) | מושגי הקורס / רשימת המושגים / שיוך שאלות |
 
 ### 2.2 HTTP layer (`apps/api/src/http`)
-One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Copilot, Learning, Admin). Each route is declared with its schemas (`contract.ts`, `schemas.ts`): they check the request, type the response and produce the OpenAPI document ([ADR-021](adr/ADR-021-api-contract.md)). The layer also resolves the PocketBase token to a user, guards roles per route and maps domain errors to HTTP status codes. Holds no business rules.
+One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Copilot, Learning, Practice, Institution, Admin). Each route is declared with its schemas (`contract.ts`, `schemas.ts`): they check the request, type the response and produce the OpenAPI document ([ADR-021](adr/ADR-021-api-contract.md)). The layer also resolves the PocketBase token to a user, guards roles per route and maps domain errors to HTTP status codes. Holds no business rules.
 
 ### 2.3 Attendance (`attendance/`)
 Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`), manual approval, and the attendance export (`AttendanceExportService`).
@@ -155,7 +159,7 @@ Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadshee
 Accounts and Google sign-in, the database (SQLite), file storage and realtime push. Its list/view rules decide what each user may read and which live events they receive; collections written by the API have no create/update rule. Schema as code in `pocketbase/pb_migrations`.
 
 ### Version 2 components
-§2.11–§2.13 were designed in P1; each title names the milestone that builds it. They follow the rules of §8: domain classes behind ports, wired only in `container.ts`, no new service to run.
+§2.11–§2.14 were designed in P1 or in the milestone that builds them; each title names the milestone that builds it. They follow the rules of §8: domain classes behind ports, wired only in `container.ts`, no new service to run.
 
 ```mermaid
 flowchart LR
@@ -183,6 +187,9 @@ An action and its event are written together, in one PocketBase batch, by `creat
 ### 2.13 Course Copilot (`copilot/`, built in P3)
 `CourseLibrary` keeps a searchable copy of a course's published material, cut into passages with their source, and is told by the services that publish when a lesson changed. `CourseIndex` ranks the passages by keywords and by meaning. `HomeworkGuard` recognises a question about open homework, and `CourseCopilot` answers with sources, guides, or says the material does not cover it ([ADR-017](adr/ADR-017-course-retrieval.md), [EDD-Copilot](07-edd/copilot.md)).
 
+### 2.14 Institution (`department/`, `CourseStaff`, `CourseCalendar`, `GradeExport`, built in P6)
+A teaching assistant is a right in one course: every check of a course accepts its lecturer or its assistants, and deleting it or choosing its staff accepts only the lecturer. `Departments` shows a department head the averages of the courses whose lecturers shared them. `GradeExport` writes the homework grades in the format Moodle imports, and `CourseCalendar` publishes the meetings and due dates as an iCalendar feed behind a random address ([ADR-023](adr/ADR-023-institution.md), [EDD-Institution](07-edd/institution.md)).
+
 ## 3. Interfaces
 
 | From → to | Interface | What goes through it |
@@ -191,6 +198,7 @@ An action and its event are written together, in one PocketBase batch, by `creat
 | Web → PocketBase | PocketBase SDK: queries and server-sent events | Reads and live updates, filtered by the collection rules |
 | API → PocketBase | PocketBase SDK as superuser, behind `Repository` interfaces | All writes, hidden fields |
 | Domain → AI | `LLMProvider.generateStructured({task, prompt, schema, files})` | Structured JSON, validated by the task class |
+| Calendar app → API | `GET /calendar/{key}.ics`, no sign-in | Meetings and due dates as iCalendar; nothing about a person |
 | Domain → exports | `SpreadsheetExporter.export(table, meta)` | A table to xlsx, CSV or a Google Sheet |
 | Domain → time, images | `Clock`, `ImageProcessor` | Injected, so tests use fixed time and fake images |
 
@@ -201,6 +209,8 @@ Main entities (the full list of fields, and which are hidden, is the [data dicti
 ```mermaid
 erDiagram
   USERS ||--o{ COURSES : "teaches"
+  USERS }o--o{ COURSES : "assists"
+  USERS ||--o| DEPARTMENT_HEADS : "heads"
   COURSES ||--o{ ENROLLMENTS : "roster"
   COURSES ||--o{ COURSE_SLOTS : "timetable"
   COURSES ||--o{ SESSIONS : "lessons"
@@ -280,6 +290,7 @@ flowchart LR
 | The Copilot's index inside the API process | A vector database; sending the whole course to the model | A course is about 1,000 passages; no new service on a 1 GB server | [ADR-017](adr/ADR-017-course-retrieval.md) |
 | Named rules for the risk alert | A trained model; asking the LLM | Little data, and every alert must explain itself | [ADR-018](adr/ADR-018-learner-model.md) |
 | Learning events in the action's transaction | Emitting in memory; a dispatcher; reading every feature's tables | No event is lost, and no analysis runs during an action | [ADR-019](adr/ADR-019-learning-events.md) |
+| An assistant is a list on the course | A global role; permissions per person | One person can study in one course and assist in another, and one rule changes | [ADR-023](adr/ADR-023-institution.md) |
 | The API contract generated from the routes | A hand-written document; types imported from the server | The document, the checks and the web client cannot differ | [ADR-021](adr/ADR-021-api-contract.md) |
 | A measured budget per screen | Design review only | Calm screens stay calm across milestones | [ADR-020](adr/ADR-020-calm-interface.md) |
 | Hosting on an existing VPS behind Cloudflare | Render, Fly.io | No cold start during the demo; HTTPS for the camera | [Tools report](02-tools-report.md) |
@@ -291,7 +302,7 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | Component | Requirements |
 |-----------|--------------|
 | §2.3 Attendance | FR-ATT-01 … FR-ATT-09 |
-| §2.4 Courses and identity | FR-AD-01 … FR-AD-04, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05, FR-IN-01 … FR-IN-04 |
+| §2.4 Courses and identity | FR-AD-01 … FR-AD-04, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05 |
 | §2.5 Anti-fraud | FR-AF-01 … FR-AF-09 |
 | §2.6 Engagement | FR-BC-01 … FR-BC-04, FR-BC-06, FR-BC-07, FR-PL-01 … FR-PL-05, FR-FB-01 … FR-FB-04 |
 | §2.7 Content | FR-VS-01 … FR-VS-07, FR-HW-01 … FR-HW-10, FR-LP-01 … FR-LP-05 |
@@ -301,6 +312,7 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | §2.11 Learning events | FR-EV-01 … FR-EV-03 |
 | §2.12 Learning model and practice | FR-MS-01 … FR-MS-06, FR-AP-01 … FR-AP-04 |
 | §2.13 Course Copilot | FR-CP-01 … FR-CP-06, NFR-15 |
+| §2.14 Institution | FR-IN-01 … FR-IN-04 |
 | §2.1 Web client | NFR-09 (accessibility), NFR-10 (first-load budget), NFR-16 (calm interface) |
 | §2.10 PocketBase | NFR-03, NFR-04 (access rules, hidden fields), the realtime parts of FR-ATT-07, FR-PL-03, FR-PL-04 |
 | Whole system | NFR-01, NFR-02, NFR-05 … NFR-08, NFR-11 … NFR-14, NFR-17 |

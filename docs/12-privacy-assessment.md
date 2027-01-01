@@ -1,10 +1,10 @@
-# Privacy impact assessment: mastery, early warning and daily practice
+# Privacy impact assessment: mastery, early warning, daily practice and the department view
 
-> Deliverable D-14 (first part). Covers F12 as built in P4 and F13 as built in P5. The threat model and the ASVS checklist follow in P7.
+> Deliverable D-14 (first part). Covers F12 as built in P4 F13 as built in P5 and F15 as built in P6. The threat model and the ASVS checklist follow in P7.
 > This is the project's own engineering assessment. It is not legal advice: before use with a real class, the institution's privacy officer should review it.
 
 ## 1. What it does and why
-The system estimates how well each student knows each concept of a course, and tells the lecturer which students may be falling behind, with the reasons. The purpose is to offer help weeks before the exam (goal G-5). It is used for nothing else: not for grades, not for discipline, not for comparing lecturers.
+The system estimates how well each student knows each concept of a course, and tells the lecturer which students may be falling behind, with the reasons. The purpose is to offer help weeks before the exam (goal G-5). It is used for nothing else: not for grades, not for discipline, not for comparing lecturers. The department view (§3) does not read it.
 
 ## 2. Which data
 
@@ -28,12 +28,18 @@ A reminder passes through the push service of the student's browser (Google, App
 | | Their own map | Class per concept | Flagged students and reasons |
 |---|---|---|---|
 | The student | Yes, in words | No | No; nothing tells them they were flagged (FR-MS-06) |
-| The course's lecturer | — | Yes | Yes |
-| Other lecturers, other students, admins | No | No | No |
+| The course's lecturer and the teaching assistants they chose | — | Yes | Yes |
+| Other lecturers, other students, admins, the head of the department | No | No | No |
 
 The AI's grade of a hand-in is a draft that only the lecturer sees, so it does not move the student's own map, where a student could work it out.
 
-The collections behind it have no read rules, so only the API can read them, and it checks that the course is the caller's.
+**A teaching assistant** sees what the lecturer sees in that course: names, attendance, hand-ins with the AI's grade, and who was flagged. The lecturer adds them one by one, the dialog says what it opens, and a student of the course cannot be one.
+
+**The head of a department** sees three averages per course: attendance, answers to polls, hand-ins. No names, grades, mastery or flags, and nothing for a class of fewer than 5 students. A course is there only if its own lecturer put it there.
+
+**The calendar feed** can be read by whoever has its address. It holds the course's name, times, rooms and homework titles, and nothing about a person.
+
+The collections behind it have no read rules, so only the API can read them, and it checks that the caller is on the course's staff.
 
 ## 4. Is it necessary and proportionate?
 - **Little is collected for it.** Mastery and the warning use what the lessons and the homework already record. Daily practice adds its answers (the question, the chosen option, right or wrong, the day) and, for reminders, the browser's push address.
@@ -55,6 +61,9 @@ The collections behind it have no read rules, so only the API can read them, and
 | 7 | A lecturer uses it for grading | The screen and the guide say what it is for; no export, no history of flags | Low to medium: a rule for people, not for code |
 | 8 | Someone else sees the reminder on the phone's lock screen | Off until the student turns it on; it names the course and a number, no result | Low |
 | 9 | The reminder goes to the next person who uses the browser | Signing out turns it off. If the earlier student did not sign out, it stops when the next student opens a course | Low: until then the course's name may appear on a shared browser |
+| 10 | An assistant is a fellow student and sees more than they should | Only the lecturer adds them, never from the course's own students; removing closes everything at once | Medium: inside the course an assistant sees all of it |
+| 11 | The department's averages are used to judge a lecturer, or reveal a student | The lecturer decides course by course and can stop; at least 5 students; no estimate is included | Low for students. For lecturers it is a question of trust that code cannot answer |
+| 12 | Grades leave the system in a file | Only the course's staff can download it; the screen says that the grades are the AI's suggestion | Medium: the file is then in the lecturer's hands |
 
 ## 6. Retention and rights
 - Events are deleted with their lesson, homework or course. Practice answers are deleted with the course.

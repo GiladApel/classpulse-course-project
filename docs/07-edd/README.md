@@ -18,6 +18,7 @@
 | [EDD-Events](events.md) | `events/` | §2.11 | FR-EV |
 | [EDD-Learning](learning.md) | `learning/` | §2.12 | FR-MS |
 | [EDD-Practice](practice.md) | `practice/` | §2.12 | FR-AP |
+| [EDD-Institution](institution.md) | `department/`, `CourseStaff`, `CourseCalendar`, `GradeExport` | §2.14 | FR-IN |
 | [EDD-Copilot](copilot.md) | `copilot/` | §2.13 | FR-CP, NFR-15 |
 | [EDD-Infrastructure](infra.md) | `infra/` | §2.9 | exports, storage, time |
 | [EDD-Web](web.md) | `apps/web/src` (screens, primitives, hooks) | §2.1 | NFR-09, NFR-10 |

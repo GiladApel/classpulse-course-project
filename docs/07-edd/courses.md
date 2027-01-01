@@ -17,6 +17,7 @@ classDiagram
     -sessions: SessionRepository
     -parser: RosterParser
     -linker: StudentLinker
+    -users: UserRepository
     -clock: Clock
     +create(lecturerId, code, name) Promise~Course~
     +update(course, code, name) Promise~Course~
@@ -26,6 +27,7 @@ classDiagram
     +updateEmail(course, enrollmentId, email) Promise~Enrollment~
     +unenroll(course, enrollmentId) Promise~void~
     +roster(courseId) Promise~Enrollment[]~
+    +signedIn(courseId) Promise~Account[]~
     +setTimetable(course, slots: SlotInput[], term) Promise~CourseSlot[]~
     +isMember(courseId, studentNumber) Promise~boolean~
     +requireMember(courseId, studentNumber) Promise~void~
@@ -96,10 +98,12 @@ classDiagram
     -courses: CourseService
     -sessions: SessionService
     -linker: StudentLinker
+    -staff: CourseStaff
     +routes() Hono
   }
   class AdminController {
     -admins: UserAdminService
+    -departments: Departments
     +routes() Hono
   }
 
@@ -134,7 +138,7 @@ classDiagram
 
 **Timetable.** `setTimetable` replaces the weekly slots as a whole; times are `HH:MM`, a slot must end after it starts, and two slots on one day may not overlap (string comparison of `HH:MM` is time order).
 
-**Editing and deleting a course.** `update` changes the code and the name; a code another course of the same lecturer has is refused (`COURSE_EXISTS`). `remove` refuses while any lesson of the course is live (`SESSION_ACTIVE`), then deletes the course record: PocketBase relations cascade to its lessons (and their attendance, challenges, polls, posts and content), roster rows, timetable slots, course-forum posts, homework and hand-ins. Only the course's lecturer may do either (`staffCourse`).
+**Editing and deleting a course.** `update` changes the code and the name; a code another course of the same lecturer has is refused (`COURSE_EXISTS`). `remove` refuses while any lesson of the course is live (`SESSION_ACTIVE`), then deletes the course record: PocketBase relations cascade to its lessons (and their attendance, challenges, polls, posts and content), roster rows, timetable slots, course-forum posts, homework and hand-ins. The course's assistants may change the details (`staffCourse`), but only its lecturer may delete it (`ownCourse`, [EDD-Institution](institution.md)).
 
 **Admins.** Not a database role: `ADMIN_EMAILS` in the server configuration lists them, so nobody can make themselves an admin, and the `users` update rule stops users from changing their own `role`. An admin cannot change their own role, so the last admin cannot lock themselves out.
 
@@ -145,8 +149,8 @@ classDiagram
 | Collection | Key fields | Rules |
 |------------|-----------|-------|
 | users | email, name, student_id (unique when set), role | A user reads themselves, lecturers read users (to show who signed in); a user cannot change their own `role`, and may set `student_id` only while it is empty |
-| courses | code, name, lecturer, term_start, term_end | Unique (lecturer, code) |
-| enrollments | course, email, student_number, name, added_at | Unique (course, email) and (course, student_number), each when not empty; the lecturer reads all, a student only their own linked row |
+| courses | code, name, lecturer, assistants, department, term_start, term_end, calendar_key (hidden) | Unique (lecturer, code) |
+| enrollments | course, email, student_number, name, added_at | Unique (course, email) and (course, student_number), each when not empty; the course's staff read all, a student only their own linked row |
 | course_slots | course, weekday, starts, ends, room | Read by members and the lecturer |
 
 ## 4. Sequences
