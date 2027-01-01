@@ -55,7 +55,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await lp.getByRole('button', { name: 'שמירת תשובה' }).click();
   await openTab(lp, 'חומרים');
   await lp.getByRole('button', { name: 'הוספת שאלה' }).click();
-  await lp.getByLabel('שאלה לתרגול').fill('מתי נעדיף Strategy על פני if/else?');
+  await lp.getByLabel('שאלה לתרגול', { exact: true }).fill('מתי נעדיף Strategy על פני if/else?');
   await lp.getByRole('button', { name: 'פרסום שאלה' }).click();
   await expect(lp.getByText('1. מתי נעדיף Strategy על פני if/else?')).toBeVisible();
   // Open questions drafted from the slide deck: 8 come back checked; drop one and publish the rest.

@@ -86,7 +86,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await endLesson(lp);
   await openTab(lp, 'חומרים');
   await lp.getByRole('button', { name: 'הוספת שאלה' }).click();
-  await lp.getByLabel('שאלה לתרגול').fill('מה ההבדל בין מחלקה לאובייקט?');
+  await lp.getByLabel('שאלה לתרגול', { exact: true }).fill('מה ההבדל בין מחלקה לאובייקט?');
   await lp.getByRole('button', { name: 'פרסום שאלה' }).click();
   await expect(lp.getByText('1. מה ההבדל בין מחלקה לאובייקט?')).toBeVisible();
   await openTab(yp, 'חומרים');
