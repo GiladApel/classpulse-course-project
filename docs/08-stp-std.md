@@ -281,6 +281,13 @@ Each test case names the requirements it verifies, its precondition, the steps w
 | TC-086 | An action and its event are one transaction | FR-EV-02 | A real PocketBase | An event the schema refuses → the check-in is not stored; a repeated check-in → refused, no second event; three votes at once → one vote, one event | `apps/api/src/integration/learningEvents.int.test.ts` › the action and its event are written together or not at all<br>`apps/api/src/integration/learningEvents.int.test.ts` › votes at the same moment: one vote and one event |
 | TC-087 | Learning events are private and go with their source | FR-EV-02, NFR-04 | Events of a lesson | The lecturer and a student read or write them → refused; delete the homework or the course → its events are gone | `apps/api/src/integration/learningEvents.int.test.ts` › nobody but the API reads or writes them: they name the student behind an anonymous tap<br>`apps/api/src/integration/learningEvents.int.test.ts` › deleting the course deletes its events |
 
+### API contract
+
+| TC | Title | Verifies | Precondition | Steps → expected result | Test |
+|----|-------|----------|--------------|-------------------------|------|
+| TC-088 | The contract is complete and is what the server enforces | FR-API-01 | The running routes | Compare them with the document → the same list, each with a summary, parameters, a success and the error body; call each one signed out → 401, and as a student → 403 exactly where a role is listed; broken JSON, a missing field, a wrong type → `400 VALIDATION`; the document and its page open without signing in | `apps/api/src/app.contract.test.ts` › describes every route the server answers, and nothing else<br>`apps/api/src/app.contract.test.ts` › lists the role each route enforces<br>`apps/api/src/app.contract.test.ts` › refuses a broken body, a missing field and a wrong type the same way |
+| TC-089 | The web client cannot differ from the API | FR-API-02 | The generated types | An unknown route, a missing path parameter, a wrong field or value → does not compile; a valid call → the right URL, token and body; CI runs `npm run contract -- --check` → fails when the generated files are stale | `apps/web/src/lib/api.test.ts` › a route, a field or a value the contract does not have is a compile error<br>`apps/web/src/lib/api.test.ts` › fills the path, sends JSON with the token and returns the body |
+
 ### Non-functional
 
 | TC | Title | Verifies | Precondition | Steps → expected result | Test |

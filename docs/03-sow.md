@@ -40,7 +40,7 @@
 | D-9 | The web app (features F1–F15 below), deployed | Reachable over HTTPS from students' phones; all automated tests pass | CI, live URL |
 | D-10 | [Demo plan](10-demo-plan.md) and the 10-minute live demo | Every demo step maps to a requirement; a backup video exists | The lecturer, in class |
 | D-11 | [Conclusion](11-conclusion.md) | Results, plan vs. actual, retrospective | Review |
-| D-12 | API documentation generated from the code (OpenAPI 3.1) | Every route is in the spec; the web client is generated from it, so the build fails if they differ | CI |
+| D-12 | [API documentation](api/README.md) generated from the code (OpenAPI 3.1) | Every route is in the spec; the web client is typed from it, so the build fails if they differ | CI |
 | D-13 | AI evaluation report | Each AI feature has a versioned evaluation set and a recorded score against the thresholds in its ADR | Eval run in CI (mock) and on the real model |
 | D-14 | Security and privacy pack: threat model (STRIDE), OWASP ASVS L2 checklist, privacy impact assessment | Every threat has a mitigation or an accepted risk; every ASVS item is met, not applicable or planned | Review, CodeQL in CI |
 | D-15 | Operations runbook: SLOs, metrics, backups with a restore drill, deploy with rollback | The restore drill and a rollback were run and recorded | Review |

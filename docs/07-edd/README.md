@@ -280,87 +280,12 @@ The contract for anyone calling the ClassPulse API.
 
 ### Overview and authentication
 - **Base URL:** `https://classpulse.giladautomation.com/api` (locally `http://localhost:8787`, or `/api` through the Vite proxy). No version prefix: the API and the web app are deployed together.
-- **Authentication:** sign in through PocketBase (Google OAuth for students, password for lecturers in tests), then send `Authorization: Bearer <PocketBase token>`. Every route except `GET /health` needs it (`401 UNAUTHENTICATED`).
-- **Roles:** routes marked **L** need a lecturer, and the lecturer must own the course or lesson (`403` or `404` otherwise); **A** needs an admin (an email in `ADMIN_EMAILS`); others are for any signed-in user, and the service checks course membership.
+- **Authentication:** sign in through PocketBase (Google OAuth for students, password for lecturers in tests), then send `Authorization: Bearer <PocketBase token>`. Every route except `/health`, `/openapi.json` and `/docs` needs it (`401 UNAUTHENTICATED`).
+- **Roles:** a route for a `lecturer` also checks that the course or lesson is theirs (`403` or `404` otherwise); `admin` means an email in `ADMIN_EMAILS`; the others are for any signed-in user, and the service checks course membership.
 - **Bodies:** JSON, except file uploads (`multipart/form-data`) and recording chunks (raw bytes).
 
 ### Endpoint reference
-
-| Method | Path | Role | Purpose | Body / query |
-|--------|------|------|---------|--------------|
-| GET | `/health` | — | Liveness | — |
-| GET | `/me` | any | Is the caller an admin | — |
-| POST | `/me/link` | any | Link the caller to roster rows by sign-in email; give them a student key | — |
-| GET | `/admin/users` | A | Find users | `?q=` |
-| POST | `/admin/users/:id/role` | A | Make a lecturer or student | `{role}` |
-| DELETE | `/admin/users/:id` | A | Delete an account with no activity | — |
-| POST | `/courses` | L | Create a course | `{code, name}` |
-| PUT | `/courses/:id` | L | Change the course's code and name | `{code, name}` |
-| DELETE | `/courses/:id` | L | Delete the course and everything in it (not while a lesson is live) | |
-| POST | `/courses/:id/roster` | L | Import a roster | file, or `{text}` |
-| POST | `/courses/:id/enrollments` | L | Add one student | `{email?, studentNumber?, name?}` |
-| PUT | `/courses/:id/enrollments/:eid` | L | Fix a roster email | `{email}` |
-| DELETE | `/courses/:id/enrollments/:eid` | L | Remove a student | — |
-| PUT | `/courses/:id/timetable` | L | Replace the weekly timetable | `{slots[], termStart?, termEnd?}` |
-| POST | `/sessions` | L | Start a lesson | `{courseId, title?}` |
-| POST | `/sessions/:id/end` | L | End a lesson | — |
-| PUT | `/sessions/:id/questions` | L | Questions only after class | `{paused}` |
-| GET | `/sessions/:id/qr` | L | Current QR token | — |
-| POST | `/sessions/:id/attendance` | L | Manual approval | `{studentNumber, studentName, note}` |
-| GET | `/sessions/:id/export` | L | Attendance export | `?format=xlsx\|csv\|sheets` |
-| GET | `/sessions/:id/comments/export` | L | Questions and comments export | `?format=xlsx\|csv\|sheets` |
-| POST | `/checkins` | any | Check in | `{token, deviceId}` |
-| DELETE | `/attendance/:id` | L | Remove a record | `?reason=` |
-| POST | `/attendance/:id/confirm` | L | Keep a flagged record | — |
-| POST | `/sessions/:id/headcounts` | L | Class photo → count and boxes | file `photo` |
-| POST | `/headcounts/:id/detect` | L | Run the detection again on the same photo (before a check used it, while the lesson runs) | — |
-| PUT | `/headcounts/:id/boxes` | L | Replace the person boxes (before a check used the photo) | `{boxes: [{x, y, w, h}]}` |
-| POST | `/sessions/:id/challenges` | L | Launch a Visual Ping | `{type: visual_ping, headcountId, afterClass?}` |
-| POST | `/challenges/:id/close` | L | Close a challenge early | — |
-| POST | `/challenges/:id/responses` | any | Tap your seat | `{tap: {x, y}}` |
-| POST | `/sessions/:id/lost` | any | "I'm lost" (the optional note is a separate anonymous post) | — |
-| GET | `/sessions/:id/confusion` | L | Confusion level | — |
-| POST | `/sessions/:id/posts` | any | Ask in a live lesson | `{text, anonymous}` |
-| POST | `/courses/:id/posts` | any | Ask in the course forum | `{text, anonymous}` |
-| POST | `/posts/:id/votes` | any | Upvote | — |
-| POST | `/posts/:id/answered` | L | Mark answered | `{answered}` |
-| POST | `/posts/:id/answer` | L | Write an answer | `{text}` |
-| POST | `/sessions/:id/themes` | L | AI grouping of open questions | — |
-| GET | `/sessions/:id/feedback/status` | any | Can I comment | — |
-| POST | `/sessions/:id/feedback` | any | Anonymous comment | `{rating, comment?}` |
-| GET | `/sessions/:id/feedback` | L | Aggregate (from 3 answers) | — |
-| POST | `/polls/drafts` | L | 3 AI drafts from a slide | file `slide` |
-| POST | `/sessions/:id/polls` | L | Create (and open) a poll | `{question, options, correctIndex?, source?, open?, durationSec?}` |
-| POST | `/polls/:id/open` | L | Open a draft | `{durationSec?}` |
-| POST | `/polls/:id/close` | L | Close and reveal | — |
-| POST | `/polls/:id/votes` | any | Vote | `{optionIndex}` |
-| POST | `/sessions/:id/recordings` | L | Start a recording or transcript upload | `{filename, mimeType, sizeBytes, offsetSec?}` (the web app sends no offset: 0) |
-| PUT | `/recordings/:id/data` | L | Upload a 50 MB chunk | raw bytes, `?offset=` |
-| POST | `/recordings/:id/complete` | L | Queue processing | — |
-| GET | `/recordings/:id/timeline` | L | Summary timeline with "I'm lost" spikes | — |
-| GET | `/recordings/:id/coaching` | L | The lecturer report | — |
-| POST | `/recordings/:id/coaching/retry` | L | Rebuild a failed report | — |
-| GET | `/courses/:id/coaching` | L | Report scores across lessons | — |
-| POST | `/recordings/:id/publish` | L | Publish the summary | `{published}` |
-| POST | `/sessions/:id/practice` | L | Publish a review question | `{question}` |
-| POST | `/sessions/:id/practice/drafts` | L | AI drafts from the slide deck | file `deck` |
-| DELETE | `/practice/:id` | L | Delete a review question | — |
-| POST | `/sessions/:id/materials` | L | Add a file or link | file, or `{title, url}` |
-| PUT | `/materials/:id` | L | Rename a material | `{title}` |
-| DELETE | `/materials/:id` | L | Delete material | — |
-| POST | `/courses/:id/assignments` | L | Publish homework | `title, dueAt?, sessionId?, notes?`, file `pdf` |
-| GET | `/assignments/:id/rubric` | L | The hidden rubric and notes | — |
-| PUT | `/assignments/:id/rubric` | L | Rebuild with new notes | `{notes}` |
-| POST | `/assignments/:id/guide/retry` | L | Retry a failed rubric | — |
-| DELETE | `/assignments/:id` | L | Delete homework | — |
-| POST | `/assignments/:id/checks` | any | Feedback check | files `solution` |
-| POST | `/assignments/:id/handin` | any | Final hand-in | files `solution` |
-| GET | `/submissions/:id` | owner or L | A check or hand-in | — |
-| POST | `/submissions/:id/final/retry` | L | Retry grading | — |
-| GET | `/assignments/:id/submissions` | L | All students' checks and hand-ins | — |
-| GET | `/assignments/:id/chart` | L | Chart of graded hand-ins | — |
-| POST | `/assignments/:id/insights` | L | Build common mistakes and similar pairs | — |
-| GET | `/assignments/:id/insights` | L | Read them | — |
+The list of routes is generated from the code: [API reference](../api/README.md), with every request and response in [openapi.json](../api/openapi.json). The running API serves the same document at `/api/openapi.json` and a page for reading it at `/api/docs`. A route is declared once, next to its handler, and CI fails when the generated files are stale ([ADR-021](../adr/ADR-021-api-contract.md)).
 
 ### Responses and errors
 Success returns JSON (`201` when something is created, `202` when work is queued). Every error has the same body:
@@ -423,7 +348,7 @@ An email already on the roster returns `409 {"code": "EMAIL_IN_ROSTER", …}`.
 - Uploads: class photo ≤ 15 MB; slide ≤ 10 MB; roster ≤ 5 MB; lecture files ≤ 50 MB; homework PDF ≤ 20 MB; a solution is one PDF or ≤ 10 photos, ≤ 20 MB; transcripts ≤ 2 MB; recordings ≤ 2 GB in 50 MB chunks (Cloudflare caps a request at 100 MB).
 - Rate rules in the domain: "I'm lost" once per 60 s; 2 homework feedback checks; one vote per poll and per post; poll timers 30 s–30 min.
 - No pagination: lists are per lesson or per course and stay small.
-- Changes are listed in the Git history; a breaking change ships together with the web app, which is the only client.
+- Changes are listed in the Git history; a breaking change does not build until the web app, which is typed from the contract, is changed with it.
 
 ## SOLID
 

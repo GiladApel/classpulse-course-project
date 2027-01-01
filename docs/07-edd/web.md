@@ -89,6 +89,7 @@ classDiagram
 | `lib/useLiveRecords.ts` | `useLiveList`: first load + realtime subscription, with `loading` (so no false "empty"), `error` and `retry` |
 | `lib/useSession.ts` | One lesson record, loaded once with its course and kept live, for the whole lesson page |
 | `lib/useAction.ts` | `useAction` and `errorMessage`: one busy flag and one Hebrew message per action |
+| `lib/api.ts` | Calls to the API, typed from `api.gen.ts` (generated from the contract): the route decides which path values, query and body a call takes and what it returns |
 | `lib/icons.ts` | Every lucide icon, one file each |
 | `components/ExportMenu.tsx` | Excel/CSV/Sheets in one menu; asks `/config` once per page load |
 | `components/lesson/ForumTab.tsx` | The lecturer's "שאלות וסקרים" tab, and the student's "שיעור" tab: `AttendanceStatus` on top, then the live panel (or, after the lesson, feedback, closed polls and the read-only questions) |

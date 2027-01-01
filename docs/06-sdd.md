@@ -118,7 +118,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | A flagged check-in | לבדיקה |
 
 ### 2.2 HTTP layer (`apps/api/src/http`)
-One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Admin). Resolves the PocketBase token to a user, guards roles per route, validates bodies, and maps domain errors to HTTP status codes. Holds no business rules.
+One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Admin). Each route is declared with its schemas (`contract.ts`, `schemas.ts`): they check the request, type the response and produce the OpenAPI document ([ADR-021](adr/ADR-021-api-contract.md)). The layer also resolves the PocketBase token to a user, guards roles per route and maps domain errors to HTTP status codes. Holds no business rules.
 
 ### 2.3 Attendance (`attendance/`)
 Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`), manual approval, and the attendance export (`AttendanceExportService`).
@@ -258,6 +258,7 @@ flowchart LR
 | The Copilot's index inside the API process | A vector database; sending the whole course to the model | A course is about 1,000 passages; no new service on a 1 GB server | [ADR-017](adr/ADR-017-course-retrieval.md) |
 | Named rules for the risk alert | A trained model; asking the LLM | Little data, and every alert must explain itself | [ADR-018](adr/ADR-018-learner-model.md) |
 | Learning events in the action's transaction | Emitting in memory; a dispatcher; reading every feature's tables | No event is lost, and no analysis runs during an action | [ADR-019](adr/ADR-019-learning-events.md) |
+| The API contract generated from the routes | A hand-written document; types imported from the server | The document, the checks and the web client cannot differ | [ADR-021](adr/ADR-021-api-contract.md) |
 | A measured budget per screen | Design review only | Calm screens stay calm across milestones | [ADR-020](adr/ADR-020-calm-interface.md) |
 | Hosting on an existing VPS behind Cloudflare | Render, Fly.io | No cold start during the demo; HTTPS for the camera | [Tools report](02-tools-report.md) |
 
