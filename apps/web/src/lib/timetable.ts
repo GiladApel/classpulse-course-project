@@ -51,9 +51,9 @@ export function nextSlot(slots: SlotRecord[], now: Date): SlotRecord | undefined
 /** Whether the user runs the course: its lecturer, or a teaching assistant. */
 export const isStaff = (course: CourseRecord, userId: string) => course.lecturer === userId || !!course.assistants?.includes(userId);
 
-/** The courses the user runs, as their lecturer or as an assistant. */
-export const staffCourses = (userId: string) =>
-  pb.collection('courses').getFullList<CourseRecord>({ filter: pb.filter('lecturer = {:u} || assistants.id ?= {:u}', { u: userId }), sort: 'code' });
+/** The courses the user runs: as an assistant, and for a lecturer also their own. */
+export const staffCourses = ({ id, role }: Pick<UserRecord, 'id' | 'role'>) =>
+  pb.collection('courses').getFullList<CourseRecord>({ filter: pb.filter(role === 'lecturer' ? 'lecturer = {:u} || assistants.id ?= {:u}' : 'assistants.id ?= {:u}', { u: id }), sort: 'code' });
 
 /** Courses on the home screen: those the user runs; for a student also the roster's and any course they attended. */
 export function useMyCourses(user: UserRecord) {
@@ -63,9 +63,9 @@ export function useMyCourses(user: UserRecord) {
 
   useEffect(() => {
     const load = async (): Promise<CourseRecord[]> => {
-      if (user.role === 'lecturer') return staffCourses(user.id);
+      if (user.role === 'lecturer') return staffCourses(user);
       const [run, enrolled, attended] = await Promise.all([
-        staffCourses(user.id),
+        staffCourses(user),
         // By number: an assistant may also read the whole roster of the course they run.
         pb.collection('enrollments').getFullList({ filter: pb.filter('student_number = {:n}', { n: user.student_id }), expand: 'course' }),
         pb.collection('attendance_records').getFullList({ filter: pb.filter("student = {:u} && status != 'removed'", { u: user.id }), expand: 'session.course' }),

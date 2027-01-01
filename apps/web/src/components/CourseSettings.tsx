@@ -67,7 +67,7 @@ export default function CourseDetails({ course, owner, onSaved }: { course: Cour
             <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} className={inputClass} />
           </Field>
           {owner && (departments.length > 0 || course.department) && (
-            <Field label="מחלקה" hint="ראש המחלקה רואה ממוצעים של הקורס: נוכחות, מענה לסקרים והגשות. בלי שמות ובלי ציונים.">
+            <Field label="מחלקה" hint="ראש המחלקה רואה את מספר הסטודנטים וממוצעים: נוכחות, מענה לסקרים והגשות. בלי שמות ובלי ציונים.">
               <select value={department} onChange={(e) => setDepartment(e.target.value)} className={inputClass}>
                 <option value="">בלי מחלקה</option>
                 {[...new Set([...departments, course.department])].filter(Boolean).map((d) => (

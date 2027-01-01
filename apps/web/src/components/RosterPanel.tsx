@@ -16,10 +16,10 @@ interface EnrollmentRecord extends RecordModel {
 interface ImportResult {
   added: number;
   updated: number;
-  skipped: { line: number; text: string; reason: 'NO_EMAIL_OR_ID' | 'BAD_EMAIL' | 'DUPLICATE' }[];
+  skipped: { line: number; text: string; reason: 'NO_EMAIL_OR_ID' | 'BAD_EMAIL' | 'DUPLICATE' | 'ASSISTANT' }[];
 }
 
-const SKIP_REASON = { NO_EMAIL_OR_ID: 'אין מייל או מספר סטודנט', BAD_EMAIL: 'כתובת מייל לא תקינה', DUPLICATE: 'מופיעה פעמיים' };
+const SKIP_REASON = { NO_EMAIL_OR_ID: 'אין מייל או מספר סטודנט', BAD_EMAIL: 'כתובת מייל לא תקינה', DUPLICATE: 'מופיעה פעמיים', ASSISTANT: 'מתרגל/ת בקורס' };
 
 /** An email row that no signed-in user has claimed yet. */
 const waiting = (e: EnrollmentRecord) => !!e.email && !e.student_number;

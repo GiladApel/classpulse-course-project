@@ -67,7 +67,7 @@ export function RequireStaff({ children }: { children: ReactNode }) {
   const [assists, setAssists] = useState<boolean>();
   const student = user && user.role !== 'lecturer' ? user.id : '';
   useEffect(() => {
-    if (student) staffCourses(student).then((list) => setAssists(list.length > 0), () => setAssists(false));
+    if (student) staffCourses({ id: student, role: 'student' }).then((list) => setAssists(list.length > 0), () => setAssists(true)); // the page shows its own error
   }, [student]);
   if (!user) return <Navigate to={`/login${nextParam(loc)}`} replace />;
   if (!student || assists) return children;
