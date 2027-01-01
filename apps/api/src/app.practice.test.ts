@@ -30,7 +30,7 @@ describe('HTTP: daily practice', () => {
   };
   const today = async (who = 'dana') => (await call(who, 'GET', '/courses/c1/daily')).body;
   const answer = (key: string, optionIndex: number, who = 'dana') => call(who, 'POST', '/courses/c1/daily', { key, optionIndex });
-  const question = (n: number, over = {}) => ({ question: `שאלה ${n}`, options: ['נכון', 'לא', 'אולי', 'אף אחד'], correctIndex: 0, explanation: 'כי ככה', source: 'ai', ...over });
+  const question = (n: number, over = {}) => ({ question: `שאלה ${n}`, options: ['נכון', 'לא', 'אולי', 'אף אחד'], correctIndex: 0, explanation: 'כי ככה', ...over });
   const publish = async (n: number, concept = strategy) => (await call('lect', 'POST', `/concepts/${concept}/quiz`, question(n))).body.id as string;
 
   /** A lesson with Dana and Avi in it, whose published summary teaches two concepts. */
@@ -54,7 +54,7 @@ describe('HTTP: daily practice', () => {
     expect(drafts).toHaveLength(4);
     expect(drafts[0].question).toContain('Strategy');
     expect((await call('lect', 'GET', `/concepts/${strategy}/quiz`)).body).toEqual([]); // a draft is not saved
-    const created = await call('lect', 'POST', `/concepts/${strategy}/quiz`, { ...drafts[0], source: 'ai' });
+    const created = await call('lect', 'POST', `/concepts/${strategy}/quiz`, drafts[0]);
     expect(created.status).toBe(201);
     expect((await call('lect', 'GET', `/concepts/${strategy}/quiz`)).body).toEqual([created.body]);
     expect((await call('lect', 'POST', `/concepts/${strategy}/quiz/drafts`)).body.drafts).toHaveLength(3); // not the one that exists

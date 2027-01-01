@@ -17,7 +17,7 @@ describe('Integration: daily practice against real PocketBase', () => {
     await h.checkIn(id, dana);
     concept = (await h.admin.collection('concepts').create({ course: h.course.id, key: 'strategy', name: 'Strategy', explanation: 'x', status: 'accepted', session: id })).id;
     for (let n = 1; n <= 2; n++) {
-      const body = { question: `שאלה ${n}`, options: ['א', 'ב', 'ג', 'ד'], correctIndex: 2, explanation: 'כי', source: 'lecturer' };
+      const body = { question: `שאלה ${n}`, options: ['א', 'ב', 'ג', 'ד'], correctIndex: 2, explanation: 'כי' };
       expect((await h.call(h.lecturer, 'POST', `/concepts/${concept}/quiz`, body)).status).toBe(201);
     }
   });
@@ -58,7 +58,7 @@ describe('Integration: daily practice against real PocketBase', () => {
   it('removing the concept’s course takes the questions, the answers and the events along', async () => {
     const course = await h.admin.collection('courses').create({ code: `P${h.run}`, name: 'temp', lecturer: h.lecturer.record.id });
     const c = await h.admin.collection('concepts').create({ course: course.id, key: 'x', name: 'X', status: 'accepted' });
-    const q = (await h.call(h.lecturer, 'POST', `/concepts/${c.id}/quiz`, { question: 'ש', options: ['א', 'ב'], correctIndex: 0, source: 'ai' })).body;
+    const q = (await h.call(h.lecturer, 'POST', `/concepts/${c.id}/quiz`, { question: 'ש', options: ['א', 'ב'], correctIndex: 0 })).body;
     await h.admin.collection('courses').delete(course.id);
     await expect(h.admin.collection('quiz_questions').getOne(q.id)).rejects.toMatchObject({ status: 404 });
   });

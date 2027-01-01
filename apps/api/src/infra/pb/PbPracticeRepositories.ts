@@ -18,11 +18,11 @@ export class PbQuizQuestionRepository extends PbRepository<QuizQuestion> impleme
   }
 
   protected toEntity(r: RecordModel): QuizQuestion {
-    return { id: r.id, courseId: r.course, conceptId: r.concept, question: r.question, options: r.options, correctIndex: r.correct_index, explanation: r.explanation ?? '', source: r.source, createdAt: toDate(r.created_at)! };
+    return { id: r.id, courseId: r.course, conceptId: r.concept, question: r.question, options: r.options, correctIndex: r.correct_index, explanation: r.explanation ?? '', createdAt: toDate(r.created_at)! };
   }
 
   protected toRecord(d: Partial<Omit<QuizQuestion, 'id'>>) {
-    return compact({ course: d.courseId, concept: d.conceptId, question: d.question, options: d.options, correct_index: d.correctIndex, explanation: d.explanation, source: d.source, created_at: d.createdAt?.toISOString() });
+    return compact({ course: d.courseId, concept: d.conceptId, question: d.question, options: d.options, correct_index: d.correctIndex, explanation: d.explanation, created_at: d.createdAt?.toISOString() });
   }
 }
 

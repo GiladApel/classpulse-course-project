@@ -1058,8 +1058,6 @@ export interface paths {
                         explanation?: string | null;
                         options: string[];
                         question: string;
-                        /** @enum {string} */
-                        source: "ai" | "lecturer";
                     };
                 };
             };
@@ -4967,8 +4965,6 @@ export interface components {
             id: string;
             options: string[];
             question: string;
-            /** @enum {string} */
-            source: "ai" | "lecturer";
         };
         QuizQuestions: components["schemas"]["QuizQuestion"][];
         Received: {

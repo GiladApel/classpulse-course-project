@@ -58,7 +58,7 @@ export class QuizDrafter {
       schema: SCHEMA,
     });
     const known = new Set(existing);
-    const drafts = (Array.isArray(raw?.questions) ? raw.questions : []).flatMap((q) => this.valid(q)).filter((d) => !known.has(d.question));
+    const drafts = (Array.isArray(raw?.questions) ? raw.questions : []).flatMap((q) => this.valid(q)).filter((d) => !known.has(d.question) && known.add(d.question));
     if (drafts.length === 0) throw new LLMOutputError('draft_quiz: no valid questions');
     return drafts.slice(0, QUIZ_DRAFTS);
   }

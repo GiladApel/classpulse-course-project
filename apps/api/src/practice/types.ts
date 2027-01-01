@@ -8,7 +8,6 @@ export interface QuizQuestion {
   correctIndex: number;
   /** Why the right answer is right, shown after the student answers. */
   explanation: string;
-  source: 'ai' | 'lecturer';
   createdAt: Date;
 }
 

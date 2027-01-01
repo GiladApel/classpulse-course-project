@@ -13,7 +13,7 @@ import { participant } from './EngagementController.js';
 import * as S from './schemas.js';
 
 const Done = z.object({ ok: z.boolean() });
-const quizDto = ({ id, question, options, correctIndex, explanation, source }: QuizQuestion) => ({ id, question, options, correctIndex, explanation, source });
+const quizDto = ({ id, question, options, correctIndex, explanation }: QuizQuestion) => ({ id, question, options, correctIndex, explanation });
 
 /** Daily practice: each student's questions for today, and the lecturer's bank of questions per concept. */
 export class PracticeController {
@@ -79,14 +79,13 @@ export class PracticeController {
         summary: 'Publish a practice question',
         request: {
           params: Id,
-          body: json(z.object({ question: text(500), options: z.array(text(200)).min(2).max(6), correctIndex: z.number().int().min(0), explanation: optionalText(1000), source: z.enum(['ai', 'lecturer']) })),
+          body: json(z.object({ question: text(500), options: z.array(text(200)).min(2).max(6), correctIndex: z.number().int().min(0), explanation: optionalText(1000) })),
         },
         responses: created(S.QuizQuestion),
       }),
       async (c) => {
         const concept = await this.owned(c.req.param('id'), c.get('user').id);
-        const { source, ...draft } = c.req.valid('json');
-        return c.json(quizDto(await this.bank.publish(concept, draft, source)), 201);
+        return c.json(quizDto(await this.bank.publish(concept, c.req.valid('json'))), 201);
       },
     );
 

@@ -15,7 +15,6 @@ migrate(
           { type: "json", name: "options", required: true, maxSize: 5000 },
           { type: "number", name: "correct_index", min: 0, onlyInt: true },
           { type: "text", name: "explanation", max: 1000 },
-          { type: "select", name: "source", required: true, maxSelect: 1, values: ["ai", "lecturer"] },
           { type: "date", name: "created_at", required: true },
         ],
         indexes: ["CREATE INDEX idx_quiz_questions_course ON quiz_questions (course)"],

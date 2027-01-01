@@ -40,14 +40,14 @@ export class QuizBank {
     return this.drafter.draft(concept, passages, (await this.ofConcept(concept)).map((q) => q.question));
   }
 
-  async publish(concept: Concept, draft: QuizDraft, source: QuizQuestion['source']): Promise<QuizQuestion> {
+  async publish(concept: Concept, draft: QuizDraft): Promise<QuizQuestion> {
     if (concept.status !== 'accepted') throw new ConflictError('CONCEPT_NOT_ACCEPTED', 'קודם צריך לאשר את המושג');
     const question = draft.question.trim();
     const options = draft.options.map((o) => o.trim());
     if (!question || options.length < 2 || options.some((o) => !o)) throw new DomainError('INVALID_QUESTION', 'חסרה שאלה או תשובה');
     if (new Set(options).size !== options.length) throw new DomainError('INVALID_QUESTION', 'יש שתי תשובות זהות');
     if (draft.correctIndex < 0 || draft.correctIndex >= options.length) throw new DomainError('INVALID_QUESTION', 'לא סומנה התשובה הנכונה');
-    const created = await this.questions.create({ courseId: concept.courseId, conceptId: concept.id, question, options, correctIndex: draft.correctIndex, explanation: draft.explanation.trim(), source, createdAt: this.clock.now() });
+    const created = await this.questions.create({ courseId: concept.courseId, conceptId: concept.id, question, options, correctIndex: draft.correctIndex, explanation: draft.explanation.trim(), createdAt: this.clock.now() });
     this.concepts.touch(concept.courseId);
     return created;
   }

@@ -2315,13 +2315,6 @@
           },
           "explanation": {
             "type": "string"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "ai",
-              "lecturer"
-            ]
           }
         },
         "required": [
@@ -2329,8 +2322,7 @@
           "question",
           "options",
           "correctIndex",
-          "explanation",
-          "source"
+          "explanation"
         ]
       },
       "QuizDrafts": {
@@ -7670,20 +7662,12 @@
                       "null"
                     ],
                     "maxLength": 1000
-                  },
-                  "source": {
-                    "type": "string",
-                    "enum": [
-                      "ai",
-                      "lecturer"
-                    ]
                   }
                 },
                 "required": [
                   "question",
                   "options",
-                  "correctIndex",
-                  "source"
+                  "correctIndex"
                 ]
               }
             }
