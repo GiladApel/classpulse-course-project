@@ -128,6 +128,7 @@ test('demo: attendance, the class check, I am lost, a poll from a slide, after t
 
   // 4. A poll from a slide: the AI drafts it, the lecturer opens one, the phones vote, then the reveal.
   await say(lp, 'poll', 0);
+  await lp.getByRole('button', { name: 'סקר חדש' }).click();
   await lp.getByLabel('העלאת תמונה').setInputFiles({ name: 'slide.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
   await lp.getByRole('button', { name: /איזה תבנית עיצוב/ }).click();
   await say(lp, 'poll', 1);

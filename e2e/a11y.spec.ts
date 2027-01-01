@@ -146,3 +146,64 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   await expect(lm.getByRole('heading', { name: 'תרגיל בטלפון' })).toBeVisible({ timeout: 15_000 });
   await expectPhoneLayout(lm, 'lecturer homework page');
 });
+
+// NFR-16, ADR-020: one primary action per screen (the black button; a dialog counts on its own) and at most four tabs.
+async function expectCalm(page: Page, screen: string) {
+  await page.waitForLoadState('networkidle');
+  const seen = await page.evaluate(() => {
+    const open = document.querySelector('dialog[open]');
+    const root = open ?? document.querySelector('main') ?? document.body;
+    const shown = (el: Element) => el.getClientRects().length > 0 && (open !== null || !el.closest('dialog'));
+    return {
+      primary: [...root.querySelectorAll('[data-variant=primary]:not(:disabled):not([role=radio])')].filter(shown).map((el) => el.textContent?.trim()),
+      tabs: root.querySelectorAll('[role=tab]').length,
+    };
+  });
+  expect(seen.primary.length, `${screen}: primary actions ${JSON.stringify(seen.primary)}`).toBeLessThanOrEqual(1);
+  expect(seen.tabs, `${screen}: tabs`).toBeLessThanOrEqual(4);
+}
+
+test('calm interface: every screen has at most one primary action and four tabs', async ({ browser }) => {
+  const lp = await lecturerPage(browser, klass.lecturer);
+  const { id: sessionId } = (await apiAs(lp, 'POST', '/sessions', { courseId: klass.courseId, title: 'הרצאה רגועה' })).body;
+  const sp = await phone(browser, klass.students[0], 0);
+  await checkIn(sp, await qrToken(lp, sessionId));
+  await expectCalm(sp, 'student live lesson');
+  await sp.getByLabel('השאלה שלך').click();
+  await expect(sp.getByRole('button', { name: 'שליחה', exact: true })).toBeVisible();
+  await expectCalm(sp, 'student writing a question');
+
+  await lp.goto('/dash');
+  await expect(lp.getByRole('button', { name: 'קורס חדש' })).toBeVisible({ timeout: 15_000 });
+  await expectCalm(lp, 'lecturer home');
+  for (const tab of ['attendance', 'forum', 'materials', 'homework']) {
+    await lp.goto(`/lesson/${sessionId}?tab=${tab}`);
+    await expect(lp.getByRole('button', { name: 'מסך הקרנה' })).toBeVisible({ timeout: 15_000 });
+    await expectCalm(lp, `lecturer lesson, ${tab}`);
+  }
+  // The forms live in dialogs, which keep the same rule and stay accessible.
+  for (const [tab, button] of [['forum', 'סקר חדש'], ['materials', 'הוספת שאלה'], ['materials', 'הוספת חומר']]) {
+    await lp.goto(`/lesson/${sessionId}?tab=${tab}`);
+    await lp.getByRole('button', { name: button }).click();
+    await expect(lp.getByRole('dialog')).toBeVisible();
+    await expectCalm(lp, `dialog ${button}`);
+    await expectAccessible(lp, `dialog ${button}`);
+  }
+  for (const tab of ['lessons', 'forum', 'homework', 'manage']) {
+    await lp.goto(`/course/${klass.courseId}?tab=${tab}`);
+    await expect(lp.getByRole('tab').first()).toBeVisible({ timeout: 15_000 });
+    await expectCalm(lp, `course, ${tab}`);
+  }
+  for (const button of ['הוספת סטודנטים', 'עריכת פרטים']) {
+    await lp.getByRole('button', { name: button }).click();
+    await expect(lp.getByRole('dialog')).toBeVisible();
+    await expectCalm(lp, `dialog ${button}`);
+    await expectAccessible(lp, `dialog ${button}`);
+    await lp.keyboard.press('Escape');
+  }
+
+  await apiAs(lp, 'POST', `/sessions/${sessionId}/end`);
+  await sp.goto(`/lesson/${sessionId}?tab=lesson`);
+  await expect(sp.getByRole('link', { name: 'לפורום הקורס' })).toBeVisible({ timeout: 15_000 });
+  await expectCalm(sp, 'student after the lesson');
+});

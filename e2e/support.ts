@@ -105,9 +105,10 @@ export async function startSession(page: Page): Promise<string> {
 
 export const lessonId = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
 
-/** Ends the lesson from its page: the button, then the confirmation dialog. */
+/** Ends the lesson from its page: the menu, then the confirmation dialog. */
 export async function endLesson(page: Page) {
-  await page.getByRole('button', { name: 'סיום שיעור' }).click();
+  await page.getByRole('button', { name: 'עוד: השיעור' }).click();
+  await page.getByRole('menuitem', { name: 'סיום שיעור' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'סיום השיעור' }).click();
 }
 

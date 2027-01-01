@@ -35,6 +35,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await lp.getByLabel('שם הקורס').fill('תכנות מונחה עצמים');
   await lp.getByRole('dialog').getByRole('button', { name: 'יצירה' }).click();
   await expect(lp.getByRole('tab', { name: 'ניהול' })).toHaveAttribute('aria-selected', 'true');
+  await lp.getByRole('button', { name: 'הוספת סטודנטים' }).click();
   await lp.getByLabel('העלאת קובץ Excel או CSV').setInputFiles({ name: 'roster.csv', mimeType: 'text/csv', buffer: Buffer.from(`ת.ז.,שם\n${yael.student_id},${yael.name}\n`) });
   await expect(lp.getByText('נוספו 1, עודכנו 0')).toBeVisible();
   await expect(lp.getByRole('row', { name: new RegExp(yael.student_id) }).getByTitle('נכנס/ה לאפליקציה')).toContainText(yael.name);
@@ -84,6 +85,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   // After the lesson the lecturer adds a review question; Yael reads it in the materials tab.
   await endLesson(lp);
   await openTab(lp, 'חומרים');
+  await lp.getByRole('button', { name: 'הוספת שאלה' }).click();
   await lp.getByLabel('שאלה לתרגול').fill('מה ההבדל בין מחלקה לאובייקט?');
   await lp.getByRole('button', { name: 'פרסום שאלה' }).click();
   await expect(lp.getByText('1. מה ההבדל בין מחלקה לאובייקט?')).toBeVisible();
@@ -95,6 +97,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await lp.getByRole('button', { name: 'עוד עבור OOP' }).click();
   await lp.getByRole('menuitem', { name: 'ניהול הקורס' }).click();
   await expect(lp.getByRole('tab', { name: 'ניהול' })).toHaveAttribute('aria-selected', 'true');
+  await lp.getByRole('button', { name: 'עריכת פרטים' }).click();
   await expect(lp.getByRole('button', { name: 'שמירה' })).toBeDisabled();
   await lp.getByLabel('שם הקורס').fill('תכנות מונחה עצמים ב');
   await lp.getByRole('button', { name: 'שמירה' }).click();
@@ -118,6 +121,7 @@ test('10b · roster by email: a mistyped email keeps the student out until the l
     const [roni] = mail.students;
     const lp = await lecturerPage(browser, mail.lecturer);
     await lp.goto(`/course/${mail.courseId}?tab=manage`);
+    await lp.getByRole('button', { name: 'הוספת סטודנטים' }).click();
     await lp.getByLabel('רשימה להדבקה').fill(`typo-${roni.email} רוני לב`);
     await lp.getByRole('button', { name: 'הוספת הרשימה' }).click();
     await expect(lp.getByText('נוספו 1, עודכנו 0')).toBeVisible();

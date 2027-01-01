@@ -7,11 +7,11 @@ import { apiAs, checkIn, lecturerPage, makeClass, openTab, phone, publishHomewor
 // Screenshots of the main screens, before and after a UI change (docs/assets/screens/<SCREENS_SET>/).
 // The class is set up through the API, not the UI, so the same script runs against any version of the screens.
 // axe.json counts the accessibility violations (WCAG 2.x A/AA) found on each screen; ui.json counts what each screen
-// shows at once: visible controls in <main>, tabs, and whether the tab row overflows (scrolls sideways).
+// shows at once: visible controls and primary actions in <main>, tabs, and whether the tab row overflows (scrolls sideways).
 const dir = join(process.env.SCREENS_DIR!, process.env.SCREENS_SET ?? 'current');
 mkdirSync(dir, { recursive: true });
 const axe: Record<string, Record<string, number>> = {};
-const ui: Record<string, { controls: number; tabs: number; tabsOverflow: boolean }> = {};
+const ui: Record<string, { controls: number; primary: number; tabs: number; tabsOverflow: boolean }> = {};
 const shot = async (page: Page, name: string) => {
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(800);
@@ -28,6 +28,7 @@ const shot = async (page: Page, name: string) => {
     const list = root.querySelector('[role=tablist]');
     return {
       controls: controls.length,
+      primary: [...root.querySelectorAll('[data-variant=primary]:not(:disabled):not([role=radio])')].filter(visible).length,
       tabs: list ? list.querySelectorAll('[role=tab]').length : 0,
       tabsOverflow: list ? list.scrollWidth > list.clientWidth + 1 : false,
     };
@@ -137,11 +138,24 @@ test('capture the main screens', async ({ browser }) => {
   await shot(dana, '19-student-course-phone');
   await lp.goto(`/lesson/${sessionId}?tab=materials`);
   await shot(lp, '20-lecturer-materials');
+  const addMaterial = lp.getByRole('button', { name: 'הוספת חומר' });
+  if (await addMaterial.count()) {
+    await addMaterial.click();
+    await shot(lp, '20b-dialog-add-material');
+    await lp.goto(`/lesson/${sessionId}?tab=forum`);
+    await lp.getByRole('button', { name: 'סקר חדש' }).click();
+    await shot(lp, '20c-dialog-new-poll');
+  }
   await lp.goto(`/course/${klass.courseId}`);
   await openTab(lp, 'פורום הקורס');
   await shot(lp, '21-course-forum');
   await openTab(lp, 'ניהול');
   await shot(lp, '22-course-manage');
+  const addStudents = lp.getByRole('button', { name: 'הוספת סטודנטים' });
+  if (await addStudents.count()) {
+    await addStudents.click();
+    await shot(lp, '22b-dialog-add-students');
+  }
   await apiAs(lp, 'POST', `/sessions/${sessionId}/end`);
   await lp.goto(`/lesson/${sessionId}`);
   await shot(lp, '23-lecturer-lesson-ended');

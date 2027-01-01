@@ -24,6 +24,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
 
   // Live poll from a slide (camera or gallery): the AI drafts 3 and the lecturer opens one.
   await openTab(lp, 'שאלות וסקרים');
+  await lp.getByRole('button', { name: 'סקר חדש' }).click();
   await lp.getByLabel('העלאת תמונה').setInputFiles({ name: 'slide.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
   await lp.getByRole('button', { name: /איזה תבנית עיצוב/ }).click();
   // It closes by itself after the chosen time (2 minutes by default); everyone sees the countdown.
@@ -34,6 +35,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await expect(sp.getByLabel(/נותרו \d+ שניות/)).toContainText(/[12]:\d\d/);
 
   // Or written by hand, no slide: a third answer added, no correct answer marked (an opinion poll). It replaces the open one.
+  await lp.getByRole('button', { name: 'סקר חדש' }).click();
   await lp.getByRole('button', { name: /כתיבת שאלה ידנית/ }).click();
   await lp.getByLabel('שאלה', { exact: true }).fill('מה הכי קשה עד עכשיו?');
   await lp.getByLabel('תשובה 1', { exact: true }).fill('Strategy');
@@ -52,16 +54,19 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await lp.getByLabel('תשובה', { exact: true }).fill('Strategy בוחר אלגוריתם; State משנה התנהגות לפי מצב.');
   await lp.getByRole('button', { name: 'שמירת תשובה' }).click();
   await openTab(lp, 'חומרים');
+  await lp.getByRole('button', { name: 'הוספת שאלה' }).click();
   await lp.getByLabel('שאלה לתרגול').fill('מתי נעדיף Strategy על פני if/else?');
   await lp.getByRole('button', { name: 'פרסום שאלה' }).click();
   await expect(lp.getByText('1. מתי נעדיף Strategy על פני if/else?')).toBeVisible();
   // Open questions drafted from the slide deck: 8 come back checked; drop one and publish the rest.
+  await lp.getByRole('button', { name: 'הוספת שאלה' }).click();
   await lp.getByLabel(/העלאת ההרצאה/).setInputFiles({ name: 'lecture.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
   await expect(lp.getByRole('checkbox')).toHaveCount(8);
   await lp.getByRole('checkbox').first().uncheck();
   await lp.getByRole('button', { name: 'פרסום המסומנות (7)' }).click();
   await expect(lp.getByRole('checkbox')).toHaveCount(0);
-  // One button opens the file picker and uploads right away, titled by the file name.
+  // Picking a file uploads it right away, titled by the file name.
+  await lp.getByRole('button', { name: 'הוספת חומר' }).click();
   await lp.getByLabel('העלאת קובץ או תמונה').setInputFiles({ name: 'slides.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
   await expect(lp.getByText('slides.pdf', { exact: true })).toBeVisible();
   // The file name is only a starting title; the lecturer renames it from the row's menu.
@@ -70,6 +75,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await lp.getByRole('dialog').getByLabel('כותרת').fill('שקפים: Strategy');
   await lp.getByRole('dialog').getByRole('button', { name: 'שמירה' }).click();
   await expect(lp.getByText('שקפים: Strategy', { exact: true })).toBeVisible();
+  await lp.getByRole('button', { name: 'הוספת חומר' }).click();
   await lp.getByLabel('קישור', { exact: true }).fill('https://refactoring.guru/design-patterns/strategy');
   await lp.getByRole('button', { name: 'הוספת קישור' }).click();
 
