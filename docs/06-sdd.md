@@ -108,7 +108,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | Homework not handed in yet (student home) | מטלות להגשה |
 | A course with a live lesson (lecturer home row) | שיעור פעיל |
 | Renaming a material (its row menu) | שינוי כותרת |
-| The student's daily questions / the lecturer's questions for a concept | התרגול של היום / שאלות לתרגול |
+| The student's daily questions / the lecturer's questions for a concept | התרגול של היום / שאלות לתרגול היומי |
 | One open question / a transcript being processed | שאלה פתוחה אחת / ה-AI קורא את התמליל… |
 | Deleting an unused account (admin, a user row's menu) | מחיקת המשתמש |
 | "I'm lost" pressed again within its minute / one vote | הלחיצה הקודמת שלך כבר נספרה / הצבעה אחת |

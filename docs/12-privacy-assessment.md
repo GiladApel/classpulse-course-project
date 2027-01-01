@@ -36,8 +36,8 @@ The AI's grade of a hand-in is a draft that only the lecturer sees, so it does n
 The collections behind it have no read rules, so only the API can read them, and it checks that the course is the caller's.
 
 ## 4. Is it necessary and proportionate?
-- **Little is collected for it.** Apart from the concept list, it uses what the lessons and the homework already record.
-- **Nothing about a person is stored by it.** Estimates and flags are computed when the lecturer looks and are gone when the events are.
+- **Little is collected for it.** Mastery and the warning use what the lessons and the homework already record. Daily practice adds its answers (the question, the chosen option, right or wrong, the day) and, for reminders, the browser's push address.
+- **No estimate about a person is stored.** Mastery and flags are computed when someone looks and are gone when the events are.
 - **Rules, not a trained model.** Each flag can be reproduced by hand from its sentences.
 - **Practice is voluntary.** Not practising is never a signal, and the lecturer is not told who practised. Wrong answers do lower mastery, as in a poll, so they can add to a reason.
 - **A person decides.** A flag starts no action in the system.
@@ -54,7 +54,7 @@ The collections behind it have no read rules, so only the API can read them, and
 | 6 | A student does not know that the system does this | The card with the student's own map says what it is based on and that the lecturer sees a name when help may be needed | **Open:** the card appears only once there is an estimate, so a student flagged for attendance alone may never have read it |
 | 7 | A lecturer uses it for grading | The screen and the guide say what it is for; no export, no history of flags | Low to medium: a rule for people, not for code |
 | 8 | Someone else sees the reminder on the phone's lock screen | Off until the student turns it on; it names the course and a number, no result | Low |
-| 9 | The reminder goes to the next person who uses the browser | Signing out turns it off; a subscription belongs to one user | Low |
+| 9 | The reminder goes to the next person who uses the browser | Signing out turns it off. If the earlier student did not sign out, it stops when the next student opens a course | Low: until then the course's name may appear on a shared browser |
 
 ## 6. Retention and rights
 - Events are deleted with their lesson, homework or course. Practice answers are deleted with the course.

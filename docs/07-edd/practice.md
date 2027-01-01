@@ -13,7 +13,7 @@ classDiagram
     +answer(courseId, student, key, optionIndex) PracticeResult
   }
   class PracticeScheduler {
-    +dueAt(reviews) Date
+    +dueDay(reviews) day
     +select(items, reviews, mastery, now, limit) DailySet
   }
   class QuizBank {
@@ -27,6 +27,7 @@ classDiagram
   class PracticeReminder {
     +publicKey string
     +subscribe(student, subscription) void
+    +isOn(userId, endpoint) boolean
     +unsubscribe(userId, endpoint) void
     +sendDue() number
   }
@@ -75,11 +76,14 @@ classDiagram
 1. what is due, the longest overdue first;
 2. then new questions, one from each concept in turn, starting from the concept the student knows least.
 
-A day is a calendar day in Israel (`dayOf`), so a question due tonight is due this morning. When nothing is left, the student sees the day the next question returns.
+Days are calendar days in Israel (`dayOf`), and FSRS gets days and not times. So a question due tonight is due this morning, and the night the clock changes does not bring one back early. When nothing is left, the student sees the day the next question returns.
 
-**Marking.** Code compares the chosen option. The answer and its `practiced` event are written together ([ADR-019](../adr/ADR-019-learning-events.md)), and the event moves mastery like a poll answer does.
+**Marking.** Code compares the chosen option. A question that is not due is refused: otherwise a student who knows an answer could send it every day and raise their own mastery. The answer and its `practiced` event are written together ([ADR-019](../adr/ADR-019-learning-events.md)), and the event moves mastery like a poll answer does.
 
 **The reminder.** A timer runs every minute. It sends when all of these hold: a weekly meeting of the course starts within the next 60 minutes, the term is on, the student is a member and turned reminders on, questions are waiting, and no reminder went out today to that browser.
+- The day is recorded before the message is sent. If one of the two fails, a missing reminder is better than one every minute.
+- A busy push service is tried three times, a minute apart. One student's failure stops nobody else.
+- A student with nothing waiting is looked at again after 15 minutes. Ten messages are sent at a time, and none after the lesson started.
 
 ## 3. Data
 `quiz_questions`, `practice_answers` and `push_subscriptions` ([data dictionary](../04-srs.md#b-data-dictionary)). No client can read any of them. A unique index on course, student, day and question makes a second answer impossible even if two requests pass the check together.
@@ -139,15 +143,18 @@ sequenceDiagram
 | Code | When |
 |------|------|
 | `PRACTICE_DONE` | A sixth question on the same day |
+| `QUESTION_GONE`, `NOT_DUE` | The question was deleted, or answered elsewhere, while the page was open; the page goes on to the next one |
+| `DRAFT_LIMIT` | More than 30 requests for drafts in a course in one day |
 | `INVALID_OPTION`, `INVALID_QUESTION` | An option that does not exist; a draft with an empty or repeated option |
 | `CONCEPT_NOT_ACCEPTED` | Publishing a question for a concept the lecturer did not accept |
 | `NO_MATERIAL` | Asking for drafts before anything was published |
 | `PUSH_OFF`, `INVALID_ENDPOINT` | The server has no push keys; the address is not a browser push service |
 
-- **Two taps at once:** one answer, under a lock per student and course.
+- **Two taps at once, or the same question from two tabs:** one answer, under a lock per student and course. The first choice counts, and the page shows that one.
 - **A question is deleted:** it leaves the set, and earlier answers to it stop counting towards mastery.
 - **The browser dropped the subscription** (the push service answers 404 or 410): the row is deleted.
-- **A phone that changes hands:** signing out turns its reminders off; when another student turns them on, the row moves to them.
+- **A phone that changes hands:** signing out turns its reminders off. If the earlier student only closed the page, the browser's subscription is dropped when the next student opens a course, because the server says it is not theirs.
+- **The switch and the server disagree:** the browser asks the server whether its subscription is known (`POST /reminders/status`), and a subscription that could not be saved is undone.
 - **The server was down in the hour before a lesson:** no reminder, and none is sent late.
 
 ## 6. Configuration and performance
@@ -156,7 +163,8 @@ sequenceDiagram
 |------|-------|
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | env, optional. Without them the reminder is not offered. Create a pair with `npx web-push generate-vapid-keys` |
 | Questions a day, longest interval | `DAILY_QUESTIONS` = 5, `MAX_INTERVAL_DAYS` = 30 in `PracticeScheduler.ts` |
-| Model calls | One per "ask for drafts" by the lecturer; none when students practise |
+| Model calls | One per request for drafts, at most 30 a day per course. Marking and choosing questions need none; opening the practice can start the matching of questions that still have no concept ([EDD-Learning](learning.md)) |
+| Browsers per student | The newest 5 |
 | The course's questions | Kept in memory for 10 minutes, or until a question or concept changes |
 | A reminder that is not delivered within an hour | Dropped by the push service |
 
@@ -169,7 +177,7 @@ Self-rating, answers marked by the AI, SM-2, FSRS-7, email and WhatsApp are comp
 
 ## 8. Testing
 - **Unit:** `practice/practice.test.ts`. Property-based tests check that a question returns after 1 to 30 whole days in any reading order, and that a wrong last answer never delays it more than a right one.
-- **HTTP:** `app.practice.test.ts` (drafts, the daily limit, marking, mastery, access, reminders with a fixed clock and a fake `PushSender`).
+- **HTTP:** `app.practice.test.ts` (drafts, the daily limit, marking, mastery, access, reminders with a fixed clock and a fake `PushSender`: one failing student, a failing database, a busy service, the term). `infra/WebPushSender.test.ts` checks how the push service's answers are read.
 - **Integration:** `integration/practice.int.test.ts` against the real PocketBase (atomic write, two answers at once, access, deletion).
-- **Web:** `components/practice.test.tsx`. **E2E:** `e2e/practice.spec.ts` (TC-107).
-- **By hand:** delivery of a real push message to a phone is not covered by an automated test.
+- **Web:** `components/practice.test.tsx`; `lib/reminders.test.ts` runs the switch, signing out and the real `push-sw.js` against a fake browser. **E2E:** `e2e/practice.spec.ts` (TC-107).
+- **By hand:** a real message through Microsoft's push service to Edge (field test T13). Delivery to a phone was not tried yet: it needs the site over HTTPS.
