@@ -19,7 +19,8 @@ const shot = async (page: Page, name: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   axe[name] = Object.fromEntries(violations.map((v) => [`${v.impact}: ${v.id}`, v.nodes.length]));
   ui[name] = await page.evaluate(() => {
-    const root = document.querySelector('main') ?? document.body;
+    // The page behind an open dialog is inert, so the dialog is the screen.
+    const root = document.querySelector('dialog[open]') ?? document.querySelector('main') ?? document.body;
     const visible = (el: Element) => {
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
