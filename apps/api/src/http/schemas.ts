@@ -268,3 +268,24 @@ export const Insights = z
   })
   .nullable()
   .openapi('Insights');
+
+export const CopilotAnswer = z
+  .object({
+    outcome: z.enum(['answered', 'uncovered', 'guided']).openapi({ description: '`uncovered`: the material does not answer it, and `text` is empty. `guided`: it asks for the solution of open homework' }),
+    text: z.string(),
+    sources: z.array(
+      z.object({
+        sessionId: z.string(),
+        kind: z.enum(['transcript', 'summary', 'file', 'practice', 'poll']),
+        lessonTitle: z.string(),
+        startSec: z.number().optional(),
+        materialId: z.string().optional(),
+        fileTitle: z.string().optional(),
+        page: z.number().int().optional(),
+      }),
+    ),
+  })
+  .openapi('CopilotAnswer');
+export const WeeklyTopics = z
+  .object({ questions: z.number().int(), topics: z.array(z.object({ title: z.string(), summary: z.string(), questions: z.number().int() })) })
+  .openapi('WeeklyTopics');

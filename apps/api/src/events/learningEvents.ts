@@ -34,6 +34,15 @@ export const learningEvents = {
     result: { correct: poll.correctIndex === null ? null : optionIndex === poll.correctIndex },
   }),
 
+  /** A question to the Course Copilot; its text stays out of the event. */
+  asked: (q: { courseId: string; studentNumber: string; at: Date }): LearningEvent => ({
+    at: q.at,
+    actor: q.studentNumber,
+    verb: 'asked',
+    object: { type: 'course', id: q.courseId },
+    context: { courseId: q.courseId },
+  }),
+
   /** A practice check, or (`graded`) the hand-in. */
   reviewed: (verb: 'checked' | 'graded', assignment: Pick<Assignment, 'id' | 'courseId'>, studentNumber: string, review: { report: HomeworkReport; total: number }, at: Date): LearningEvent => ({
     at,

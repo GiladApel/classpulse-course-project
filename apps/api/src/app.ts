@@ -5,6 +5,7 @@ import { AttendanceController } from './http/AttendanceController.js';
 import { type AppEnv, requireUser } from './http/auth.js';
 import { ChallengeController } from './http/ChallengeController.js';
 import { CourseController } from './http/CourseController.js';
+import { CopilotController } from './http/CopilotController.js';
 import { ContentController } from './http/ContentController.js';
 import { EngagementController } from './http/EngagementController.js';
 import { createRouter, ok, signedIn } from './http/contract.js';
@@ -45,5 +46,6 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.route('/', new ContentController(c.recordings, c.sessions).routes());
   app.route('/', new HomeworkController(c.homework, c.sessions).routes());
   app.route('/', new LectureContentController(c.practice, c.materials, c.sessions).routes());
+  app.route('/', new CopilotController(c.copilot, c.sessions).routes());
   return app;
 }

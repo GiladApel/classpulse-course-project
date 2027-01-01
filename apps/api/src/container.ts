@@ -1,6 +1,9 @@
 import type { UserRepository } from './admin/types.js';
 import { UserAdminService } from './admin/UserAdminService.js';
+import { CourseTutor } from './ai/CourseTutor.js';
+import type { EmbeddingProvider } from './ai/EmbeddingProvider.js';
 import { FeedClusterer } from './ai/FeedClusterer.js';
+import { HomeworkGuard } from './ai/HomeworkGuard.js';
 import { HomeworkGuideGenerator } from './ai/HomeworkGuideGenerator.js';
 import { HomeworkReviewer } from './ai/HomeworkReviewer.js';
 import { LectureCoach } from './ai/LectureCoach.js';
@@ -28,6 +31,10 @@ import { TokenRule } from './attendance/TokenRule.js';
 import { type ChallengeOptions, ChallengeManager } from './challenge/ChallengeManager.js';
 import type { ChallengeRepository, ChallengeResponseRepository, HeadcountRepository } from './challenge/repositories.js';
 import type { Config } from './config.js';
+import { CourseCopilot } from './copilot/CourseCopilot.js';
+import { CourseLibrary } from './copilot/CourseLibrary.js';
+import { CourseMaterial } from './copilot/CourseMaterial.js';
+import type { CopilotQuestionRepository, PassageRepository } from './copilot/repositories.js';
 import { HomeworkAnalysisService } from './content/HomeworkAnalysisService.js';
 import { MaterialService } from './content/MaterialService.js';
 import { PracticeService } from './content/PracticeService.js';
@@ -75,6 +82,7 @@ import {
   PbRecordingRepository,
   PbSubmissionRepository,
 } from './infra/pb/PbContentRepositories.js';
+import { PbCopilotQuestionRepository, PbPassageRepository } from './infra/pb/PbCopilotRepositories.js';
 import { PbCourseRepository } from './infra/pb/PbCourseRepository.js';
 import { PbCourseSlotRepository, PbEnrollmentRepository } from './infra/pb/PbEnrollmentRepositories.js';
 import {
@@ -107,6 +115,9 @@ export interface Container {
   homework: HomeworkAnalysisService;
   practice: PracticeService;
   materials: MaterialService;
+  copilot: CourseCopilot;
+  /** The Copilot's searchable copy of the material; tests await library.idle(). */
+  library: CourseLibrary;
   admins: UserAdminService;
   /** Background AI jobs (summaries, reviews); tests await queue.idle(). */
   queue: BackgroundQueue;
@@ -137,9 +148,12 @@ export interface Ports {
   insightsRepo: InsightsRepository;
   practiceRepo: PracticeQuestionRepository;
   materialRepo: MaterialRepository;
+  passageRepo: PassageRepository;
+  copilotRepo: CopilotQuestionRepository;
   uploads: UploadStore;
   exporters: Map<ExportFormat, SpreadsheetExporter>;
   llm: LLMProvider;
+  embeddings: EmbeddingProvider;
   /** Counts faces when the model cannot count the people; without it a failed count is left to the lecturer. */
   faceCounter?: PeopleCounter;
   images: ImageProcessor;
@@ -165,6 +179,16 @@ export function buildContainer(p: Ports): Container {
   const lesson = new LessonAccess(attendance, p.sessionRepo, courses);
   const confusion = new ConfusionMeter(p.lostRepo, { requireParticipant: (s, n) => lesson.requireParticipant(s, n), presentCount: (s) => attendance.presentCount(s) }, p.clock);
   const queue = new BackgroundQueue();
+  const extractor = new TextExtractor();
+  const clusterer = new FeedClusterer(p.llm);
+  // Its own queue: a long lecture in the AI queue must not keep new material out of the search (FR-CP-05).
+  const library = new CourseLibrary(
+    p.passageRepo,
+    new CourseMaterial(p.sessionRepo, p.recordingRepo, p.materialRepo, p.practiceRepo, p.pollRepo, extractor),
+    p.embeddings,
+    p.sessionRepo,
+    new BackgroundQueue(),
+  );
   const feedback = new FeedbackService(p.feedbackRepo, courses, p.clock);
   const signals = new LessonSignals(p.sessionRepo, p.postRepo, p.pollRepo, feedback);
   return {
@@ -187,23 +211,25 @@ export function buildContainer(p: Ports): Container {
       p.challengeOptions,
     ),
     confusion,
-    feed: new FeedService(p.postRepo, p.postVoteRepo, lesson, courses, new FeedClusterer(p.llm), p.clock),
+    feed: new FeedService(p.postRepo, p.postVoteRepo, lesson, courses, clusterer, p.clock),
     feedback,
-    polls: new PollService(p.pollRepo, p.pollVoteRepo, lesson, new McqGenerator(p.llm), p.clock),
-    recordings: new RecordingPipeline(p.recordingRepo, p.uploads, new LectureSummarizer(p.llm), new LectureCoach(p.llm), signals, confusion, attendance, queue, p.clock),
+    polls: new PollService(p.pollRepo, p.pollVoteRepo, lesson, new McqGenerator(p.llm), p.clock, library),
+    recordings: new RecordingPipeline(p.recordingRepo, p.uploads, new LectureSummarizer(p.llm), new LectureCoach(p.llm), signals, confusion, attendance, queue, p.clock, library),
     homework: new HomeworkAnalysisService(
       p.assignmentRepo,
       p.submissionRepo,
       p.insightsRepo,
-      new TextExtractor(),
+      extractor,
       new HomeworkGuideGenerator(p.llm),
       new HomeworkReviewer(p.llm),
       courses,
       queue,
       p.clock,
     ),
-    practice: new PracticeService(p.practiceRepo, new PracticeQuestionGenerator(p.llm), p.clock),
-    materials: new MaterialService(p.materialRepo, p.clock),
+    practice: new PracticeService(p.practiceRepo, new PracticeQuestionGenerator(p.llm), p.clock, library),
+    materials: new MaterialService(p.materialRepo, p.clock, library),
+    copilot: new CourseCopilot(library, new HomeworkGuard(p.llm), new CourseTutor(p.llm), p.copilotRepo, p.assignmentRepo, courses, p.sessionRepo, p.materialRepo, clusterer, p.clock),
+    library,
     admins: new UserAdminService(p.userRepo, p.adminEmails),
     queue,
     resolveUser: p.resolveUser,
@@ -243,9 +269,12 @@ export async function buildProductionContainer(cfg: Config): Promise<Container> 
     insightsRepo: new PbInsightsRepository(pb),
     practiceRepo: new PbPracticeQuestionRepository(pb),
     materialRepo: new PbMaterialRepository(pb),
+    passageRepo: new PbPassageRepository(pb),
+    copilotRepo: new PbCopilotQuestionRepository(pb),
     uploads: new UploadStore(),
     exporters,
     llm: LLMProviderFactory.create(cfg.ai),
+    embeddings: LLMProviderFactory.createEmbeddings(cfg.ai),
     faceCounter: new FaceCounter(),
     images: new SharpImageProcessor(),
     resolveUser: (token) => resolveUser(cfg.pbUrl, token),

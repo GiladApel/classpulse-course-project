@@ -1878,6 +1878,103 @@
           "filename",
           "addedAt"
         ]
+      },
+      "CopilotAnswer": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "uncovered",
+              "guided"
+            ],
+            "description": "`uncovered`: the material does not answer it, and `text` is empty. `guided`: it asks for the solution of open homework"
+          },
+          "text": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sessionId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "transcript",
+                    "summary",
+                    "file",
+                    "practice",
+                    "poll"
+                  ]
+                },
+                "lessonTitle": {
+                  "type": "string"
+                },
+                "startSec": {
+                  "type": "number"
+                },
+                "materialId": {
+                  "type": "string"
+                },
+                "fileTitle": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "sessionId",
+                "kind",
+                "lessonTitle"
+              ]
+            }
+          }
+        },
+        "required": [
+          "outcome",
+          "text",
+          "sources"
+        ]
+      },
+      "WeeklyTopics": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "integer"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "questions": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "title",
+                "summary",
+                "questions"
+              ]
+            }
+          }
+        },
+        "required": [
+          "questions",
+          "topics"
+        ]
       }
     },
     "parameters": {}
@@ -6354,6 +6451,130 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/copilot": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Course Copilot"
+        ],
+        "summary": "Ask a question about the course's published material",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "earlier": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "maxItems": 3,
+                    "default": [],
+                    "description": "The last questions of this conversation, oldest first, so a follow-up makes sense"
+                  }
+                },
+                "required": [
+                  "question"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/copilot/topics": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Course Copilot"
+        ],
+        "summary": "What students asked in the last seven days, in topics, without names",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyTopics"
                 }
               }
             }

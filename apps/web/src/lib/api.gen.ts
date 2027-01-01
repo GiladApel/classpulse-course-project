@@ -1159,6 +1159,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{id}/copilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask a question about the course's published material */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description The last questions of this conversation, oldest first, so a follow-up makes sense
+                         * @default []
+                         */
+                        earlier?: string[];
+                        question: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CopilotAnswer"];
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/{id}/copilot/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What students asked in the last seven days, in topics, without names */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WeeklyTopics"];
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{id}/enrollments": {
         parameters: {
             query?: never;
@@ -3801,6 +3906,24 @@ export interface components {
             ratio: number;
             windowSec: number;
         };
+        CopilotAnswer: {
+            /**
+             * @description `uncovered`: the material does not answer it, and `text` is empty. `guided`: it asks for the solution of open homework
+             * @enum {string}
+             */
+            outcome: "answered" | "uncovered" | "guided";
+            sources: {
+                fileTitle?: string;
+                /** @enum {string} */
+                kind: "transcript" | "summary" | "file" | "practice" | "poll";
+                lessonTitle: string;
+                materialId?: string;
+                page?: number;
+                sessionId: string;
+                startSec?: number;
+            }[];
+            text: string;
+        };
         Course: {
             code: string;
             id: string;
@@ -4135,6 +4258,14 @@ export interface components {
             verdicts: {
                 [key: string]: "pending" | "ok" | "empty_seat" | "collision" | "no_response";
             };
+        };
+        WeeklyTopics: {
+            questions: number;
+            topics: {
+                questions: number;
+                summary: string;
+                title: string;
+            }[];
         };
     };
     responses: never;

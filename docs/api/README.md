@@ -131,3 +131,10 @@
 | POST | `/sessions/{id}/materials` | lecturer | Add a file or link |
 | PUT | `/materials/{id}` | lecturer | Rename a material |
 | DELETE | `/materials/{id}` | lecturer | Delete material |
+
+## Course Copilot
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/courses/{id}/copilot` | signed in | Ask a question about the course's published material |
+| GET | `/courses/{id}/copilot/topics` | lecturer | What students asked in the last seven days, in topics, without names |
