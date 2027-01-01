@@ -101,6 +101,7 @@ classDiagram
 - **What a screen shows first.** The main content and one main action; rare actions sit in a "עוד" menu or a dialog, and a section with nothing to show is not drawn. The attendance check offers only the class photo until there is a count; the visual check then appears, and a warning above it says when more students are marked than counted.
 - **One primary action.** `Button`, `IconButton` and `FilePicker` put their `variant` on the element as `data-variant`, and the two hand-made black controls ("הלכתי לאיבוד", the live-lesson card) do the same. TC-084 and the screenshot run count the visible `primary` ones. A dialog counts on its own, since the page behind it is inert.
 - **Forms in dialogs.** `PollManager`, `PracticeManager`, `MaterialsManager`, `RosterPanel` and `CourseDetails` show their content and one button; the form opens in a `Dialog`, which closes when the action succeeds and keeps the error when it fails.
+- **The Course Copilot.** `Copilot` is a button that loads `CopilotPanel` on its first tap: a dialog that fills a phone and is a 26 rem side panel on a computer. Closing it keeps the conversation until the page is left. A file source opens the PDF at its page (`#page=N`); any other source opens the lesson's materials tab. The live lesson has no button, so nothing competes with "הלכתי לאיבוד" and the poll.
 - **Tabs on a phone.** Tabs share the row's width below 640 px; the student's lesson page has three, so every row fits 390 px (TC-080).
 - **Late results.** The class count is a live list, so a count that arrives late (a slow AI service, a retry the browser gave up on) shows up by itself.
 - **Poll first on the phone.** An open poll sits on top of the student's lesson, above "I'm lost" and the questions; nothing is hidden while it is open, so a student who does not vote can still say they are lost. "I'm lost" pressed again within its minute (after a reload) says the earlier tap was already counted.
@@ -162,8 +163,8 @@ sequenceDiagram
 | Item | Value |
 |------|-------|
 | `VITE_PB_URL` | PocketBase URL (`/pb` in production) |
-| Student first load | 140 KB gzipped JS (budget 150 KB, NFR-10, checked in CI) |
-| Lazy chunks | Lecturer home, projector, homework admin, admin, and the lecturer panels inside the lesson and course pages |
+| Student first load | 142 KB gzipped JS (budget 150 KB, NFR-10, checked in CI) |
+| Lazy chunks | Lecturer home, projector, homework admin, admin, the Copilot's panel, and the lecturer panels inside the lesson and course pages |
 | Fonts | Heebo variable, Hebrew subset 12 KB, loaded only for the characters on the page |
 | Touch targets | Buttons 44 px (`md`), 52 px (`lg`); icon buttons 44 px |
 

@@ -80,6 +80,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 - Every list has a loading state (skeleton), an empty state that says what to do next, and an error with "try again".
 - Touch targets of at least 44 px on a phone, small buttons included; a visible focus ring on everything interactive; no browser `confirm`/`prompt`.
 - Progressive disclosure: a screen shows its content, and forms open in a dialog from one small button in the section's heading (a new poll, a practice question, a material, students, the course's details). The question box is one line until it is tapped. An explanation shows only where a list is still empty. Settings and rare actions (ending the lesson, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
+- The Course Copilot is one white button in the bottom corner of the course page and of a lesson that is not live; the page leaves free room under its content, so the button covers nothing. It is the only control that floats.
 - Every tab row fits a 390 px phone without scrolling sideways. The student's lesson page has three tabs (שיעור, חומרים, שיעורי בית): their attendance is a line at the top of "שיעור", above the poll, "I'm lost" and the questions. The lecturer's has four (נוכחות, שאלות וסקרים, חומרים, שיעורי בית); the course page has four for the lecturer, with the roster and the timetable together under "ניהול".
 - One word per concept:
 
@@ -115,10 +116,12 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | The report scores across the course's lessons (course lessons tab; one lesson shows its three scores, a chart from two on) / opening that lesson's report | ציוני השיעורים לאורך הקורס / לדוח השיעור |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
+| The Course Copilot: its button and its panel | שאלו את החומר |
+| The Copilot found nothing / the lecturer's topics of the week | לא מצאתי את זה בחומר שפורסם בקורס. / מה הסטודנטים שאלו השבוע |
 | A flagged check-in | לבדיקה |
 
 ### 2.2 HTTP layer (`apps/api/src/http`)
-One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Admin). Each route is declared with its schemas (`contract.ts`, `schemas.ts`): they check the request, type the response and produce the OpenAPI document ([ADR-021](adr/ADR-021-api-contract.md)). The layer also resolves the PocketBase token to a user, guards roles per route and maps domain errors to HTTP status codes. Holds no business rules.
+One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Copilot, Admin). Each route is declared with its schemas (`contract.ts`, `schemas.ts`): they check the request, type the response and produce the OpenAPI document ([ADR-021](adr/ADR-021-api-contract.md)). The layer also resolves the PocketBase token to a user, guards roles per route and maps domain errors to HTTP status codes. Holds no business rules.
 
 ### 2.3 Attendance (`attendance/`)
 Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`), manual approval, and the attendance export (`AttendanceExportService`).
@@ -136,7 +139,7 @@ Headcount from a class photo and the lecturer's corrections to its boxes, the ch
 Recording upload and processing into a summary and a lecturer report (`RecordingPipeline`, `LessonSignals`), homework rubric, checks, hand-ins and grading (`HomeworkAnalysisService`, `ScoreCalculator`, `Fingerprinter`, `SimilarityAnalyzer`, `TextExtractor`), materials and practice questions (`MaterialService`, `PracticeService`).
 
 ### 2.8 AI (`ai/`)
-The only place that talks to a model. `LLMProvider` (Strategy) with `GeminiProvider` and `MockProvider`, chosen by `LLMProviderFactory`. When the model cannot count a class photo, `FallbackPeopleCounter` hands it to `FaceCounter`, a face detector that runs on the server ([ADR-014](adr/ADR-014-face-count-fallback.md)). One class per task owns its prompt, JSON schema and output validation: `PeopleDetector`, `McqGenerator`, `FeedClusterer`, `LectureSummarizer`, `LectureCoach`, `HomeworkGuideGenerator`, `HomeworkReviewer`, `PracticeQuestionGenerator`.
+The only place that talks to a model. `LLMProvider` (Strategy) with `GeminiProvider` and `MockProvider`, chosen by `LLMProviderFactory`. When the model cannot count a class photo, `FallbackPeopleCounter` hands it to `FaceCounter`, a face detector that runs on the server ([ADR-014](adr/ADR-014-face-count-fallback.md)). One class per task owns its prompt, JSON schema and output validation: `PeopleDetector`, `McqGenerator`, `FeedClusterer`, `LectureSummarizer`, `LectureCoach`, `HomeworkGuideGenerator`, `HomeworkReviewer`, `PracticeQuestionGenerator`, `HomeworkGuard`, `CourseTutor`. `EmbeddingProvider` is a second port, for the vectors of the Copilot's search.
 
 ### 2.9 Infrastructure (`infra/`)
 Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadsheet exporters (xlsx, CSV, Google Sheets), photo normalising (`ImageProcessor`, sharp), chunked uploads (`UploadStore`), the background job queue (`BackgroundQueue`), per-key locks (`KeyedLock`) and time (`Clock`).
@@ -145,7 +148,7 @@ Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadshee
 Accounts and Google sign-in, the database (SQLite), file storage and realtime push. Its list/view rules decide what each user may read and which live events they receive; collections written by the API have no create/update rule. Schema as code in `pocketbase/pb_migrations`.
 
 ### Version 2 components
-§2.11–§2.13 were designed in P1 and are built in the milestone named in each title. They follow the rules of §8: domain classes behind ports, wired only in `container.ts`, no new service to run.
+§2.11–§2.13 were designed in P1; each title names the milestone that builds it. They follow the rules of §8: domain classes behind ports, wired only in `container.ts`, no new service to run.
 
 ```mermaid
 flowchart LR
@@ -168,8 +171,8 @@ An action and its event are written together, in one PocketBase batch, by `creat
 ### 2.12 Learning model (`learning/`, P4–P5)
 `ConceptCatalog` holds a course's concepts and the tags on questions and homework sections. `MasteryEstimator` (Bayesian Knowledge Tracing) and `RiskAssessor` (named rules, each with a sentence) are pure functions of the events ([ADR-018](adr/ADR-018-learner-model.md)). `PracticeScheduler` picks the day's questions.
 
-### 2.13 Course Copilot (`copilot/`, P3)
-`PassageIndexer` cuts published material into passages with their source. `RetrievalService` ranks them, `HomeworkGuard` recognises a question about open homework, and `CourseCopilot` answers with sources or says the material does not cover it ([ADR-017](adr/ADR-017-course-retrieval.md)).
+### 2.13 Course Copilot (`copilot/`, built in P3)
+`CourseLibrary` keeps a searchable copy of a course's published material, cut into passages with their source, and is told by the services that publish when a lesson changed. `CourseIndex` ranks the passages by keywords and by meaning. `HomeworkGuard` recognises a question about open homework, and `CourseCopilot` answers with sources, guides, or says the material does not cover it ([ADR-017](adr/ADR-017-course-retrieval.md), [EDD-Copilot](07-edd/copilot.md)).
 
 ## 3. Interfaces
 
@@ -205,6 +208,8 @@ erDiagram
   SESSIONS ||--o{ RECORDINGS : "summary, report"
   SESSIONS ||--o{ MATERIALS : "files, links"
   SESSIONS ||--o{ PRACTICE_QUESTIONS : "review"
+  COURSES ||--o{ COURSE_PASSAGES : "Copilot index"
+  COURSES ||--o{ COPILOT_QUESTIONS : "asked"
   FEED_POSTS ||--o{ POST_VOTES : "upvotes"
   ASSIGNMENTS ||--o{ SUBMISSIONS : "checks, hand-ins"
   ASSIGNMENTS ||--o| ASSIGNMENT_INSIGHTS : "analysis"
@@ -281,7 +286,7 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | §2.13 Course Copilot | FR-CP-01 … FR-CP-06, NFR-15 |
 | §2.1 Web client | NFR-09 (accessibility), NFR-10 (first-load budget), NFR-16 (calm interface) |
 | §2.10 PocketBase | NFR-03, NFR-04 (access rules, hidden fields), the realtime parts of FR-ATT-07, FR-PL-03, FR-PL-04 |
-| Whole system | NFR-01, NFR-02, NFR-05 … NFR-08, NFR-11 … NFR-14 |
+| Whole system | NFR-01, NFR-02, NFR-05 … NFR-08, NFR-11 … NFR-14, NFR-17 |
 
 ## 8. Architectural rules
 

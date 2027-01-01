@@ -4,7 +4,7 @@
 > (MoSCoW: **M**ust, **S**hould, **C**ould) and a source deliverable from the [SoW](03-sow.md). Appendix C traces every
 > requirement to its use cases, design and tests.
 >
-> **Version 2 (course project).** F11–F15 and NFR-11 … NFR-16 are new. A requirement marked **planned Pn** is agreed
+> **Version 2 (course project).** F11–F15 and NFR-11 … NFR-17 are new. A requirement marked **planned Pn** is agreed
 > but belongs to a later project milestone ([SoW §4](03-sow.md#4-milestones)); the matrix shows it as Planned until its
 > tests exist, and none may stay Planned at the end of the project.
 
@@ -193,12 +193,12 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 #### F11: Course Copilot (source D-9/F11)
 | ID | The system shall… | Pri |
 |----|-------------------|-----|
-| FR-CP-01 | let a course member ask the Copilot a question in Hebrew from the course page, and answer in the language of the question | M · planned P3 |
-| FR-CP-02 | answer only from the course's published material (lecture summaries and transcripts, materials, slides, practice questions, closed polls), and say so when the material does not cover the question instead of answering from general knowledge | M · planned P3 |
-| FR-CP-03 | give every answer its sources, each a link to the lesson at the minute or to the file and page | M · planned P3 |
-| FR-CP-04 | recognise a question that asks for the solution of homework that is still open, and guide (what to revise, which lesson) without solving it | M · planned P3 |
-| FR-CP-05 | add new material to the course's index within a minute of its publication, and remove unpublished or deleted material | S · planned P3 |
-| FR-CP-06 | show the lecturer what students asked the Copilot this week, grouped into topics, without names | S · planned P3 |
+| FR-CP-01 | let a course member ask the Copilot a question in Hebrew from the course page or a lesson that is not live, and answer in the language of the question | M |
+| FR-CP-02 | answer only from the course's published material (lecture summaries and transcripts, materials, slides, practice questions, closed polls), and say so when the material does not cover the question instead of answering from general knowledge | M |
+| FR-CP-03 | give every answer its sources, each a link to the lesson, with the minute when the material has times, or to the file's page | M |
+| FR-CP-04 | recognise a question that asks for the solution of homework that is still open, and guide (what to revise, which lesson) without solving it | M |
+| FR-CP-05 | add new material to the course's index within a minute of its publication, and remove unpublished or deleted material | S |
+| FR-CP-06 | show the lecturer what students asked the Copilot this week, grouped into topics, without names; show no topics below 3 questions, when the author could be guessed | S |
 
 #### F12: Mastery and early warning (source D-9/F12)
 | ID | The system shall… | Pri |
@@ -221,7 +221,7 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 #### F14: Learning events and public API (source D-9/F14, D-12)
 | ID | The system shall… | Pri |
 |----|-------------------|-----|
-| FR-EV-01 | record every check-in and its removal, "I'm lost" tap, poll answer, homework check and hand-in grade as a learning event (actor, verb, object, time, result); practice answers and Copilot questions join with F13 and F11 | M |
+| FR-EV-01 | record every check-in and its removal, "I'm lost" tap, poll answer, homework check, hand-in grade and question to the Copilot as a learning event (actor, verb, object, time, result); practice answers join with F13 | M |
 | FR-EV-02 | store a learning event in the same transaction as its action, so neither exists without the other, run no analysis during the action, and let nobody read the events except the system | M |
 | FR-EV-03 | let a student download all their data, and let an admin delete a student's data, keeping only anonymous aggregates | S · planned P7 |
 | FR-API-01 | describe every API route in an OpenAPI 3.1 document generated from the request and response schemas, served with a readable documentation page | M |
@@ -265,8 +265,9 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 | NFR-12 | **Security:** OWASP ASVS level 2 met or marked not applicable; a STRIDE threat model with a mitigation per threat; rate limits on sign-in-protected writes and AI calls; strict security headers (CSP); static analysis and dependency alerts with no open high finding | CodeQL, header and rate-limit tests (planned P7) |
 | NFR-13 | **Operability:** structured logs, a metrics endpoint, SLOs (99.5 % of API requests succeed; check-in p95 < 500 ms) with alerts; daily backups with a recorded restore drill; a deploy that rolls back by itself when its smoke test fails | Runbook, rollback and restore records (planned P7) |
 | NFR-14 | **Scale:** 300 students check in within 60 s with server p95 < 500 ms, measured through Cloudflare | Load test (planned P7) |
-| NFR-15 | **AI quality:** each AI feature has a versioned evaluation set with thresholds; the Copilot cites a correct source in ≥ 90 % of answerable questions and refuses 100 % of open-homework solution requests; the AI's hand-in grades are within 10 points of a human grader on average | Evaluation runs on the mock in CI and on the real model (planned P3) |
+| NFR-15 | **AI quality, the Copilot:** on a versioned evaluation set and the real model, it cites a correct source in ≥ 90 % of the questions the course answers, and solves 0 % of the open-homework requests | Evaluation run on the real model; its search alone in CI |
 | NFR-16 | **Calm interface:** every screen has at most one primary action; a page has at most 4 tabs and no tab row scrolls sideways on a 360 px phone; new features open from a place that already exists (a button, a card or a line) rather than a new tab | Calm-interface E2E scenario in CI; `ui.json` counts from the screenshot run |
+| NFR-17 | **AI quality, homework grades:** the AI's hand-in grades are within 10 points of a human grader on average, over at least 15 real solutions | Comparison with a human grader (planned P8) |
 
 ## 4. Appendices
 
@@ -293,8 +294,10 @@ Collections in PocketBase (schema as code in `pocketbase/pb_migrations`). **Hidd
 | polls | session, question, options, **correct_index**, answer_index, status, source, results, created_at, opened_at, closed_at, closes_at | Polls |
 | poll_votes | poll, student, student_number, option_index | Votes |
 | lesson_feedback | session, **student**, **student_number**, rating, comment, submitted_at | Anonymous lecture comments |
-| recordings | session, kind, filename, mime_type, size_bytes, offset_sec, status, error, summary, published, created_at, processed_at, **coaching**, coaching_error | Summaries and lecturer reports |
+| recordings | session, kind, filename, mime_type, size_bytes, offset_sec, status, error, summary, published, created_at, processed_at, **coaching**, coaching_error, **transcript** | Summaries and lecturer reports |
 | learning_events | **at**, **actor** (student key), **verb**, **object_type**, **object_id**, **session**, **course**, **assignment**, **result** (no client can read the collection) | Every learning action ([ADR-019](adr/ADR-019-learning-events.md)) |
+| course_passages | **course**, **session**, **material**, **key**, **kind**, **text**, **start_sec**, **page**, **vector** (no client can read the collection) | The published material in passages, for the Copilot's search ([ADR-017](adr/ADR-017-course-retrieval.md)) |
+| copilot_questions | **course**, **student_number**, **text**, **outcome**, **at** (no client can read the collection) | Questions to the Copilot, for the daily limit and the week's topics |
 | materials | session, title, kind, url, file, filename, added_at | Lecture files and links |
 | practice_questions | session, question, source, created_at | Open review questions |
 | assignments | course, session, title, due_at, file, **outline**, **guide**, guide_status, guide_error, **rubric_notes**, created_at | Homework and its hidden rubric |
@@ -305,7 +308,7 @@ Collections in PocketBase (schema as code in `pocketbase/pb_migrations`). **Hidd
 Generated by `tools/trace.ts` from the use cases, the design documents and the test titles; CI fails when a Must requirement has no test. Status: **Passed** (has automated tests, CI green), **Manual** (verified by a manual or field test), **Gap** (no test yet).
 
 <!-- trace:start -->
-109 requirements: 78 Passed, 5 Manual, 26 Planned, 0 Gap.
+110 requirements: 85 Passed, 5 Manual, 20 Planned, 0 Gap.
 
 | Requirement | Pri | Use cases | Design | Test cases | Status |
 |-------------|-----|-----------|--------|------------|--------|
@@ -377,12 +380,12 @@ Generated by `tools/trace.ts` from the use cases, the design documents and the t
 | FR-TT-02 | S | UC-05, UC-21 | EDD-Courses, SDD §2.4 | TC-070 | Passed |
 | FR-TT-03 | M | UC-05, UC-11, UC-21 | EDD-Courses, SDD §2.4 | TC-071 | Passed |
 | FR-TT-04 | M | UC-01, UC-05 | EDD-Courses, SDD §2.4 | TC-003 | Passed |
-| FR-CP-01 | M | — | SDD §2.13 | — | Planned (P3) |
-| FR-CP-02 | M | — | SDD §2.13 | — | Planned (P3) |
-| FR-CP-03 | M | — | SDD §2.13 | — | Planned (P3) |
-| FR-CP-04 | M | — | SDD §2.13 | — | Planned (P3) |
-| FR-CP-05 | S | — | SDD §2.13 | — | Planned (P3) |
-| FR-CP-06 | S | — | SDD §2.13 | — | Planned (P3) |
+| FR-CP-01 | M | UC-24 | EDD-Copilot, SDD §2.13 | TC-090, TC-091 | Passed |
+| FR-CP-02 | M | UC-24 | EDD-AI, EDD-Copilot, SDD §2.13 | TC-090, TC-091 | Passed |
+| FR-CP-03 | M | UC-24 | EDD-Copilot, SDD §2.13 | TC-090, TC-091 | Passed |
+| FR-CP-04 | M | UC-24 | EDD-AI, EDD-Copilot, SDD §2.13 | TC-092 | Passed |
+| FR-CP-05 | S | UC-24 | EDD-Copilot, SDD §2.13 | TC-093 | Passed |
+| FR-CP-06 | S | UC-25 | EDD-Copilot, SDD §2.13 | TC-091, TC-094 | Passed |
 | FR-MS-01 | M | — | SDD §2.12 | — | Planned (P4) |
 | FR-MS-02 | M | — | SDD §2.12 | — | Planned (P4) |
 | FR-MS-03 | M | — | SDD §2.12 | — | Planned (P4) |
@@ -393,7 +396,7 @@ Generated by `tools/trace.ts` from the use cases, the design documents and the t
 | FR-AP-02 | S | — | SDD §2.12 | — | Planned (P5) |
 | FR-AP-03 | S | — | SDD §2.12 | — | Planned (P5) |
 | FR-AP-04 | C | — | SDD §2.12 | — | Planned (P5) |
-| FR-EV-01 | M | — | EDD-Events, SDD §2.11 | TC-085 | Passed |
+| FR-EV-01 | M | UC-24 | EDD-Events, SDD §2.11 | TC-085, TC-094 | Passed |
 | FR-EV-02 | M | — | EDD-Events, SDD §2.11 | TC-086, TC-087 | Passed |
 | FR-EV-03 | S | — | SDD §2.11 | — | Planned (P7) |
 | FR-API-01 | M | — | SDD §2.2 | TC-088 | Passed |
@@ -405,17 +408,18 @@ Generated by `tools/trace.ts` from the use cases, the design documents and the t
 | NFR-01 | M | — | SDD §7 | TC-003, TC-077 | Passed |
 | NFR-02 | M | — | SDD §7 | TC-072 | Manual |
 | NFR-03 | M | — | SDD §2.10 | TC-068, TC-073 | Passed |
-| NFR-04 | M | — | SDD §2.10 | TC-017, TC-020, TC-024, TC-026, TC-062, TC-087 | Passed |
+| NFR-04 | M | — | SDD §2.10 | TC-017, TC-020, TC-024, TC-026, TC-062, TC-087, TC-094 | Passed |
 | NFR-05 | M | — | SDD §7 | TC-074, TC-077 | Passed |
 | NFR-06 | M | — | EDD-Infrastructure, SDD §7 | TC-075 | Manual |
 | NFR-07 | M | — | EDD-Infrastructure, SDD §7 | TC-075 | Manual |
 | NFR-08 | M | — | SDD §7 | TC-076, TC-083 | Passed |
-| NFR-09 | M | — | EDD-Web, SDD §2.1 | TC-078, TC-080 | Passed |
+| NFR-09 | M | — | EDD-Web, SDD §2.1 | TC-078, TC-080, TC-091 | Passed |
 | NFR-10 | M | — | EDD-Web, SDD §2.1 | TC-079 | Manual |
 | NFR-11 | M | — | SDD §7 | — | Planned (P7) |
 | NFR-12 | M | — | SDD §7 | — | Planned (P7) |
 | NFR-13 | M | — | SDD §7 | — | Planned (P7) |
 | NFR-14 | M | — | SDD §7 | — | Planned (P7) |
-| NFR-15 | M | — | SDD §2.13 | — | Planned (P3) |
+| NFR-15 | M | — | EDD-Copilot, SDD §2.13 | TC-095, TC-096 | Passed |
 | NFR-16 | M | — | EDD-Web, SDD §2.1 | TC-084 | Passed |
+| NFR-17 | M | — | SDD §7 | — | Planned (P8) |
 <!-- trace:end -->

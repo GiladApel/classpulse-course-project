@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted (P1); thresholds verified by the evaluation set in P3 |
+| **Status** | Accepted (P1); built and corrected by measurement in P3 |
 | **Deciders** | Gilad Apel |
 | **Scope** | How the Course Copilot (F11) finds the passages it answers from |
 | **Related** | [ADR-004](ADR-004-llm.md) · [ADR-005](ADR-005-copy-detection.md) · FR-CP-01 … FR-CP-06 · NFR-15 |
@@ -11,7 +11,7 @@
 The Copilot may answer only from a course's published material and must cite where each statement came from (FR-CP-02, FR-CP-03). That makes retrieval, not generation, the part that decides quality: a passage that is not retrieved cannot be cited, and a wrong passage produces a confident wrong answer (risk R-9).
 
 What a course holds is small and known:
-- **Lecture transcripts and summaries:** a 90-minute lecture is roughly 10–12 thousand words. Cut into passages of about 250 words, that is 40–50 passages, each with its start time (chapter times are MM:SS since T3).
+- **Lecture transcripts and summaries:** a 90-minute lecture is roughly 10–12 thousand words. Cut into passages of up to 220 words, that is about 50 passages, each with the time of its first line.
 - **Slides and materials:** one passage per slide or page.
 - **Practice questions and closed polls:** one passage each.
 
@@ -25,13 +25,14 @@ The text is Hebrew with English terms. Plain keyword search is weak on Hebrew, b
   - The in-memory index is rebuilt from that collection at start-up and updated when material is published or removed (FR-CP-05), on the existing `BackgroundQueue`.
 - **Hybrid ranking.**
   - **BM25** over lightly normalised Hebrew: niqqud removed, final letters folded, and one leading prefix letter stripped as a second token.
-  - **Cosine similarity** over Gemini embeddings. One request per passage: in v1 development a request with several items came back as one merged vector. P3 repeats that check as a field test before relying on it.
+  - **Cosine similarity** over Gemini embeddings (`gemini-embedding-001`, 768 dimensions, 50 texts a call). The newer `gemini-embedding-2` merges the texts of a call into one vector and ranked worse in Hebrew (field test T12).
   - The two rankings are merged by reciprocal-rank fusion, and the top 6 passages go to the model.
 - **No answer without evidence.**
-  - If the best passage scores below a threshold, the Copilot answers that the material does not cover the question (FR-CP-02).
-  - The model must cite passage ids. An answer that cites an id it was not given is rejected (`LLMOutputError`).
-- **Homework guard first.** Before retrieval, the question is compared with the hidden guide of every open assignment (`HomeworkGuideGenerator` output). A close match switches the prompt to guiding mode (FR-CP-04).
-- **Behind a port.** `RetrievalService` is an interface, like `LLMProvider`. Tests use an in-memory fake, and only `container.ts` knows the concrete class.
+  - The model that answers also decides whether the passages cover the question, and says so when they do not (FR-CP-02). The P1 plan was a similarity threshold. P3 measured it on the evaluation set and dropped it: the 40 questions the course answers score 0.62–0.81 against their best passage and the 12 it does not 0.58–0.75, so a threshold of 0.64 would already refuse a good question and still let 9 of the 12 through.
+  - The model must cite passage ids. An answer that cites nothing, or an id it was not given, is rejected (`LLMOutputError`).
+- **Homework guard.** A separate model call compares the question with what each section of the open homework asks for, in parallel with the search. If answering would do part of the homework, the answering prompt switches to guiding (FR-CP-04). The guard never sees the expected answers, and if it fails the student gets an error rather than an unguarded answer.
+- **Keywords carry the search when vectors cannot.** A new passage is searchable by keywords at once; its vector follows, 50 texts at a time. When the embedding quota runs out, the rest waits a minute and goes on by itself.
+- **Behind ports.** `RetrievalService` and `EmbeddingProvider` are interfaces, like `LLMProvider`; only `container.ts` knows the concrete classes.
 
 ## Options considered
 | Option | Fits 1 GB shared server | Hebrew exact terms | Citations per passage | Work |
@@ -44,7 +45,9 @@ The text is Hebrew with English terms. Plain keyword search is weak on Hebrew, b
 ## Consequences
 - The API stays one process with no new service; the index must be rebuilt after a restart (seconds for one course).
 - A single-instance API is already a rule (`KeyedLock`), so an in-process index adds no new limit.
-- Quality is measured, not assumed: the P3 evaluation set records source accuracy, faithfulness and the homework-guard refusal rate against NFR-15, on the mock in CI and on the real model.
+- Quality is measured, not assumed: the evaluation set ([`evals/copilot`](../../evals/copilot)) records source accuracy, faithfulness and the homework guard against NFR-15 on the real model; the search alone runs in CI.
+- Each question costs two model calls while homework is open and one otherwise, so the free quota of 15 calls a minute allows 7–15 questions a minute for all courses together (risk R-13).
+- Only a transcript is searched by the minute. A lecture summarised from a video is searched through its summary, and cited by chapter.
 
 ## Evidence
 To be recorded in P3: the evaluation set and its scores in the AI evaluation report (D-13), and a field test in the [tools report](../02-tools-report.md) on a real course (the demo course "אלגוריתמים 1").

@@ -20,7 +20,7 @@
 | G-5 | The lecturer sees who is falling behind, and why, weeks before the exam | F12; the pilot (D-16) |
 | G-6 | A student's question is answered from the course's own material, with the source, at any hour | F11; the Copilot evaluation (D-13) |
 | G-7 | Each student practises what they are weak at, a few minutes at a time | F13 |
-| G-8 | Product-level engineering, proven by measurement rather than claimed | NFR-11 … NFR-15; D-12 … D-15 |
+| G-8 | Product-level engineering, proven by measurement rather than claimed | NFR-11 … NFR-15, NFR-17; D-12 … D-15 |
 | G-9 | More capability without a busier screen | NFR-16 |
 
 **Background.** Assignment 2 of *Introduction to Software Engineering* (Ariel University) asked for a KISS, LLM-ready teaching tool, built and proven in a 10-minute live demo in class (v1). The final course project extends it (v2). One developer, with an AI coding assistant as a tool.
@@ -219,4 +219,4 @@ gantt
 | R-10 | The risk line labels a student unfairly | Advisory only, always with its reasons; the student sees their own data; a privacy impact assessment before release | Open |
 | R-11 | The shared server runs out of memory | Lean in-process indexes; metrics with an alert; a bigger server before the project replaces the live site | Open |
 | R-12 | New features make the screens busy | NFR-16 is measured on every screen; screenshots of every changed screen are approved before a milestone closes | Open |
-| R-13 | More AI features exhaust the model quota | Evaluations run on the mock in CI and on the real model nightly; results are cached per course | Open |
+| R-13 | More AI features exhaust the model quota | 40 Copilot questions a day per student; the index waits and goes on when the quota runs out; CI uses the mock and no quota. The free key allows 7–15 Copilot questions a minute for the whole installation; a paid key lifts it | Open |

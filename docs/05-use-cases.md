@@ -34,6 +34,7 @@ flowchart LR
     UC08[UC-08 Ask in the course forum]
     UC09[UC-09 Check a homework solution]
     UC10[UC-10 Hand in homework]
+    UC24[UC-24 Ask the Course Copilot]
     UC11[UC-11 Run a lesson]
     UC12[UC-12 Manage attendance and export]
     UC13[UC-13 Snap headcount and launch a challenge]
@@ -47,10 +48,11 @@ flowchart LR
     UC21[UC-21 Set the weekly timetable]
     UC22[UC-22 Manage users: lecturer role, delete unused]
     UC23[UC-23 Edit or delete a course]
+    UC25[UC-25 See what students asked]
     SIGN[Sign in and link by email]
   end
-  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10
-  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23
+  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24
+  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25
   A --- UC22
   UC01 -. include .-> SIGN
   UC05 -. include .-> SIGN
@@ -63,6 +65,8 @@ flowchart LR
   UC16 --- AI
   UC09 --- AI
   UC17 --- AI
+  UC24 --- AI
+  UC25 --- AI
   T --- UC04
   T --- UC02
 ```
@@ -203,6 +207,23 @@ flowchart LR
 - **Alternative flows:** 1a. Invalid files: refused. 2a. Cancel: nothing is sent. 3a. Already handed in: refused.
 - **Postconditions:** one hand-in; no more checks; the files open only for the student and the lecturer.
 - **Covers:** FR-HW-07, FR-HW-08, FR-LP-05
+
+#### UC-24: Ask the Course Copilot
+- **Actor:** Student, a course member. **Secondary:** LLM Provider.
+- **Preconditions:** none; while a lesson is live its own page has no Copilot button, so the phone stays on the lesson.
+- **Main flow:**
+  1. On the course page, or on a lesson that is not live, the student taps "ask the material" and writes a question.
+  2. The system finds the passages of the published material closest to the question.
+  3. The student reads a short answer with its sources.
+  4. The student opens a source: the lesson's material, or the file at the cited page.
+- **Alternative flows:**
+  - 2a. **The question asks for the solution of open homework:** the answer names what to revise and asks a question that helps take the first step; it solves nothing.
+  - 3a. **The material does not cover it:** the system says so and links to the course forum (UC-08).
+  - 3b. **A follow-up** ("and in Java?"): it is understood together with the questions before it.
+  - 3c. **The AI service is busy:** the student is asked to try again; the question does not count.
+  - 3d. **More than 40 questions in a day:** refused until the next day.
+- **Postconditions:** the question is kept without being shown to anyone by name; the conversation itself is gone when the page is closed.
+- **Covers:** FR-CP-01, FR-CP-02, FR-CP-03, FR-CP-04, FR-CP-05, FR-EV-01
 
 ### Lecturer
 
@@ -369,6 +390,17 @@ flowchart LR
 - **Postconditions:** the course has its new code and name, or it no longer exists for anyone.
 - **Covers:** FR-AD-03
 
+#### UC-25: See what students asked the Copilot
+- **Actor:** Lecturer. **Secondary:** LLM Provider.
+- **Preconditions:** the course is the lecturer's own.
+- **Main flow:**
+  1. On the course page the lecturer taps "ask the material".
+  2. The panel shows the topics students asked about in the last 7 days, with the number of questions in each.
+  3. The lecturer can also ask a question, to see what students get.
+- **Alternative flows:** 2a. Fewer than 3 questions: only a line that there are too few to show without revealing who asked.
+- **Postconditions:** none; the lecturer's own questions are not kept.
+- **Covers:** FR-CP-06
+
 ### Admin
 
 #### UC-22: Make a user a lecturer
@@ -463,3 +495,5 @@ flowchart TD
 | US-10 | As a **student who missed a lecture**, I still get its material and can ask about it. | *Given* an ended lecture, *when* I open it, *then* I see the materials and the answered questions and a link to ask in the course forum. |
 | US-11 | As a **lecturer**, I export the comments and questions of a lecture to Excel. | *Given* 3 or more comments, *when* I export, *then* the file has the questions with answers and the comments without names or times. |
 | US-12 | As a **lecturer**, I fix a student's mistyped email so they see my course. | *Given* a roster row waiting for a sign-in, *when* I correct the email to the one the student signed in with, *then* the row shows ✓ and the student sees the course. |
+| US-13 | As a **student** studying at night, I ask about the material and see where the answer comes from, so I can trust it. | *Given* a published lecture, *when* I ask about something said in it, *then* I get a short answer with a link to the lesson and the minute; and when nobody taught it, I am told so. |
+| US-14 | As a **lecturer**, I see what students did not understand this week before I plan the next lesson. | *Given* at least 3 questions this week, *when* I open the Copilot, *then* I see them grouped into topics and no names. |

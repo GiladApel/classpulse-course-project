@@ -53,6 +53,7 @@ classDiagram
 | Check-in by QR, manual approval, approval after a removal | `checked-in` | lesson | — |
 | The lecturer removes a check-in | `removed` | lesson | — |
 | "I'm lost", when it is counted | `lost` | lesson | — |
+| A question to the Course Copilot | `asked` | course | — |
 | A vote in a poll | `answered` | poll | `correct`: true, false, or null in an opinion poll |
 | A finished practice check | `checked` | homework | `score` and `sections`, each 0–1 |
 | A graded hand-in | `graded` | homework | `score` and `sections`, each 0–1 |

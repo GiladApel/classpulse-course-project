@@ -1,7 +1,7 @@
 # EDD-AI
 
 > Package `apps/api/src/ai`: the only place that talks to a model, and the face detector that counts when it cannot. SDD §2.8. Serves the AI parts of FR-AF-01,
-> FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-HW-10, FR-LP-02.
+> FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-HW-10, FR-LP-02, FR-CP-02, FR-CP-04.
 
 ## 1. Classes: Strategy + Adapter + Factory
 
@@ -131,6 +131,8 @@ Every task class owns its prompt and JSON schema, and validates the reply before
 | `LectureCoach` | `coach_lecture` | the same source + class signals → scores, tips, promises, language, audio | Scores clamped to 1–5; at most 5 tips; a time of −1 means unknown; no audio notes for a transcript |
 | `HomeworkGuideGenerator` | `generate_homework_guide` | homework PDF + lecturer notes → rubric | IDs (`q1`, `q1.2`) assigned by code, never by the model; ≤ 20 questions, ≤ 12 sections each; notes ≤ 3000 characters |
 | `HomeworkReviewer` | `review_homework_solution` | rubric + solution → one mark per section | Exactly one mark per rubric section in order; unknown ids dropped; a missing section is unanswered (0); an answered 0 becomes 1. `commonMistakes` (task `aggregate_mistakes`) merges the per-student mistakes into class-wide ones |
+| `HomeworkGuard` | `guard_homework` | open homework sections + a question → the section it is after, or none | A section id it was not given still counts as homework |
+| `CourseTutor` | `answer_question`, `guide_homework` | passages + a question → answer and citations, or "not covered" | An answer must cite at least one passage, and only passages it was given ([EDD-Copilot](copilot.md)) |
 
 **Practice vs. final review.** A feedback check goes to the student, so its prompt forbids the answer, working code, a final result or a rewritten passage. A `final` review is a grading draft for the lecturer and may state the correct idea.
 
