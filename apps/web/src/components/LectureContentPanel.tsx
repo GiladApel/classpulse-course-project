@@ -210,7 +210,7 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
                     <Icon aria-hidden className="size-4 shrink-0 text-zinc-500" />
                     <span className="min-w-0">
                       <span className="block truncate">{m.title}</span>
-                      {OFFICE_FILE.test(m.filename) && <span className="block text-sm text-zinc-600">לא נכנס לחיפוש בחומר. PDF כן.</span>}
+                      {OFFICE_FILE.test(m.filename) && <span className="block text-sm text-zinc-600">כדי שייכנס לחיפוש, העלו כ-PDF</span>}
                     </span>
                   </span>
                   <Menu

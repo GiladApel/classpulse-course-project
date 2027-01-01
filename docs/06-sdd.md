@@ -116,6 +116,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | The report scores across the course's lessons (course lessons tab; one lesson shows its three scores, a chart from two on) / opening that lesson's report | ציוני השיעורים לאורך הקורס / לדוח השיעור |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
+| Next to a PowerPoint or Word file, which the Copilot cannot read (lecturer) | כדי שייכנס לחיפוש, העלו כ-PDF |
 | The Course Copilot: its button and its panel | שאלו את החומר |
 | The Copilot found nothing / the lecturer's topics of the week | לא מצאתי את זה בחומר שפורסם בקורס. / מה הסטודנטים שאלו השבוע |
 | A flagged check-in | לבדיקה |
