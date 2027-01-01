@@ -22,14 +22,14 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
   };
 
   useEffect(() => {
-    api.get<{ coaching: LectureCoaching | null; error: string }>(`/recordings/${recordingId}/coaching`).then(apply, (e) => console.error('coaching', e));
+    api.get('/recordings/{id}/coaching', { path: { id: recordingId } }).then(apply, (e) => console.error('coaching', e));
   }, [recordingId, refreshKey]);
 
   const retry = async () => {
     setBusy(true);
     setError('');
     try {
-      apply(await api.post(`/recordings/${recordingId}/coaching/retry`));
+      apply(await api.post('/recordings/{id}/coaching/retry', { path: { id: recordingId } }));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'שגיאה');
     } finally {

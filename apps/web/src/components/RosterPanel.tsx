@@ -82,30 +82,30 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
   const upload = (file: File) => {
     const form = new FormData();
     form.set('file', file);
-    return go('file', async () => imported(await api.upload<ImportResult>(`/courses/${courseId}/roster`, form)));
+    return go('file', async () => imported(await api.post('/courses/{id}/roster', { path: { id: courseId }, body: form })));
   };
 
   const addPasted = (e: FormEvent) => {
     e.preventDefault();
     return go('paste', async () => {
-      imported(await api.post<ImportResult>(`/courses/${courseId}/roster`, { text: paste }));
+      imported(await api.post('/courses/{id}/roster', { path: { id: courseId }, body: { text: paste } }));
       setPaste('');
     });
   };
 
-  const addOne = (studentNumber: string, name: string) => go(`add-${studentNumber}`, () => api.post(`/courses/${courseId}/enrollments`, { studentNumber, name }));
+  const addOne = (studentNumber: string, name: string) => go(`add-${studentNumber}`, () => api.post('/courses/{id}/enrollments', { path: { id: courseId }, body: { studentNumber, name } }));
 
   const remove = async (e: EnrollmentRecord) => {
     const who = e.name || e.email || e.student_number;
     if (await confirm({ title: `להסיר את ${who} מהקורס?`, body: 'הנוכחות שכבר נרשמה לא נמחקת.', confirmLabel: 'הסרה', danger: true }))
-      await go(`remove-${e.id}`, () => api.del(`/courses/${courseId}/enrollments/${e.id}`));
+      await go(`remove-${e.id}`, () => api.del('/courses/{id}/enrollments/{eid}', { path: { id: courseId, eid: e.id } }));
   };
 
   const saveEmail = (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
     return go(`email-${editing.id}`, async () => {
-      await api.put(`/courses/${courseId}/enrollments/${editing.id}`, { email: editing.email });
+      await api.put('/courses/{id}/enrollments/{eid}', { path: { id: courseId, eid: editing.id }, body: { email: editing.email } });
       setEditing(null);
     });
   };

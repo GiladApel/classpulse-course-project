@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { api } from '../lib/api';
 import type { MaterialRecord, PracticeRecord } from '../lib/content';
+import { textFields } from '../lib/form';
 import { EllipsisVertical, FileText, Link, Pencil, Plus, Sparkles, Trash2, Upload } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
@@ -41,7 +42,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
 
   const publish = () =>
     go('save', async () => {
-      await api.post(`/sessions/${sessionId}/practice`, { question: text.trim(), source });
+      await api.post('/sessions/{id}/practice', { path: { id: sessionId }, body: { question: text.trim(), source } });
       setText('');
       setSource('manual');
       if (drafts.length === 0) setAdding(false);
@@ -51,7 +52,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
     const form = new FormData();
     form.set('deck', file);
     return go('drafts', async () => {
-      const result = (await api.upload<{ drafts: string[] }>(`/sessions/${sessionId}/practice/drafts`, form)).drafts;
+      const result = (await api.post('/sessions/{id}/practice/drafts', { path: { id: sessionId }, body: form })).drafts;
       setDrafts(result);
       setPicked(new Set(result.keys()));
     });
@@ -61,7 +62,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
 
   const addPicked = () =>
     go('add', async () => {
-      for (const i of [...picked].sort((a, b) => a - b)) await api.post(`/sessions/${sessionId}/practice`, { question: drafts[i], source: 'ai' });
+      for (const i of [...picked].sort((a, b) => a - b)) await api.post('/sessions/{id}/practice', { path: { id: sessionId }, body: { question: drafts[i], source: 'ai' } });
       setDrafts([]);
       setPicked(new Set());
       setAdding(false);
@@ -81,7 +82,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
   };
 
   const remove = async (q: PracticeRecord) => {
-    if (await confirm({ title: 'למחוק את השאלה?', body: q.question, confirmLabel: 'מחיקה', danger: true })) await go('remove', () => api.del(`/practice/${q.id}`));
+    if (await confirm({ title: 'למחוק את השאלה?', body: q.question, confirmLabel: 'מחיקה', danger: true })) await go('remove', () => api.del('/practice/{id}', { path: { id: q.id } }));
   };
 
   return (
@@ -156,16 +157,16 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
     const form = new FormData();
     form.set('file', file);
     return go('file', async () => {
-      await api.upload(`/sessions/${sessionId}/materials`, form);
+      await api.post('/sessions/{id}/materials', { path: { id: sessionId }, body: form });
       setAdding(false);
     });
   };
 
   const addLink = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    const field = textFields(e.currentTarget);
     return go('link', async () => {
-      await api.post(`/sessions/${sessionId}/materials`, { title: data.get('title'), url: data.get('url') });
+      await api.post('/sessions/{id}/materials', { path: { id: sessionId }, body: { title: field('title'), url: field('url') } });
       setAdding(false);
     });
   };
@@ -177,11 +178,11 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
 
   const rename = async (m: MaterialRecord) => {
     const title = await prompt({ title: 'שינוי כותרת', label: 'כותרת', defaultValue: m.title, confirmLabel: 'שמירה' });
-    if (title && title !== m.title) await go('rename', () => api.put(`/materials/${m.id}`, { title }));
+    if (title && title !== m.title) await go('rename', () => api.put('/materials/{id}', { path: { id: m.id }, body: { title } }));
   };
 
   const remove = async (m: MaterialRecord) => {
-    if (await confirm({ title: 'למחוק את החומר?', body: m.title, confirmLabel: 'מחיקה', danger: true })) await go('remove', () => api.del(`/materials/${m.id}`));
+    if (await confirm({ title: 'למחוק את החומר?', body: m.title, confirmLabel: 'מחיקה', danger: true })) await go('remove', () => api.del('/materials/{id}', { path: { id: m.id } }));
   };
 
   return (

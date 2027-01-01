@@ -8,7 +8,7 @@ let cached: { userId: string; admin: Promise<boolean> } | null = null;
 function isAdmin(): Promise<boolean> {
   const userId = pb.authStore.record?.id ?? '';
   if (cached?.userId !== userId) {
-    const admin = api.get<{ admin: boolean }>('/me').then(
+    const admin = api.get('/me').then(
       (r) => r.admin,
       (e) => {
         console.error('/me', e);

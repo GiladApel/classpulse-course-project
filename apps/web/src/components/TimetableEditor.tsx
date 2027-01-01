@@ -39,7 +39,7 @@ export default function TimetableEditor({ course }: { course: CourseRecord }) {
     setError('');
     setBusy(true);
     try {
-      await api.put(`/courses/${course.id}/timetable`, { slots: rows, termStart: termStart || undefined, termEnd: termEnd || undefined });
+      await api.put('/courses/{id}/timetable', { path: { id: course.id }, body: { slots: rows, termStart: termStart || undefined, termEnd: termEnd || undefined } });
       setSaved(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'שגיאה');

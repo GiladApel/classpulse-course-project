@@ -37,7 +37,7 @@ export default function AssignmentPage() {
   // The API adds the questions of the homework (without the rubric) and the class-wide mistakes.
   useEffect(() => {
     if (!mine) return setView(null);
-    api.get<SubmissionView>(`/submissions/${mine.id}`).then(setView, (e) => console.error('submission view', e));
+    api.get('/submissions/{id}', { path: { id: mine.id } }).then(setView, (e) => console.error('submission view', e));
   }, [mine?.id, mine?.status, mine?.check_count, mine?.handed_in_at]);
 
   const send = (kind: 'check' | 'handin') => async (files: File[]) => {
@@ -45,7 +45,7 @@ export default function AssignmentPage() {
     setSending(kind);
     const form = new FormData();
     for (const f of files) form.append('files', f);
-    await run(() => api.upload(`/assignments/${id}/${kind === 'check' ? 'checks' : 'handin'}`, form));
+    await run(() => api.post(kind === 'check' ? '/assignments/{id}/checks' : '/assignments/{id}/handin', { path: { id }, body: form }));
     setSending('');
   };
 

@@ -31,7 +31,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!user) return;
     const t = setTimeout(() => {
-      api.get<{ users: AdminUser[] }>(`/admin/users?q=${encodeURIComponent(q)}`).then(
+      api.get('/admin/users', { query: { q } }).then(
         (r) => {
           setLoadError('');
           setUsers(r.users);
@@ -46,7 +46,7 @@ export default function AdminPage() {
 
   const setRole = (u: AdminUser, role: AdminUser['role']) =>
     run(async () => {
-      const updated = await api.post<AdminUser>(`/admin/users/${u.id}/role`, { role });
+      const updated = await api.post('/admin/users/{id}/role', { path: { id: u.id }, body: { role } });
       setUsers((list) => list?.map((x) => (x.id === u.id ? updated : x)) ?? null);
     });
 
@@ -55,7 +55,7 @@ export default function AdminPage() {
     if (!(await confirm({ title: `למחוק את ${who}?`, body: 'אפשר למחוק רק משתמש שאין לו פעילות במערכת: לא נרשם לשיעור, לא כתב, לא הגיש ואין לו קורסים.', confirmLabel: 'מחיקה', danger: true })))
       return;
     await run(async () => {
-      await api.del(`/admin/users/${u.id}`);
+      await api.del('/admin/users/{id}', { path: { id: u.id } });
       setUsers((list) => list?.filter((x) => x.id !== u.id) ?? null);
     });
   };

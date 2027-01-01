@@ -65,7 +65,7 @@ export default function ProjectorPage() {
     let stopped = false;
     const tick = async () => {
       try {
-        const { token, refreshInMs } = await api.get<QrTicket>(`/sessions/${id}/qr`);
+        const { token, refreshInMs } = await api.get('/sessions/{id}/qr', { path: { id } });
         if (stopped) return;
         setOffline(false);
         const target = `${location.origin}/c/${token}`;

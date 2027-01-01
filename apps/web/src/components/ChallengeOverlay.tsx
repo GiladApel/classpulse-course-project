@@ -35,7 +35,7 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
     if (state.kind !== 'idle' && state.kind !== 'error') return;
     setState({ kind: 'sending', x, y });
     try {
-      await api.post(`/challenges/${challenge.id}/responses`, { tap: { x, y } });
+      await api.post('/challenges/{id}/responses', { path: { id: challenge.id }, body: { tap: { x, y } } });
       setState({ kind: 'done', x, y });
     } catch (err) {
       setState({ kind: 'error', message: errorMessage(err) });

@@ -53,7 +53,7 @@ export default function LessonPage() {
 
   const end = async () => {
     const ok = await confirm({ title: 'לסיים את השיעור?', body: 'אחרי הסיום אי אפשר לסמן נוכחות נוספת.', confirmLabel: 'סיום השיעור', danger: true });
-    if (ok) await run(() => api.post(`/sessions/${id}/end`));
+    if (ok) await run(() => api.post('/sessions/{id}/end', { path: { id } }));
   };
 
   const liveDot = live ? <LiveDot /> : undefined;

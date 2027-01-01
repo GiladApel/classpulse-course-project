@@ -34,7 +34,7 @@ export default function CoachingTrend({ courseId }: { courseId: string }) {
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
-    api.get<CoachingTrendPoint[]>(`/courses/${courseId}/coaching`).then(setPoints, (e) => console.error('coaching trend', e));
+    api.get('/courses/{id}/coaching', { path: { id: courseId } }).then(setPoints, (e) => console.error('coaching trend', e));
   }, [courseId]);
 
   if (points.length === 0) return null;

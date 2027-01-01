@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { api } from '../lib/api';
-import { type FeedScope, feedFilter, myVotesFilter, postUrl } from '../lib/feed';
+import { type FeedScope, feedFilter, myVotesFilter, postTo } from '../lib/feed';
+import { textFields } from '../lib/form';
 import { ArrowBigUp, CircleCheck, EllipsisVertical, EyeOff, MessagesSquare, Sparkles } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
@@ -72,9 +73,9 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const text = new FormData(form).get('text');
+    const text = textFields(form)('text');
     run(async () => {
-      const post = await api.post<{ id: string }>(postUrl(scope), { text, anonymous });
+      const post = await postTo(scope, { text, anonymous });
       rememberMyPost(post.id);
       form.reset();
       setWriting(false);
@@ -129,7 +130,7 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
               return (
                 <li key={p.id} className={`flex items-start gap-3 py-3 ${p.answered ? 'opacity-70' : ''}`}>
                   <button
-                    onClick={() => run(() => api.post(`/posts/${p.id}/votes`))}
+                    onClick={() => run(() => api.post('/posts/{id}/votes', { path: { id: p.id } }))}
                     disabled={!canPost || mine || own}
                     aria-label={own ? 'השאלה שלך: אי אפשר להצביע לה' : 'גם אני'}
                     title={own ? 'השאלה שלך' : undefined}
@@ -187,9 +188,9 @@ export function FeedBoard({ scope, more = [], status, className }: { scope: Feed
   const { run, busy, error } = useAction();
   const grouping = useAction();
 
-  const setAnswered = (p: PostRecord) => run(() => api.post(`/posts/${p.id}/answered`, { answered: !p.answered }));
-  const saveAnswer = (p: PostRecord) => run(() => api.post(`/posts/${p.id}/answer`, { text: draft }).then(() => setAnswering('')));
-  const cluster = () => grouping.run(async () => setThemes((await api.post<{ themes: Theme[] }>(`/sessions/${sessionId}/themes`)).themes));
+  const setAnswered = (p: PostRecord) => run(() => api.post('/posts/{id}/answered', { path: { id: p.id }, body: { answered: !p.answered } }));
+  const saveAnswer = (p: PostRecord) => run(() => api.post('/posts/{id}/answer', { path: { id: p.id }, body: { text: draft } }).then(() => setAnswering('')));
+  const cluster = () => grouping.run(async () => setThemes((await api.post('/sessions/{id}/themes', { path: { id: sessionId } })).themes));
   const items: MenuItem[] = [{ label: 'קיבוץ לנושאים', icon: Sparkles, onSelect: cluster, hidden: !sessionId || open < 2 }, ...more];
 
   return (

@@ -53,13 +53,13 @@ export default function AssignmentAdminPage() {
       .then((r) => setRosterSize(r.totalItems), (e) => console.error('roster size', e));
   }, [hw?.course]);
   useEffect(() => {
-    api.get<Insights | null>(`/assignments/${id}/insights`).then(setInsights, (e) => console.error('insights', e));
+    api.get('/assignments/{id}/insights', { path: { id } }).then(setInsights, (e) => console.error('insights', e));
   }, [id]);
   useEffect(() => {
-    api.get<SubmissionDto[]>(`/assignments/${id}/submissions`).then(setRows, (e) => console.error('submissions', e));
+    api.get('/assignments/{id}/submissions', { path: { id } }).then(setRows, (e) => console.error('submissions', e));
   }, [id, changeKey]);
   useEffect(() => {
-    api.get<Rubric>(`/assignments/${id}/rubric`).then((r) => {
+    api.get('/assignments/{id}/rubric', { path: { id } }).then((r) => {
       setRubric(r);
       setNotes(r.notes);
     }, (e) => console.error('rubric', e));
@@ -78,18 +78,18 @@ export default function AssignmentAdminPage() {
     }
   };
 
-  const analyze = () => run('insights', async () => setInsights(await api.post<Insights>(`/assignments/${id}/insights`)));
-  const retry = () => run('retry', () => api.post(`/assignments/${id}/guide/retry`));
+  const analyze = () => run('insights', async () => setInsights(await api.post('/assignments/{id}/insights', { path: { id } })));
+  const retry = () => run('retry', () => api.post('/assignments/{id}/guide/retry', { path: { id } }));
   const rebuild = () =>
     run('rubric', async () => {
       if (!(await confirm({ title: 'לבנות את המחוון מחדש?', body: 'המחוון ייבנה לפי ההנחיות. בדיקות התרגול שכבר נעשו נשארות לפי המחוון הקודם.', confirmLabel: 'בנייה מחדש' }))) return;
-      await api.put(`/assignments/${id}/rubric`, { notes });
+      await api.put('/assignments/{id}/rubric', { path: { id }, body: { notes } });
     });
-  const regrade = (submissionId: string) => run(`final-${submissionId}`, () => api.post(`/submissions/${submissionId}/final/retry`));
+  const regrade = (submissionId: string) => run(`final-${submissionId}`, () => api.post('/submissions/{id}/final/retry', { path: { id: submissionId } }));
   const remove = () =>
     run('delete', async () => {
       if (!hw || !(await confirm({ title: `למחוק את "${hw.title}"?`, body: 'הקובץ, המחוון, הבדיקות וההגשות של הסטודנטים יימחקו.', confirmLabel: 'מחיקה', danger: true }))) return;
-      await api.del(`/assignments/${id}`);
+      await api.del('/assignments/{id}', { path: { id } });
       navigate(hw.session ? `/lesson/${hw.session}?tab=homework` : `/course/${hw.course}?tab=homework`, { replace: true });
     });
 

@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { textFields } from '../lib/form';
 import { CircleCheck, EyeOff } from '../lib/icons';
 import { useAction } from '../lib/useAction';
 import ExportMenu from './ExportMenu';
@@ -21,7 +22,7 @@ export default function FeedbackCard({ sessionId, ended }: { sessionId: string; 
 
   useEffect(() => {
     if (!ended) return setState('hidden');
-    api.get<{ open: boolean }>(`/sessions/${sessionId}/feedback/status`).then(
+    api.get('/sessions/{id}/feedback/status', { path: { id: sessionId } }).then(
       (s) => setState(s.open ? 'open' : 'hidden'),
       () => setState('hidden'),
     );
@@ -39,9 +40,9 @@ export default function FeedbackCard({ sessionId, ended }: { sessionId: string; 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!rating) return;
-    const comment = new FormData(e.currentTarget).get('comment') ?? '';
+    const comment = textFields(e.currentTarget)('comment');
     run(async () => {
-      await api.post(`/sessions/${sessionId}/feedback`, { rating, comment });
+      await api.post('/sessions/{id}/feedback', { path: { id: sessionId }, body: { rating, comment } });
       setState('sent');
     });
   };
@@ -91,7 +92,7 @@ interface Summary {
 export function FeedbackResults({ sessionId }: { sessionId: string }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const { run, busy, error } = useAction();
-  const load = useCallback(() => run(() => api.get<Summary>(`/sessions/${sessionId}/feedback`).then(setSummary)), [sessionId, run]);
+  const load = useCallback(() => run(() => api.get('/sessions/{id}/feedback', { path: { id: sessionId } }).then(setSummary)), [sessionId, run]);
   useEffect(() => {
     load();
   }, [load]);
@@ -111,7 +112,7 @@ export function FeedbackResults({ sessionId }: { sessionId: string }) {
             רענון
           </Button>
           {/* The lecture's questions and the comments (anonymous, from 3 answers) as a spreadsheet. */}
-          <ExportMenu path={`/sessions/${sessionId}/comments/export`} label="ייצוא ההערות" />
+          <ExportMenu route="/sessions/{id}/comments/export" sessionId={sessionId} label="ייצוא ההערות" />
         </>
       }
     >

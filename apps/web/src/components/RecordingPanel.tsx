@@ -23,7 +23,7 @@ export default function RecordingPanel({ sessionId, live }: { sessionId: string;
     setTimeline(null);
     setTimelineError('');
     if (latest?.status !== 'done') return;
-    api.get<Timeline>(`/recordings/${latest.id}/timeline`).then(setTimeline, (e) => {
+    api.get('/recordings/{id}/timeline', { path: { id: latest.id } }).then(setTimeline, (e) => {
       console.error('timeline', e);
       setTimelineError('לא הצלחנו לטעון את ציר הזמן של "הלכתי לאיבוד". רעננו את הדף כדי לנסות שוב.');
     });
@@ -44,7 +44,7 @@ export default function RecordingPanel({ sessionId, live }: { sessionId: string;
   const publish = async (published: boolean) => {
     setError('');
     try {
-      await api.post(`/recordings/${latest!.id}/publish`, { published });
+      await api.post('/recordings/{id}/publish', { path: { id: latest!.id }, body: { published } });
     } catch (err) {
       setError(errorMessage(err));
     }

@@ -1,6 +1,7 @@
 import type { RecordModel } from 'pocketbase';
 import { type FormEvent, useState } from 'react';
 import { api, type RecordDto, shownStudentId } from '../../lib/api';
+import { textFields } from '../../lib/form';
 import { formatTime } from '../../lib/device';
 import { CircleCheck, EllipsisVertical, ScanLine, TriangleAlert, UserCheck, UserPlus, X } from '../../lib/icons';
 import { pb } from '../../lib/pb';
@@ -28,11 +29,11 @@ export default function LecturerAttendance({ sessionId, courseId, active }: { se
   const { run, error } = useAction();
   const prompt = usePrompt();
 
-  const confirmRecord = (r: RecordDto) => run(() => api.post(`/attendance/${r.id}/confirm`));
-  const enroll = (r: RecordDto) => run(() => api.post(`/courses/${courseId}/enrollments`, { studentNumber: r.studentNumber, name: r.studentName }));
+  const confirmRecord = (r: RecordDto) => run(() => api.post('/attendance/{id}/confirm', { path: { id: r.id } }));
+  const enroll = (r: RecordDto) => run(() => api.post('/courses/{id}/enrollments', { path: { id: courseId }, body: { studentNumber: r.studentNumber, name: r.studentName } }));
   const remove = async (r: RecordDto) => {
     const reason = await prompt({ title: `הסרת ${r.studentName} מהנוכחות`, label: 'סיבה (תופיע בייצוא)', defaultValue: 'לא נמצא בכיתה', confirmLabel: 'הסרה' });
-    if (reason !== null) await run(() => api.del(`/attendance/${r.id}?reason=${encodeURIComponent(reason)}`));
+    if (reason !== null) await run(() => api.del('/attendance/{id}', { path: { id: r.id }, query: { reason } }));
   };
 
   const columns: Column<RecordDto>[] = [
@@ -95,7 +96,7 @@ export default function LecturerAttendance({ sessionId, courseId, active }: { se
             <Button variant="secondary" icon={UserPlus} onClick={() => setAdding(true)}>
               הוספה ידנית
             </Button>
-            <ExportMenu path={`/sessions/${sessionId}/export`} />
+            <ExportMenu route="/sessions/{id}/export" sessionId={sessionId} />
           </>
         }
       >
@@ -165,14 +166,17 @@ function ManualDialog({ sessionId, open, onClose, roster, here }: { sessionId: s
   };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const field = textFields(e.currentTarget);
     const row = typed ? null : candidates.find((c) => c.id === pick);
     if (!typed && !row) return setError('בחרו סטודנט מהרשימה');
     run(async () => {
-      await api.post(`/sessions/${sessionId}/attendance`, {
-        studentNumber: row ? row.student_number : f.get('studentNumber'),
-        studentName: row ? row.name || row.email || row.student_number : f.get('studentName'),
-        note: f.get('note') || 'אישור ידני',
+      await api.post('/sessions/{id}/attendance', {
+        path: { id: sessionId },
+        body: {
+          studentNumber: row ? row.student_number : field('studentNumber'),
+          studentName: row ? row.name || row.email || row.student_number : field('studentName'),
+          note: field('note') || 'אישור ידני',
+        },
       });
       close();
     });

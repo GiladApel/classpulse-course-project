@@ -61,7 +61,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
     form.set('photo', file);
     setEditing(null);
     return run(async () => {
-      const res = await api.upload<HeadcountResponse>(`/sessions/${sessionId}/headcounts`, form);
+      const res = await api.post('/sessions/{id}/headcounts', { path: { id: sessionId }, body: form });
       setAiBusy(res.aiBusy);
       setCountedBy(res.countedBy);
     });
@@ -69,16 +69,16 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
 
   const detectAgain = async () => {
     if (!headcount) return;
-    const res = await run(() => api.post<HeadcountResponse>(`/headcounts/${headcount.id}/detect`));
+    const res = await run(() => api.post('/headcounts/{id}/detect', { path: { id: headcount.id } }));
     if (res) {
       setAiBusy(false);
       setCountedBy(res.countedBy);
     }
   };
 
-  const launch = (afterClass = false) => run(() => api.post(`/sessions/${sessionId}/challenges`, { type: 'visual_ping', headcountId: headcount?.id, afterClass }));
+  const launch = (afterClass = false) => run(() => api.post('/sessions/{id}/challenges', { path: { id: sessionId }, body: { type: 'visual_ping', headcountId: headcount?.id, afterClass } }));
 
-  const closeNow = () => challenge && run(() => api.post(`/challenges/${challenge.id}/close`));
+  const closeNow = () => challenge && run(() => api.post('/challenges/{id}/close', { path: { id: challenge.id } }));
 
   const people: number | null = headcount && headcount.people_count >= 0 ? headcount.people_count : null;
   const boxes: Box[] = editing ?? headcount?.boxes ?? [];
@@ -103,7 +103,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
   };
   const saveBoxes = async () => {
     if (!headcount || !editing) return;
-    const ok = await run(() => api.put(`/headcounts/${headcount.id}/boxes`, { boxes: editing }));
+    const ok = await run(() => api.put('/headcounts/{id}/boxes', { path: { id: headcount.id }, body: { boxes: editing } }));
     if (ok !== undefined) stopEditing();
   };
   // A tap adds a box sized for that spot (or selects the box under it); a drag draws a box of its own size.

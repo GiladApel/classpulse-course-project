@@ -40,7 +40,7 @@ function LostButton({ sessionId }: { sessionId: string }) {
 
   const signal = () =>
     run(async () => {
-      const r = await api.post<{ accepted: boolean; retryInSec: number }>(`/sessions/${sessionId}/lost`);
+      const r = await api.post('/sessions/{id}/lost', { path: { id: sessionId } });
       setUntil(new Date(Date.now() + r.retryInSec * 1000).toISOString());
       setAccepted(r.accepted);
       if (r.accepted) setNote('open');
@@ -52,7 +52,7 @@ function LostButton({ sessionId }: { sessionId: string }) {
     const text = String(new FormData(e.currentTarget).get('text') ?? '').trim();
     if (text)
       run(async () => {
-        rememberMyPost((await api.post<{ id: string }>(`/sessions/${sessionId}/posts`, { text, anonymous: true })).id);
+        rememberMyPost((await api.post('/sessions/{id}/posts', { path: { id: sessionId }, body: { text, anonymous: true } })).id);
         setNote('sent');
       });
   };
@@ -127,7 +127,7 @@ function useStudentPoll(sessionId: string) {
   const vote = (i: number) => {
     if (!poll) return;
     setPending(i);
-    run(() => api.post(`/polls/${poll.id}/votes`, { optionIndex: i })).then((ok) => ok === undefined && setPending(-1));
+    run(() => api.post('/polls/{id}/votes', { path: { id: poll.id }, body: { optionIndex: i } })).then((ok) => ok === undefined && setPending(-1));
   };
 
   return { poll, mine: myVotes[0]?.option_index ?? pending, vote, error };

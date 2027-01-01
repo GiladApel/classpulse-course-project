@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import { api, type Schemas } from '../lib/api';
 import { Download, FileSpreadsheet, FileText, Sheet } from '../lib/icons';
 import { useAction } from '../lib/useAction';
 import { ErrorText, Menu, type MenuItem, useToast } from './ui';
 
-type Format = 'xlsx' | 'csv' | 'sheets';
+type Format = Schemas['FeatureConfig']['exportFormats'][number];
+type ExportRoute = '/sessions/{id}/export' | '/sessions/{id}/comments/export';
 
 // The export formats depend on the server's setup (Google Sheets needs a service account); asked once per page load.
 let formats: Promise<Format[]> | null = null;
 const exportFormats = () =>
-  (formats ??= api.get<{ exportFormats: Format[] }>('/config').then(
+  (formats ??= api.get('/config').then(
     (c) => c.exportFormats,
     (e) => {
       console.error('/config', e);
@@ -18,8 +19,8 @@ const exportFormats = () =>
     },
   ));
 
-/** One "export" button with a menu of the formats the server offers; `path` is the export route without `format`. */
-export default function ExportMenu({ path, label = 'ייצוא' }: { path: string; label?: string }) {
+/** One "export" button with a menu of the formats the server offers. */
+export default function ExportMenu({ route, sessionId, label = 'ייצוא' }: { route: ExportRoute; sessionId: string; label?: string }) {
   const [available, setAvailable] = useState<Format[]>([]);
   const { run, error } = useAction();
   const toast = useToast();
@@ -30,7 +31,7 @@ export default function ExportMenu({ path, label = 'ייצוא' }: { path: strin
 
   const exportAs = (format: Format) =>
     run(async () => {
-      const res = await api.download(`${path}?format=${format}`);
+      const res = await api.download(route, { path: { id: sessionId }, query: { format } });
       if (res.url) {
         window.open(res.url, '_blank');
         toast.ok('הגיליון עודכן ב-Google Sheets');

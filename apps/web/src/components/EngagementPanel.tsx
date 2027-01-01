@@ -27,7 +27,7 @@ const MAX_OPTIONS = 6;
  */
 export default function EngagementPanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
   const pause = useAction();
-  const toggle = () => pause.run(() => api.put(`/sessions/${sessionId}/questions`, { paused: !paused }));
+  const toggle = () => pause.run(() => api.put('/sessions/{id}/questions', { path: { id: sessionId }, body: { paused: !paused } }));
   if (!active) return <FeedBoard scope={{ sessionId }} />;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -62,7 +62,7 @@ function ConfusionCard({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     let stopped = false;
     const load = () =>
-      api.get<typeof level>(`/sessions/${sessionId}/confusion`).then(
+      api.get('/sessions/{id}/confusion', { path: { id: sessionId } }).then(
         (l) => !stopped && setLevel(l),
         (e) => console.error('confusion', e),
       );
@@ -129,9 +129,9 @@ function PollManager({ sessionId }: { sessionId: string }) {
     return run(fn).finally(() => setTask(''));
   };
 
-  const launch = (body: Record<string, unknown>) =>
+  const launch = (poll: Editing) =>
     go('launch', async () => {
-      const p = await api.post<{ id: string; correctIndex: number | null }>(`/sessions/${sessionId}/polls`, { ...body, open: true, ...(durationSec ? { durationSec } : {}) });
+      const p = await api.post('/sessions/{id}/polls', { path: { id: sessionId }, body: { ...poll, open: true, ...(durationSec ? { durationSec } : {}) } });
       setAnswers((a) => ({ ...a, [p.id]: p.correctIndex }));
       closeDialog();
     });
@@ -139,10 +139,10 @@ function PollManager({ sessionId }: { sessionId: string }) {
   const fromSlide = (file: File) => {
     const form = new FormData();
     form.set('slide', file);
-    return go('drafts', async () => setDrafts((await api.upload<{ drafts: Draft[] }>('/polls/drafts', form)).drafts));
+    return go('drafts', async () => setDrafts((await api.post('/polls/drafts', { body: form })).drafts));
   };
 
-  const close = (id: string) => go('close', () => api.post(`/polls/${id}/close`));
+  const close = (id: string) => go('close', () => api.post('/polls/{id}/close', { path: { id } }));
 
   const removeOption = (e: Editing, i: number) => {
     const c = e.correctIndex;
@@ -247,7 +247,7 @@ function PollManager({ sessionId }: { sessionId: string }) {
               </select>
             </Field>
             <div className="flex gap-2">
-              <Button className="flex-1" loading={task === 'launch'} disabled={busy} onClick={() => launch({ ...editing })}>
+              <Button className="flex-1" loading={task === 'launch'} disabled={busy} onClick={() => launch(editing)}>
                 פתיחת הסקר
               </Button>
               <Button variant="secondary" onClick={() => setEditing(null)}>

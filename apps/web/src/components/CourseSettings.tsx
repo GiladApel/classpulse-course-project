@@ -17,7 +17,7 @@ export default function CourseDetails({ course, onSaved }: { course: CourseRecor
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const saved = await run(() => api.put<{ code: string; name: string }>(`/courses/${course.id}`, { code: code.trim(), name: name.trim() }));
+    const saved = await run(() => api.put('/courses/{id}', { path: { id: course.id }, body: { code: code.trim(), name: name.trim() } }));
     if (!saved) return;
     onSaved({ ...course, ...saved });
     setOpen(false);
@@ -105,7 +105,7 @@ export function DeleteCourse({ course }: { course: CourseRecord }) {
   };
   const remove = async (e: FormEvent) => {
     e.preventDefault();
-    if ((await run(() => api.del(`/courses/${course.id}`))) === undefined) return;
+    if ((await run(() => api.del('/courses/{id}', { path: { id: course.id } }))) === undefined) return;
     toast.ok(`הקורס ${course.code} נמחק`);
     navigate('/dash', { replace: true });
   };

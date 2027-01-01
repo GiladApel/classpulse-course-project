@@ -25,7 +25,7 @@ export default function ClassChart({ assignmentId, outline, refreshKey }: { assi
   const [metric, setMetric] = useState('total');
 
   useEffect(() => {
-    api.get<Chart>(`/assignments/${assignmentId}/chart`).then(setChart, () => setChart(null));
+    api.get('/assignments/{id}/chart', { path: { id: assignmentId } }).then(setChart, () => setChart(null));
   }, [assignmentId, refreshKey]);
 
   if (!chart) return null;

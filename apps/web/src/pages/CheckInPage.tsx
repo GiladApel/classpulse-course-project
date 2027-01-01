@@ -25,7 +25,7 @@ export default function CheckInPage() {
     started.current = true;
     (async () => {
       try {
-        const res = await api.post<CheckInResponse>('/checkins', { token, deviceId: getDeviceId() });
+        const res = await api.post('/checkins', { body: { token, deviceId: getDeviceId() } });
         setState({ kind: 'done', record: res.record });
       } catch (e) {
         if (e instanceof ApiError && e.code === 'ONBOARDING_REQUIRED') return setState({ kind: 'onboarding' });

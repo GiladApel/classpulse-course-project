@@ -15,7 +15,7 @@ export default function SubmissionPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = () => api.get<SubmissionView>(`/submissions/${id}`).then(setView, (e) => setError(e instanceof ApiError ? e.message : 'ההגשה לא נמצאה'));
+  const load = () => api.get('/submissions/{id}', { path: { id } }).then(setView, (e) => setError(e instanceof ApiError ? e.message : 'ההגשה לא נמצאה'));
   useEffect(() => {
     load();
   }, [id]);
@@ -32,7 +32,7 @@ export default function SubmissionPage() {
     setBusy(true);
     setError('');
     try {
-      await api.post(`/submissions/${id}/final/retry`);
+      await api.post('/submissions/{id}/final/retry', { path: { id } });
       await load();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'שגיאה');

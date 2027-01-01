@@ -171,17 +171,17 @@ export const recordingStatus = (r: Pick<RecordingRecord, 'status' | 'kind'>) =>
  */
 /** The recording is taken to start when the lesson starts (offset 0), which places the "I'm lost" spikes on its timeline. */
 export async function uploadRecording(sessionId: string, file: File, onProgress: (fraction: number) => void): Promise<string> {
-  const rec = await api.post<{ id: string; chunkBytes: number }>(`/sessions/${sessionId}/recordings`, {
+  const rec = await api.post('/sessions/{id}/recordings', { path: { id: sessionId }, body: {
     filename: file.name,
     mimeType: file.type,
     sizeBytes: file.size,
-  });
+  } });
   let offset = 0;
   let failures = 0;
   while (offset < file.size) {
     const chunk = file.slice(offset, offset + rec.chunkBytes);
     try {
-      const res = await api.put<{ received: number }>(`/recordings/${rec.id}/data?offset=${offset}`, chunk);
+      const res = await api.put('/recordings/{id}/data', { path: { id: rec.id }, query: { offset }, body: chunk });
       offset = res.received;
       failures = 0;
       onProgress(offset / file.size);
@@ -190,7 +190,7 @@ export async function uploadRecording(sessionId: string, file: File, onProgress:
       await new Promise((r) => setTimeout(r, 1000 * failures));
     }
   }
-  await api.post(`/recordings/${rec.id}/complete`);
+  await api.post('/recordings/{id}/complete', { path: { id: rec.id } });
   return rec.id;
 }
 

@@ -6,6 +6,7 @@ import StartLessonDialog, { type LessonCourse } from '../components/StartLessonD
 import Timetable from '../components/Timetable';
 import { Button, Card, Dialog, EmptyState, ErrorText, Field, inputClass, LiveDot, Menu, PageHeader, Section, Skeleton } from '../components/ui';
 import { api } from '../lib/api';
+import { textFields } from '../lib/form';
 import { EllipsisVertical, Plus } from '../lib/icons';
 import { useUser } from '../lib/pb';
 import { DAYS, nextSlot, slotNow, useMyCourses } from '../lib/timetable';
@@ -127,8 +128,8 @@ function NewCourseDialog({ open, onClose, onCreated }: { open: boolean; onClose:
   };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    run(() => api.post<{ id: string }>('/courses', { code: f.get('code'), name: f.get('name') })).then((created) => {
+    const field = textFields(e.currentTarget);
+    run(() => api.post('/courses', { body: { code: field('code'), name: field('name') } })).then((created) => {
       if (!created) return;
       close();
       onCreated(created.id);

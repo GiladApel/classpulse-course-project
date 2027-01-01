@@ -86,7 +86,7 @@ function PublishDialog({ open, onClose, courseId, sessionId }: { open: boolean; 
     const notes = String(f.get('notes') ?? '').trim();
     if (notes) body.set('notes', notes);
     body.set('file', file);
-    run(() => api.upload(`/courses/${courseId}/assignments`, body)).then((done) => done !== undefined && close());
+    run(() => api.post('/courses/{id}/assignments', { path: { id: courseId }, body })).then((done) => done !== undefined && close());
   };
 
   return (
