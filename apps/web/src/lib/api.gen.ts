@@ -96,6 +96,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users/{id}/department": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Make the head of a department; an empty name takes it away */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        department?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Done"];
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users/{id}/role": {
         parameters: {
             query?: never;
@@ -728,6 +781,53 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Attention"];
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A course's weekly meetings and homework due dates as iCalendar; the key comes from the course page */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The feed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/calendar": string;
                     };
                 };
                 /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
@@ -1511,6 +1611,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The address of the course's calendar feed, for its members */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            path: string;
+                        };
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{id}/coaching": {
         parameters: {
             query?: never;
@@ -1906,6 +2055,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{id}/department": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Share the course's numbers with a department; an empty name stops it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        department?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Done"];
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{id}/enrollments": {
         parameters: {
             query?: never;
@@ -2042,6 +2244,54 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/{id}/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The homework grades as a CSV file for Moodle's grade import */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExportLink"];
+                        "text/csv": string;
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2368,6 +2618,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/department": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The courses of the caller's department, in numbers */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DepartmentReport"];
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The departments a course can be put in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string[];
+                    };
+                };
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/headcounts/{id}/boxes": {
         parameters: {
             query?: never;
@@ -2606,7 +2946,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Is the caller an admin */
+        /** Is the caller an admin, and the department they head */
         get: {
             parameters: {
                 query?: never;
@@ -4989,6 +5329,26 @@ export interface components {
                 question: string;
             }[];
         };
+        DepartmentReport: {
+            courses: {
+                code: string;
+                id: string;
+                lecturer: string;
+                name: string;
+                /** @description Null for a class of fewer than 5 students */
+                numbers: {
+                    /** @description Average share of the class present in a lesson */
+                    attendance: number | null;
+                    /** @description Share of the due homework that was handed in */
+                    homework: number | null;
+                    lessons: number;
+                    /** @description Share of those present who answered a poll, in the lessons that had one */
+                    participation: number | null;
+                    students: number;
+                } | null;
+            }[];
+            department: string;
+        };
         Done: {
             ok: boolean;
         };
@@ -5119,6 +5479,8 @@ export interface components {
         };
         Me: {
             admin: boolean;
+            /** @description The department the caller heads, or empty */
+            department: string;
         };
         OwnConcepts: {
             explanation: string;
@@ -5345,6 +5707,8 @@ export interface components {
             }[];
         };
         User: {
+            /** @description The department this user heads, or empty */
+            department: string;
             email: string;
             id: string;
             name: string;

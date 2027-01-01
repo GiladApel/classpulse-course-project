@@ -24,6 +24,19 @@ export interface FlaggedStudent {
   reasons: RiskReason[];
 }
 
+/** The whole class in numbers, without a student in them; a percentage is null while there is nothing to count. */
+export interface CourseNumbers {
+  students: number;
+  /** Lessons that were held: ended, with somebody present. */
+  lessons: number;
+  /** Average share of the class present in a lesson. */
+  attendance: number | null;
+  /** Share of those present who answered a poll, in the lessons that had one. */
+  participation: number | null;
+  /** Share of the due homework that was handed in. */
+  homework: number | null;
+}
+
 /** One concept of the class. `level` is the mean over the students with enough answers, null when there are none. */
 export interface ClassConcept {
   id: string;
@@ -76,7 +89,7 @@ const byTime = <T>(time: (x: T) => Date) => (a: T, b: T) => time(a).getTime() - 
  * minutes. A student's own map reads only that student's events.
  */
 export class CourseInsights {
-  private readonly classes: CourseCache<ClassInsights>;
+  private readonly classes: CourseCache<{ insights: ClassInsights; numbers: CourseNumbers }>;
   private readonly maps: CourseCache<CourseMap>;
 
   constructor(
@@ -101,7 +114,11 @@ export class CourseInsights {
 
   async ofClass(courseId: string): Promise<ClassInsights> {
     this.map.ensure(courseId);
-    return this.classes.get(courseId);
+    return (await this.classes.get(courseId)).insights;
+  }
+
+  async numbers(courseId: string): Promise<CourseNumbers> {
+    return (await this.classes.get(courseId)).numbers;
   }
 
   /** How many students need attention in each of the lecturer's courses, for the line on the home page. */
@@ -147,7 +164,7 @@ export class CourseInsights {
     };
   }
 
-  private async compute(courseId: string): Promise<ClassInsights> {
+  private async compute(courseId: string): Promise<{ insights: ClassInsights; numbers: CourseNumbers }> {
     const now = this.clock.now();
     const { concepts, proposed, items, taughtAt } = await this.maps.get(courseId);
     const lessons = (await this.sessions.listByCourse(courseId)).sort(byTime((s) => s.startedAt));
@@ -181,7 +198,7 @@ export class CourseInsights {
       const level = levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : null;
       return { id: c.id, name: c.name, explanation: c.explanation, level, students: levels.length, weak: levels.filter((l) => l < RISK.weakMastery).length };
     });
-    return { students: students.length, flagged, concepts: classConcepts, proposed };
+    return { insights: { students: students.length, flagged, concepts: classConcepts, proposed }, numbers: numbersOf(students, held, attendance, pollsAnswered(events), due) };
   }
 
   /**
@@ -226,6 +243,30 @@ export class CourseInsights {
     }
     return attended.map(([number, lesson]) => ({ studentNumber: number, joinedAt: lesson.startedAt, name: accounts.get(number)?.name || names.get(number) || number }));
   }
+}
+
+/** Counts pairs (a student and a lesson or a homework), so a lesson before a student joined is not held against the class. */
+function numbersOf(students: Student[], held: Session[], attendance: Map<string, Set<string>>, answered: Map<string, Set<string>>, due: { dueAt: Date; totals: Map<string, unknown> }[]): CourseNumbers {
+  const share = (pairs: boolean[]) => (pairs.length ? Math.round((100 * pairs.filter(Boolean).length) / pairs.length) : null);
+  const present = (l: Session, s: Student) => attendance.get(l.id)!.has(s.studentNumber);
+  return {
+    students: students.length,
+    lessons: held.length,
+    attendance: share(held.flatMap((l) => students.filter((s) => s.joinedAt <= l.startedAt).map((s) => present(l, s)))),
+    participation: share(held.filter((l) => answered.has(l.id)).flatMap((l) => students.filter((s) => present(l, s)).map((s) => answered.get(l.id)!.has(s.studentNumber)))),
+    homework: share(due.flatMap((h) => students.filter((s) => s.joinedAt <= h.dueAt).map((s) => h.totals.has(s.studentNumber)))),
+  };
+}
+
+/** Who answered a poll in each lesson that had one. */
+function pollsAnswered(events: LearningEvent[]): Map<Session['id'], Set<string>> {
+  const result = new Map<string, Set<string>>();
+  for (const e of events) {
+    if (e.verb !== 'answered' || !('sessionId' in e.context)) continue;
+    const { sessionId } = e.context;
+    result.set(sessionId, (result.get(sessionId) ?? new Set()).add(e.actor));
+  }
+  return result;
 }
 
 /** Who was present in each lesson: the last check-in or removal decides. */

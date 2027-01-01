@@ -25,6 +25,11 @@ export interface CourseRepository {
   findByLecturerAndCode(lecturerId: string, code: string): Promise<Course | null>;
   /** The courses the user runs, as their lecturer or as an assistant. */
   listByStaff(userId: string): Promise<Course[]>;
+  listByDepartment(department: string): Promise<Course[]>;
+  /** The secret part of the calendar feed's address (hidden field, so not in `Course`); '' until it is made. */
+  calendarKey(id: string): Promise<string>;
+  setCalendarKey(id: string, key: string): Promise<void>;
+  findByCalendarKey(key: string): Promise<Course | null>;
 }
 
 export interface EnrollmentRepository extends Repository<Enrollment> {

@@ -4,6 +4,8 @@ import type { Course } from '../../attendance/types.js';
 import { NotFoundError } from '../../shared/errors.js';
 
 export class InMemoryCourseRepository implements CourseRepository {
+  private readonly keys = new Map<string, string>();
+
   constructor(private readonly courses: Course[] = []) {}
 
   async get(id: string): Promise<Course | null> {
@@ -34,5 +36,21 @@ export class InMemoryCourseRepository implements CourseRepository {
 
   async listByStaff(userId: string): Promise<Course[]> {
     return this.courses.filter((c) => isStaff(c, userId));
+  }
+
+  async listByDepartment(department: string): Promise<Course[]> {
+    return this.courses.filter((c) => c.department === department);
+  }
+
+  async calendarKey(id: string): Promise<string> {
+    return this.keys.get(id) ?? '';
+  }
+
+  async setCalendarKey(id: string, key: string): Promise<void> {
+    this.keys.set(id, key);
+  }
+
+  async findByCalendarKey(key: string): Promise<Course | null> {
+    return this.courses.find((c) => this.keys.get(c.id) === key) ?? null;
   }
 }

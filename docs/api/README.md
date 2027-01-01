@@ -10,13 +10,25 @@
 | GET | `/health` | anyone | Liveness |
 | GET | `/config` | signed in | What this server offers: export formats and reminders |
 
+## Institution
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| GET | `/calendar/{key}` | anyone | A course's weekly meetings and homework due dates as iCalendar; the key comes from the course page |
+| POST | `/courses/{id}/calendar` | signed in | The address of the course's calendar feed, for its members |
+| GET | `/courses/{id}/grades` | lecturer | The homework grades as a CSV file for Moodle's grade import |
+| GET | `/departments` | lecturer | The departments a course can be put in |
+| PUT | `/courses/{id}/department` | lecturer | Share the course's numbers with a department; an empty name stops it |
+| GET | `/department` | head | The courses of the caller's department, in numbers |
+
 ## Admin
 
 | Method | Path | Who | Purpose |
 |--------|------|-----|---------|
-| GET | `/me` | signed in | Is the caller an admin |
+| GET | `/me` | signed in | Is the caller an admin, and the department they head |
 | GET | `/admin/users` | admin | Find users |
 | POST | `/admin/users/{id}/role` | admin | Make a lecturer or student |
+| PUT | `/admin/users/{id}/department` | admin | Make the head of a department; an empty name takes it away |
 | DELETE | `/admin/users/{id}` | admin | Delete an account with no activity |
 
 ## Courses

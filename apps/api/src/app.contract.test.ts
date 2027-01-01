@@ -37,7 +37,8 @@ describe('API contract', () => {
       const url = path.replace(/\{\w+\}/g, 'nope');
       const call = (headers: Record<string, string>) => app.request(url, { method: method.toUpperCase(), headers });
       if (!op.security) {
-        expect((await call({})).status, name).toBe(200);
+        // Public; the calendar's secret is in its address, so a made-up one finds nothing.
+        expect((await call({})).status, name).toBe(path === '/calendar/{key}' ? 404 : 200);
         continue;
       }
       expect((await call({})).status, name).toBe(401);

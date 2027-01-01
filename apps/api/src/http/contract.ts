@@ -16,7 +16,7 @@ export const createRouter = () =>
   });
 
 /** Who may call a route. OpenAPI 3.1 lists the needed role next to the security scheme. */
-export const needsRole = (...roles: ('lecturer' | 'assistant' | 'admin')[]) => [{ bearer: roles as string[] }];
+export const needsRole = (...roles: ('lecturer' | 'assistant' | 'head' | 'admin')[]) => [{ bearer: roles as string[] }];
 export const signedIn = { security: needsRole() };
 export const lecturer = { middleware: requireLecturer, security: needsRole('lecturer') };
 /** The lecturer of a course or its teaching assistant. The handler still checks that this course or lesson is theirs. */

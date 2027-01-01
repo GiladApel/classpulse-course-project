@@ -1,14 +1,13 @@
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Context } from 'hono';
 import type { AttendanceExportService } from '../attendance/AttendanceExportService.js';
 import type { AttendanceService } from '../attendance/AttendanceService.js';
 import type { SessionService } from '../attendance/SessionService.js';
 import type { CommentsExportService } from '../engagement/CommentsExportService.js';
-import type { ExportOutput } from '../infra/export/SpreadsheetExporter.js';
 import { type AppEnv } from './auth.js';
 import { created, createRouter, file, Id, json, staff, ok, optionalText, text } from './contract.js';
 import { recordDto, sessionDto } from './dto.js';
 import * as S from './schemas.js';
+import { send } from './send.js';
 
 const Format = z.object({ format: z.enum(['xlsx', 'csv', 'sheets']) });
 const spreadsheet = {
@@ -22,14 +21,6 @@ const spreadsheet = {
   },
   default: ok(S.ExportLink).default,
 };
-
-const send = (c: Context<AppEnv>, out: ExportOutput) =>
-  out.kind === 'link'
-    ? c.json({ url: out.url }, 200)
-    : c.body(new Uint8Array(out.data), 200, {
-        'Content-Type': out.contentType,
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(out.filename)}`,
-      });
 
 /** Lecturer-only session endpoints. */
 export class SessionController {

@@ -12,6 +12,7 @@ const toCourse = (r: RecordModel): Course => ({
   assistantIds: r.assistants ?? [],
   termStart: toDate(r.term_start),
   termEnd: toDate(r.term_end),
+  department: r.department || undefined,
 });
 
 export class PbCourseRepository implements CourseRepository {
@@ -28,7 +29,7 @@ export class PbCourseRepository implements CourseRepository {
   async update(id: string, data: Partial<Omit<Course, 'id' | 'lecturerId'>>): Promise<Course> {
     // An empty string clears a PB date field, so "no term dates" is written explicitly.
     const term = (d: Date | undefined) => (d === undefined ? undefined : d.toISOString());
-    const record = compact({ code: data.code, name: data.name, assistants: data.assistantIds, term_start: term(data.termStart), term_end: term(data.termEnd) });
+    const record = compact({ code: data.code, name: data.name, assistants: data.assistantIds, department: data.department, term_start: term(data.termStart), term_end: term(data.termEnd) });
     if ('termStart' in data && !data.termStart) record.term_start = '';
     if ('termEnd' in data && !data.termEnd) record.term_end = '';
     return toCourse(await this.pb.collection('courses').update(id, record));
@@ -44,6 +45,22 @@ export class PbCourseRepository implements CourseRepository {
 
   async listByStaff(userId: string): Promise<Course[]> {
     return (await this.pb.collection('courses').getFullList({ filter: this.pb.filter('lecturer = {:u} || assistants.id ?= {:u}', { u: userId }), sort: 'code' })).map(toCourse);
+  }
+
+  async listByDepartment(department: string): Promise<Course[]> {
+    return (await this.pb.collection('courses').getFullList({ filter: this.pb.filter('department = {:d}', { d: department }), sort: 'name' })).map(toCourse);
+  }
+
+  async calendarKey(id: string): Promise<string> {
+    return (await this.pb.collection('courses').getOne(id, { fields: 'calendar_key' })).calendar_key;
+  }
+
+  async setCalendarKey(id: string, key: string): Promise<void> {
+    await this.pb.collection('courses').update(id, { calendar_key: key });
+  }
+
+  findByCalendarKey(key: string): Promise<Course | null> {
+    return this.orNull(() => this.pb.collection('courses').getFirstListItem(this.pb.filter('calendar_key = {:k}', { k: key })));
   }
 
   private async orNull(fetch: () => Promise<RecordModel>): Promise<Course | null> {

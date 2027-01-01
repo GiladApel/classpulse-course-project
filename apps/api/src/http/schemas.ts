@@ -5,16 +5,40 @@ import { FEEDBACK_RATINGS } from '../engagement/types.js';
 const dateTime = z.string().openapi({ format: 'date-time' });
 
 export const Done = z.object({ ok: z.boolean() }).openapi('Done');
-export const Me = z.object({ admin: z.boolean() }).openapi('Me');
+export const Me = z.object({ admin: z.boolean(), department: z.string().openapi({ description: 'The department the caller heads, or empty' }) }).openapi('Me');
 export const ExportLink = z.object({ url: z.string() }).openapi('ExportLink');
 export const FeatureConfig = z
   .object({ exportFormats: z.array(z.enum(['xlsx', 'csv', 'sheets'])), pushKey: z.string().nullable().openapi({ description: 'The public key for practice reminders; null when the server sends none' }) })
   .openapi('FeatureConfig');
 
-export const User = z.object({ id: z.string(), name: z.string(), email: z.string(), studentNumber: z.string(), role: z.enum(['student', 'lecturer']) }).openapi('User');
+export const User = z.object({ id: z.string(), name: z.string(), email: z.string(), studentNumber: z.string(), role: z.enum(['student', 'lecturer']), department: z.string().openapi({ description: 'The department this user heads, or empty' }) }).openapi('User');
 export const RosterLink = z.object({ studentNumber: z.string(), courses: z.number().int() }).openapi('RosterLink');
 
 export const Course = z.object({ id: z.string(), code: z.string(), name: z.string() }).openapi('Course');
+const percent = z.number().int().min(0).max(100).nullable();
+export const DepartmentReport = z
+  .object({
+    department: z.string(),
+    courses: z.array(
+      z.object({
+        id: z.string(),
+        code: z.string(),
+        name: z.string(),
+        lecturer: z.string(),
+        numbers: z
+          .object({
+            students: z.number().int(),
+            lessons: z.number().int(),
+            attendance: percent.openapi({ description: 'Average share of the class present in a lesson' }),
+            participation: percent.openapi({ description: 'Share of those present who answered a poll, in the lessons that had one' }),
+            homework: percent.openapi({ description: 'Share of the due homework that was handed in' }),
+          })
+          .nullable()
+          .openapi({ description: 'Null for a class of fewer than 5 students' }),
+      }),
+    ),
+  })
+  .openapi('DepartmentReport');
 export const StaffMember = z.object({ id: z.string(), name: z.string(), email: z.string() }).openapi('StaffMember');
 export const Enrollment = z.object({ id: z.string(), email: z.string(), studentNumber: z.string(), name: z.string() }).openapi('Enrollment');
 export const RosterImport = z

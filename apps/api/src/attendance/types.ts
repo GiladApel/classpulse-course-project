@@ -11,6 +11,8 @@ export interface Course {
   assistantIds: string[];
   termStart?: Date;
   termEnd?: Date;
+  /** The department whose head sees the course's numbers; none unless the lecturer chose one. */
+  department?: string;
 }
 
 /**

@@ -19,6 +19,7 @@ import { PeopleDetector } from './ai/PeopleDetector.js';
 import { AttendanceExportService } from './attendance/AttendanceExportService.js';
 import { AttendanceService } from './attendance/AttendanceService.js';
 import { CourseService } from './attendance/CourseService.js';
+import { CourseCalendar } from './attendance/CourseCalendar.js';
 import { CourseStaff } from './attendance/CourseStaff.js';
 import { DeviceBindingRule } from './attendance/DeviceBindingRule.js';
 import { DuplicateStudentRule } from './attendance/DuplicateStudentRule.js';
@@ -65,6 +66,8 @@ import type {
   PollVoteRepository,
   PostVoteRepository,
 } from './engagement/repositories.js';
+import { GradeExport } from './content/GradeExport.js';
+import { type DepartmentHeadRepository, Departments } from './department/Departments.js';
 import { ConceptMap } from './learning/ConceptMap.js';
 import { CourseInsights } from './learning/CourseInsights.js';
 import { CourseQuestions } from './learning/CourseQuestions.js';
@@ -111,6 +114,7 @@ import {
   PbPollVoteRepository,
   PbPostVoteRepository,
 } from './infra/pb/PbEngagementRepositories.js';
+import { PbDepartmentHeadRepository } from './infra/pb/PbDepartmentHeadRepository.js';
 import { PbConceptRepository, PbConceptTagRepository, PbLearningEventReader } from './infra/pb/PbLearningRepositories.js';
 import { PbSessionRepository } from './infra/pb/PbSessionRepository.js';
 import { PbUserRepository } from './infra/pb/PbUserRepository.js';
@@ -123,6 +127,9 @@ export interface Container {
   courses: CourseService;
   linker: StudentLinker;
   staff: CourseStaff;
+  departments: Departments;
+  grades: GradeExport;
+  calendar: CourseCalendar;
   attendance: AttendanceService;
   exports: AttendanceExportService;
   commentsExport: CommentsExportService;
@@ -157,6 +164,7 @@ export interface Ports {
   enrollmentRepo: EnrollmentRepository;
   slotRepo: CourseSlotRepository;
   userRepo: UserRepository;
+  departmentHeadRepo: DepartmentHeadRepository;
   adminEmails: string[];
   headcountRepo: HeadcountRepository;
   challengeRepo: ChallengeRepository;
@@ -265,6 +273,9 @@ export function buildContainer(p: Ports): Container {
     courses,
     linker,
     staff,
+    departments: new Departments(p.departmentHeadRepo, p.courseRepo, p.userRepo, insights),
+    grades: new GradeExport(p.assignmentRepo, p.submissionRepo, p.enrollmentRepo, p.userRepo, new CsvExporter(), p.clock),
+    calendar: new CourseCalendar(p.courseRepo, p.slotRepo, p.assignmentRepo, p.clock),
     attendance,
     exports: new AttendanceExportService(p.attendanceRepo, p.courseRepo, p.userRepo, p.exporters),
     commentsExport: new CommentsExportService(p.postRepo, p.feedbackRepo, p.courseRepo, p.exporters),
@@ -327,6 +338,7 @@ export async function buildProductionContainer(cfg: Config): Promise<Container> 
     enrollmentRepo: new PbEnrollmentRepository(pb),
     slotRepo: new PbCourseSlotRepository(pb),
     userRepo: new PbUserRepository(pb),
+    departmentHeadRepo: new PbDepartmentHeadRepository(pb),
     adminEmails: cfg.adminEmails,
     headcountRepo: new PbHeadcountRepository(pb),
     challengeRepo: new PbChallengeRepository(pb),

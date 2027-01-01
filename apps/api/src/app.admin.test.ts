@@ -22,13 +22,13 @@ describe('HTTP: admin', () => {
   });
 
   it('only admins list users and change roles', async () => {
-    expect((await call('boss', 'GET', '/me')).body).toEqual({ admin: true });
-    expect((await call('lect', 'GET', '/me')).body).toEqual({ admin: false });
+    expect((await call('boss', 'GET', '/me')).body).toEqual({ admin: true, department: '' });
+    expect((await call('lect', 'GET', '/me')).body).toEqual({ admin: false, department: '' });
     expect((await call('lect', 'GET', '/admin/users')).status).toBe(403);
     expect((await call('dana', 'POST', '/admin/users/u2/role', { role: 'lecturer' })).status).toBe(403);
 
     const found = await call('boss', 'GET', '/admin/users?q=' + encodeURIComponent('דנה'));
-    expect(found.body.users).toEqual([{ id: 'u1', name: 'דנה כהן', email: 'd@x', studentNumber: '111111111', role: 'student' }]);
+    expect(found.body.users).toEqual([{ id: 'u1', name: 'דנה כהן', email: 'd@x', studentNumber: '111111111', role: 'student', department: '' }]);
     expect((await call('boss', 'POST', '/admin/users/u1/role', { role: 'lecturer' })).body).toMatchObject({ id: 'u1', role: 'lecturer' });
     expect((await call('boss', 'POST', '/admin/users/u1/role', { role: 'admin' })).status).toBe(400);
     expect((await call('boss', 'POST', '/admin/users/adm1/role', { role: 'student' })).body.code).toBe('OWN_ROLE');

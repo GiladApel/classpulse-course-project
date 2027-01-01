@@ -3,7 +3,7 @@
   "info": {
     "title": "ClassPulse Campus API",
     "version": "2.0.0",
-    "description": "Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer`, `assistant` of a course, or `admin`) is listed with its security; without one, any signed-in user may call it."
+    "description": "Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer`, `assistant` of a course, `head` of a department, or `admin`) is listed with its security; without one, any signed-in user may call it."
   },
   "servers": [
     {
@@ -70,10 +70,15 @@
         "properties": {
           "admin": {
             "type": "boolean"
+          },
+          "department": {
+            "type": "string",
+            "description": "The department the caller heads, or empty"
           }
         },
         "required": [
-          "admin"
+          "admin",
+          "department"
         ]
       },
       "User": {
@@ -97,6 +102,10 @@
               "student",
               "lecturer"
             ]
+          },
+          "department": {
+            "type": "string",
+            "description": "The department this user heads, or empty"
           }
         },
         "required": [
@@ -104,7 +113,8 @@
           "name",
           "email",
           "studentNumber",
-          "role"
+          "role",
+          "department"
         ]
       },
       "Done": {
@@ -2385,6 +2395,94 @@
         "required": [
           "drafts"
         ]
+      },
+      "DepartmentReport": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "type": "string"
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "lecturer": {
+                  "type": "string"
+                },
+                "numbers": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "students": {
+                      "type": "integer"
+                    },
+                    "lessons": {
+                      "type": "integer"
+                    },
+                    "attendance": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Average share of the class present in a lesson"
+                    },
+                    "participation": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Share of those present who answered a poll, in the lessons that had one"
+                    },
+                    "homework": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Share of the due homework that was handed in"
+                    }
+                  },
+                  "required": [
+                    "students",
+                    "lessons",
+                    "attendance",
+                    "participation",
+                    "homework"
+                  ],
+                  "description": "Null for a class of fewer than 5 students"
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "name",
+                "lecturer",
+                "numbers"
+              ]
+            }
+          }
+        },
+        "required": [
+          "department",
+          "courses"
+        ]
       }
     },
     "parameters": {}
@@ -2411,6 +2509,46 @@
                   "required": [
                     "ok"
                   ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/calendar/{key}": {
+      "get": {
+        "tags": [
+          "Institution"
+        ],
+        "summary": "A course's weekly meetings and homework due dates as iCalendar; the key comes from the course page",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The feed",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2473,7 +2611,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Is the caller an admin",
+        "summary": "Is the caller an admin, and the department they head",
         "responses": {
           "200": {
             "description": "Done",
@@ -2609,6 +2747,73 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/department": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "admin"
+            ]
+          }
+        ],
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Make the head of a department; an empty name takes it away",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "department": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
                 }
               }
             }
@@ -8312,6 +8517,261 @@
                   "required": [
                     "ok"
                   ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/calendar": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Institution"
+        ],
+        "summary": "The address of the course's calendar feed, for its members",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/grades": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer",
+              "assistant"
+            ]
+          }
+        ],
+        "tags": [
+          "Institution"
+        ],
+        "summary": "The homework grades as a CSV file for Moodle's grade import",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "csv"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportLink"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/departments": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer",
+              "assistant"
+            ]
+          }
+        ],
+        "tags": [
+          "Institution"
+        ],
+        "summary": "The departments a course can be put in",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/department": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Institution"
+        ],
+        "summary": "Share the course's numbers with a department; an empty name stops it",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "department": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/department": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "head"
+            ]
+          }
+        ],
+        "tags": [
+          "Institution"
+        ],
+        "summary": "The courses of the caller's department, in numbers",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentReport"
                 }
               }
             }

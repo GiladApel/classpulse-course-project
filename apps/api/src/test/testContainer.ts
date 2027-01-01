@@ -23,6 +23,7 @@ import {
 } from '../infra/memory/InMemoryContentRepositories.js';
 import { InMemoryCopilotQuestionRepository, InMemoryPassageRepository } from '../infra/memory/InMemoryCopilotRepositories.js';
 import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseRepository.js';
+import { InMemoryDepartmentHeadRepository } from '../infra/memory/InMemoryDepartmentHeadRepository.js';
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
 import { InMemoryConceptRepository, InMemoryConceptTagRepository, InMemoryLearningEventReader } from '../infra/memory/InMemoryLearningRepositories.js';
 import { InMemoryPracticeAnswerRepository, InMemoryPushSubscriptionRepository, InMemoryQuizQuestionRepository } from '../infra/memory/InMemoryPracticeRepositories.js';
@@ -73,6 +74,7 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
     enrollmentRepo: new InMemoryEnrollmentRepository(),
     slotRepo: new InMemoryCourseSlotRepository(),
     userRepo: new InMemoryUserRepository(Object.values(USERS).map((u) => ({ ...u })), { lect1: { courses: 1 } }),
+    departmentHeadRepo: new InMemoryDepartmentHeadRepository(),
     adminEmails: ['boss@x'],
     headcountRepo: new InMemoryHeadcountRepository(),
     challengeRepo: new InMemoryChallengeRepository(),

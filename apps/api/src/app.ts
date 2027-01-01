@@ -12,6 +12,7 @@ import { createRouter, ok, signedIn } from './http/contract.js';
 import { docsPage } from './http/docsPage.js';
 import { handleError } from './http/errors.js';
 import { HomeworkController } from './http/HomeworkController.js';
+import { InstitutionController } from './http/InstitutionController.js';
 import { LearningController } from './http/LearningController.js';
 import { LectureContentController } from './http/LectureContentController.js';
 import { PollController } from './http/PollController.js';
@@ -23,7 +24,7 @@ import { SessionController } from './http/SessionController.js';
 export const openApiDocument = (app: OpenAPIHono<AppEnv>) =>
   app.getOpenAPI31Document({
     openapi: '3.1.0',
-    info: { title: 'ClassPulse Campus API', version: '2.0.0', description: 'Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer`, `assistant` of a course, or `admin`) is listed with its security; without one, any signed-in user may call it.' },
+    info: { title: 'ClassPulse Campus API', version: '2.0.0', description: 'Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer`, `assistant` of a course, `head` of a department, or `admin`) is listed with its security; without one, any signed-in user may call it.' },
     servers: [{ url: '/api' }],
   });
 
@@ -36,9 +37,12 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.get('/openapi.json', (ctx) => ctx.json(openApiDocument(app)));
   app.get('/docs', (ctx) => ctx.html(docsPage));
 
+  const institution = new InstitutionController(c.departments, c.grades, c.calendar, c.courses, c.sessions);
+  app.route('/', institution.publicRoutes());
+
   app.use('*', requireUser(c.resolveUser, (id) => c.staff.runsAnyCourse(id)));
   app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'What this server offers: export formats and reminders', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats(), pushKey: c.reminder.publicKey }, 200));
-  app.route('/', new AdminController(c.admins).routes());
+  app.route('/', new AdminController(c.admins, c.departments).routes());
   app.route('/', new CourseController(c.courses, c.sessions, c.linker, c.staff).routes());
   app.route('/', new SessionController(c.sessions, c.attendance, c.exports, c.commentsExport).routes());
   app.route('/', new AttendanceController(c.attendance, c.sessions, c.tokens, c.clock).routes());
@@ -51,5 +55,6 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.route('/', new CopilotController(c.copilot, c.sessions).routes());
   app.route('/', new LearningController(c.insights, c.concepts, c.courses, c.sessions).routes());
   app.route('/', new PracticeController(c.daily, c.quiz, c.reminder, c.concepts, c.courses, c.sessions).routes());
+  app.route('/', institution.routes());
   return app;
 }
