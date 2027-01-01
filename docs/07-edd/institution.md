@@ -13,7 +13,7 @@ classDiagram
     +assistants(course) StaffMember[]
     +add(course, email) StaffMember
     +remove(course, userId) void
-    +runsAnyCourse(userId) boolean
+    +assistsAnyCourse(userId) boolean
   }
   class SessionService {
     +staffCourse(courseId, userId) Course
@@ -46,6 +46,7 @@ classDiagram
   CourseStaff --> CourseRepository
   CourseStaff --> UserRepository
   CourseStaff --> EnrollmentRepository
+  CourseStaff --> SubmissionRepository : homework in the course
   Departments --> DepartmentHeadRepository
   Departments --> CourseRepository
   Departments --> CourseInsights : numbers
@@ -65,25 +66,27 @@ The assistants' routes are in `CourseController`, and the admin's in `AdminContr
 ## 2. Algorithms and rules
 
 **Who is staff.** `isStaff(course, userId)`: the course's lecturer, or a user in `assistantIds`. There are three places that decide, and they say the same thing:
-1. `requireStaff` lets a lecturer, or a user who assists at least one course, reach a staff route. It answers only "may this person run anything".
+1. `requireStaff` lets a lecturer, or a user who assists at least one course, reach a staff route. It answers only "may this person run anything". Owning a course without the lecturer role does not count, so a lecturer whose role an admin took away runs nothing.
 2. The handler calls `staffCourse` or `staffSession` for the course in the address. The two things an assistant may not do call `ownCourse`.
 3. The PocketBase rules: each `lecturer = @request.auth.id` is `(lecturer = @request.auth.id || assistants.id ?= @request.auth.id)`, for reads and for live updates.
 
 A lesson that an assistant starts belongs to the course's lecturer. An assistant who tried the check-in is not counted in the class.
 
-**Adding an assistant.** By the email they sign in with. Refused: an email without an account, the lecturer, a student on the roster, a 21st assistant. Adding the same person again changes nothing. Removing takes effect with the next request.
+**Adding an assistant.** By the email they sign in with. Refused: an email without an account, the lecturer, a student of the course (on the roster by email or ID, or with homework in it), a 21st assistant. Adding the same person again changes nothing. Removing takes effect with the next request. Changes to the list run one at a time on its current state, so two at the same moment are both kept.
+
+**Nobody is both.** The roster refuses in the other direction: an assistant cannot be added, imported (the line is skipped, with the reason) or reached by correcting a row's email. To become a student they are first removed from the assistants.
 
 **The department's numbers.** `CourseInsights.numbers`, computed together with the class insights and kept for the same 2 minutes. Each is a share of pairs, so a student who joined late is not missing from the lessons before:
 
 | Number | Out of | Counted |
 |---|---|---|
 | Attendance | Each student and each lesson held since they joined | They were present |
-| Answered polls | Each student present in a lesson where somebody answered a poll | They answered one |
+| Answered polls | Each student present in a lesson that had a poll, also one that nobody answered | They answered one |
 | Handed in | Each student and each homework past its due date | They handed in |
 
 "The class" is the one the early warning uses ([EDD-Learning](learning.md)). Under 5 students `numbers` is null.
 
-**Grades for Moodle.** One row per student on the roster or with a hand-in, one column per homework that has a grade, in the order of publication. `Email address` is the roster's email, otherwise the account's. `ID number` is filled only for a real 9-digit ID: the generated key of a student who signed in by email means nothing to Moodle. An ungraded hand-in and a missing one are both empty cells.
+**Grades for Moodle.** One row per student with a number on the roster or with a hand-in, one column per homework that has a grade, in the order of publication. `Email address` is the roster's email, otherwise the account's. `ID number` is filled only for a real 9-digit ID: the generated key of a student who signed in by email means nothing to Moodle. An ungraded hand-in and a missing one are both empty cells. A roster row known only by an email that never signed in is left out, and so is the course's own staff.
 
 **The feed.** iCalendar (RFC 5545):
 - A weekly meeting is one event with `RRULE:FREQ=WEEKLY`, from its first day in the term until the term's last day. Without term dates it starts this week and goes on for 180 days.
@@ -142,7 +145,8 @@ sequenceDiagram
 | Code | When |
 |------|------|
 | `USER_NOT_FOUND` | No account with this email: the person should sign in once |
-| `IS_LECTURER`, `IS_STUDENT`, `STAFF_FULL` | The email is the lecturer's; a student of this course; 20 assistants already |
+| `IS_LECTURER`, `IS_STUDENT`, `STAFF_FULL` | The email is the lecturer's; a student of this course, by roster or by homework; 20 assistants already |
+| `IS_ASSISTANT` | The roster gets a row, or an email, of one of the course's assistants |
 | `NO_DEPARTMENT` | A department that has no head |
 | `NO_GRADES` | No homework in the course has a grade yet |
 | `NOT_FOUND` | A wrong calendar key. An empty one never matches a course that has no key yet |
@@ -150,7 +154,7 @@ sequenceDiagram
 - **The head of a department changes:** its courses stay, because a course keeps the department's name.
 - **The last head is removed:** nobody sees the courses; the lecturer can still take the course out.
 - **Two members ask for the calendar at once:** one key, under a lock per course.
-- **An assistant's account is deleted:** PocketBase takes them off the list.
+- **An admin deletes the account of an assistant or a head:** refused with `USER_HAS_DATA`, which names the courses or the department. They are removed from those first.
 
 ## 6. Configuration and performance
 
@@ -169,7 +173,7 @@ A global assistant role, permissions per assistant, invitations, a department de
 | Moodle's XML import, with IDs of its grade items | The IDs exist only inside that Moodle course; with the CSV the lecturer maps the columns once |
 
 ## 8. Testing
-- **HTTP:** `app.staff.test.ts` (an assistant runs a course; one test walks every staff route of the contract against a course that is not theirs) and `app.institution.test.ts` (numbers, small class, who may appoint and share, the CSV, the feed).
+- **HTTP:** `app.staff.test.ts` (an assistant runs a course; one test walks every staff route of the contract with a valid request about a real course, lesson, homework or hand-in that is not theirs, and expects 403) and `app.institution.test.ts` (numbers, small class, who may appoint and share, the CSV, the feed).
 - **Integration:** `integration/staff.int.test.ts` (the PocketBase rules before, during and after, live updates, hidden fields) and `integration/institution.int.test.ts`.
 - **E2E:** `e2e/staff.spec.ts` (TC-110) and `e2e/institution.spec.ts` (TC-111 … TC-113), with axe.
 - **By hand:** the feed was read with the Python `icalendar` library: 17 meetings from 2 March to 22 June 2027, at 10:15 before and after the clock changed. An import into a real Moodle site was not tried: it needs a teacher's account there.

@@ -12,8 +12,8 @@ Until now a course had one lecturer and its students. A real course also has tea
 
 ## Decision
 - **A teaching assistant is a right in one course, not a role.** `courses.assistants` lists users. Every check that asked "is this the course's lecturer" now asks "is this the course's staff", in the API (`SessionService.staffCourse`) and in the PocketBase rules. Two things stay with the lecturer: deleting the course, and choosing its assistants and its department.
-- **An assistant is added by the email of an account that exists.** A student of the same course is refused, because an assistant sees grades and rubrics.
-- **A department head sees averages that the lecturer chose to share.** An admin appoints a head. A course appears in a department only when its own lecturer picks it, and leaves when the lecturer says so. The head gets attendance, answers to polls and hand-ins as percentages, never a name, a grade, a mastery estimate or a flag. A class of fewer than 5 students shows no numbers.
+- **An assistant is added by the email of an account that exists.** Nobody is both an assistant and a student of the same course, whichever came first, because an assistant sees grades and rubrics.
+- **A department head sees averages that the lecturer chose to share.** An admin appoints a head. A course appears in a department only when its own lecturer picks it, and leaves when the lecturer says so. The head gets the number of students and lessons, and attendance, answers to polls and hand-ins as percentages, never a name, a grade, a mastery estimate or a flag. A class of fewer than 5 students shows no numbers.
 - **Grades leave as a file.** A CSV with Moodle's own column names, one column per homework, downloaded by the course's staff after a sentence that says the grades are the AI's suggestion.
 - **The calendar is a feed behind a random address.** A calendar app cannot sign in, so the address is the key: 192 random bits, given to the course's members only. The feed holds the meetings and the due dates, and nothing about a person.
 

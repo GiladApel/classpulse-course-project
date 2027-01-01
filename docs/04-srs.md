@@ -176,7 +176,7 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 | FR-AD-01 | let admins (set by email in the server configuration) find users and make a user a lecturer or a student; an admin cannot change their own role | M |
 | FR-AD-02 | let a lecturer create courses (code and name), unique per lecturer and code | M |
 | FR-AD-03 | let the course's lecturer change its code and name, and delete it with its lessons, attendance, posts, roster, timetable and homework after typing its code; refused while a lesson is live | M |
-| FR-AD-04 | let admins delete a user account that left nothing in the system (no course, attendance, post, vote, poll answer, feedback, check answer or hand-in) and, for any other account, say what it left; never their own account or another admin's | S |
+| FR-AD-04 | let admins delete a user account that left nothing in the system (no course taught or assisted, department, attendance, post, vote, poll answer, feedback, check answer or hand-in) and, for any other account, say what it left; never their own account or another admin's | S |
 
 #### F10: Enrollment and timetable (source D-9/F10)
 | ID | The system shall… | Pri |

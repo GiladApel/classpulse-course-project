@@ -33,9 +33,9 @@ classDiagram
     +requireMember(courseId, studentNumber) Promise~void~
   }
   class RosterParser {
-    +fromText(text) RosterParseResult
-    +fromFile(data: Buffer) RosterParseResult
-    +fromRows(rows: string[][]) RosterParseResult
+    +fromText(text, assistants) RosterParseResult
+    +fromFile(data: Buffer, assistants) RosterParseResult
+    +fromRows(rows: string[][], assistants) RosterParseResult
   }
   class RosterRow {
     +email: string
@@ -81,6 +81,7 @@ classDiagram
   }
   class UserActivity {
     +courses: number
+    +departments: number
     +attendance: number
     +posts: number
     +submissions: number

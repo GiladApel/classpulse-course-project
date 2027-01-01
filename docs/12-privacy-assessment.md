@@ -33,9 +33,9 @@ A reminder passes through the push service of the student's browser (Google, App
 
 The AI's grade of a hand-in is a draft that only the lecturer sees, so it does not move the student's own map, where a student could work it out.
 
-**A teaching assistant** sees what the lecturer sees in that course: names, attendance, hand-ins with the AI's grade, and who was flagged. The lecturer adds them one by one, the dialog says what it opens, and a student of the course cannot be one.
+**A teaching assistant** sees what the lecturer sees in that course: names, attendance, hand-ins with the AI's grade, and who was flagged. The lecturer adds them one by one, the dialog says what it opens, and nobody is both an assistant and a student of the same course.
 
-**The head of a department** sees three averages per course: attendance, answers to polls, hand-ins. No names, grades, mastery or flags, and nothing for a class of fewer than 5 students. A course is there only if its own lecturer put it there.
+**The head of a department** sees per course the number of students and of lessons, and three averages: attendance, answers to polls, hand-ins. No names, grades, mastery or flags, and nothing for a class of fewer than 5 students. A course is there only if its own lecturer put it there.
 
 **The calendar feed** can be read by whoever has its address. It holds the course's name, times, rooms and homework titles, and nothing about a person.
 

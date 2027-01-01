@@ -58,6 +58,7 @@ classDiagram
   }
   CourseInsights --> ConceptMap
   CourseInsights --> LearningEventReader
+  CourseInsights --> PollRepository : lessons with a poll
   CourseInsights --> MasteryEstimator
   CourseInsights --> RiskAssessor
   CourseInsights --> CourseCache
