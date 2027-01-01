@@ -1,0 +1,6345 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ClassPulse Campus API",
+    "version": "2.0.0",
+    "description": "Sign in through PocketBase, then send its token as `Authorization: Bearer <token>`. The role a route needs (`lecturer` or `admin`) is listed with its security; without one, any signed-in user may call it."
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The PocketBase token of the signed-in user"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "example": {
+          "code": "SESSION_ENDED",
+          "message": "השיעור כבר הסתיים"
+        }
+      },
+      "FeatureConfig": {
+        "type": "object",
+        "properties": {
+          "exportFormats": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "xlsx",
+                "csv",
+                "sheets"
+              ]
+            }
+          }
+        },
+        "required": [
+          "exportFormats"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "admin"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "studentNumber": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "lecturer"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "studentNumber",
+          "role"
+        ]
+      },
+      "Done": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "RosterLink": {
+        "type": "object",
+        "properties": {
+          "studentNumber": {
+            "type": "string"
+          },
+          "courses": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "studentNumber",
+          "courses"
+        ]
+      },
+      "Course": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "RosterImport": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "NO_EMAIL_OR_ID",
+                    "BAD_EMAIL",
+                    "DUPLICATE"
+                  ]
+                }
+              },
+              "required": [
+                "line",
+                "text",
+                "reason"
+              ]
+            }
+          }
+        },
+        "required": [
+          "added",
+          "updated",
+          "skipped"
+        ]
+      },
+      "Enrollment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "studentNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "studentNumber",
+          "name"
+        ]
+      },
+      "Slot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": "integer"
+          },
+          "starts": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "weekday",
+          "starts",
+          "ends",
+          "room"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "ended"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "questionsPaused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "title",
+          "status",
+          "startedAt",
+          "endedAt",
+          "questionsPaused"
+        ]
+      },
+      "QrTicket": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "refreshInMs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "token",
+          "refreshInMs"
+        ]
+      },
+      "AttendanceRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "studentNumber": {
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "manual"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "flagged",
+              "removed"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "studentNumber",
+          "studentName",
+          "checkedInAt",
+          "method",
+          "status",
+          "note"
+        ]
+      },
+      "ExportLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "CheckIn": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/AttendanceRecord"
+          },
+          "alreadyCheckedIn": {
+            "type": "boolean"
+          },
+          "sessionTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "record",
+          "alreadyCheckedIn",
+          "sessionTitle"
+        ]
+      },
+      "Headcount": {
+        "type": "object",
+        "properties": {
+          "headcount": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "peopleCount": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "type": "number"
+              },
+              "boxes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              },
+              "checkinsAtSnap": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "peopleCount",
+              "confidence",
+              "boxes",
+              "checkinsAtSnap"
+            ]
+          },
+          "presentCount": {
+            "type": "integer"
+          },
+          "mismatch": {
+            "type": "boolean"
+          },
+          "detectionFailed": {
+            "type": "boolean"
+          },
+          "aiBusy": {
+            "type": "boolean"
+          },
+          "countedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ai",
+              "faces",
+              null
+            ]
+          }
+        },
+        "required": [
+          "headcount",
+          "presentCount",
+          "mismatch",
+          "detectionFailed",
+          "aiBusy",
+          "countedBy"
+        ]
+      },
+      "Box": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "w": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "h": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "description": "Fractions of the photo, from its top left corner"
+      },
+      "Challenge": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "headcountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "visual_ping"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "closed"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "headcountId",
+          "type",
+          "status",
+          "startedAt",
+          "expiresAt"
+        ]
+      },
+      "Verdicts": {
+        "type": "object",
+        "properties": {
+          "verdicts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "ok",
+                "empty_seat",
+                "collision",
+                "no_response"
+              ]
+            }
+          }
+        },
+        "required": [
+          "verdicts"
+        ]
+      },
+      "LostOutcome": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "retryInSec": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "accepted",
+          "retryInSec"
+        ]
+      },
+      "Confusion": {
+        "type": "object",
+        "properties": {
+          "lost": {
+            "type": "integer"
+          },
+          "present": {
+            "type": "integer"
+          },
+          "ratio": {
+            "type": "number"
+          },
+          "windowSec": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lost",
+          "present",
+          "ratio",
+          "windowSec"
+        ]
+      },
+      "Post": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "anonymous": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "votes": {
+            "type": "integer"
+          },
+          "answered": {
+            "type": "boolean"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "sessionId",
+          "displayName",
+          "anonymous",
+          "text",
+          "votes",
+          "answered",
+          "answer",
+          "postedAt"
+        ]
+      },
+      "FeedbackStatus": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          },
+          "submitted": {
+            "type": "boolean"
+          },
+          "closesAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "open",
+          "submitted",
+          "closesAt"
+        ]
+      },
+      "FeedbackSummary": {
+        "type": "object",
+        "properties": {
+          "responses": {
+            "type": "integer"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "counts": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "clear": {
+                "type": "number"
+              },
+              "too_fast": {
+                "type": "number"
+              },
+              "too_slow": {
+                "type": "number"
+              },
+              "unclear": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "clear",
+              "too_fast",
+              "too_slow",
+              "unclear"
+            ]
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rating": {
+                  "type": "string",
+                  "enum": [
+                    "clear",
+                    "too_fast",
+                    "too_slow",
+                    "unclear"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "rating",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "responses",
+          "visible",
+          "counts",
+          "comments"
+        ]
+      },
+      "Themes": {
+        "type": "object",
+        "properties": {
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "postIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "summary",
+                "postIds"
+              ]
+            }
+          }
+        },
+        "required": [
+          "themes"
+        ]
+      },
+      "PollDrafts": {
+        "type": "object",
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "correctIndex": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "question",
+                "options",
+                "correctIndex"
+              ]
+            }
+          }
+        },
+        "required": [
+          "drafts"
+        ]
+      },
+      "Poll": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correctIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "open",
+              "closed"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "ai"
+            ]
+          },
+          "results": {
+            "$ref": "#/components/schemas/PollResults"
+          },
+          "closesAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "question",
+          "options",
+          "correctIndex",
+          "status",
+          "source",
+          "results",
+          "closesAt"
+        ]
+      },
+      "PollResults": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "correctIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "counts",
+          "total",
+          "correctIndex"
+        ]
+      },
+      "StartedRecording": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Recording"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "chunkBytes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "chunkBytes"
+            ]
+          }
+        ]
+      },
+      "LectureSummary": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "tldr": {
+            "type": "string"
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "startSec": {
+                  "type": "number"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "startSec",
+                "title",
+                "summary"
+              ]
+            }
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "term": {
+                  "type": "string"
+                },
+                "explanation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "term",
+                "explanation"
+              ]
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tldr",
+          "chapters",
+          "concepts",
+          "questions"
+        ]
+      },
+      "Recording": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "media",
+              "transcript"
+            ]
+          },
+          "filename": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "offsetSec": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "uploading",
+              "queued",
+              "processing",
+              "done",
+              "failed"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LectureSummary"
+          },
+          "published": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "filename",
+          "sizeBytes",
+          "offsetSec",
+          "status",
+          "error",
+          "summary",
+          "published"
+        ]
+      },
+      "Received": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
+      "Timeline": {
+        "type": "object",
+        "properties": {
+          "bucketSec": {
+            "type": "number"
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "number"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "t",
+                "count"
+              ]
+            }
+          },
+          "spikes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "number"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "chapter": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "t",
+                "count",
+                "chapter"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bucketSec",
+          "buckets",
+          "spikes"
+        ]
+      },
+      "Coaching": {
+        "type": "object",
+        "properties": {
+          "coaching": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "scores": {
+                "type": "object",
+                "properties": {
+                  "clarity": {
+                    "type": "number"
+                  },
+                  "pace": {
+                    "type": "number"
+                  },
+                  "engagement": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "clarity",
+                  "pace",
+                  "engagement"
+                ]
+              },
+              "verdict": {
+                "type": "string"
+              },
+              "tips": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "evidence": {
+                      "type": "string"
+                    },
+                    "atSec": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "suggestion": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "evidence",
+                    "atSec",
+                    "suggestion"
+                  ]
+                }
+              },
+              "promises": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "language": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "audio": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scores",
+              "verdict",
+              "tips",
+              "promises",
+              "language",
+              "audio"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "uploading",
+              "queued",
+              "processing",
+              "done",
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "coaching",
+          "error",
+          "status"
+        ]
+      },
+      "CoachingTrend": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "scores": {
+              "type": "object",
+              "properties": {
+                "clarity": {
+                  "type": "number"
+                },
+                "pace": {
+                  "type": "number"
+                },
+                "engagement": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "clarity",
+                "pace",
+                "engagement"
+              ]
+            }
+          },
+          "required": [
+            "sessionId",
+            "title",
+            "startedAt",
+            "scores"
+          ]
+        }
+      },
+      "Assignment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "guideStatus": {
+            "type": "string",
+            "enum": [
+              "generating",
+              "ready",
+              "failed"
+            ]
+          },
+          "guideError": {
+            "type": "string"
+          },
+          "outline": {
+            "$ref": "#/components/schemas/RubricOutline"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "sessionId",
+          "title",
+          "dueAt",
+          "guideStatus",
+          "guideError",
+          "outline"
+        ]
+      },
+      "RubricOutline": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "asked": {
+                        "type": "string"
+                      },
+                      "requirements": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "asked",
+                      "requirements"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "sections"
+              ]
+            }
+          }
+        },
+        "required": [
+          "questions"
+        ]
+      },
+      "Rubric": {
+        "type": "object",
+        "properties": {
+          "guide": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "asked": {
+                            "type": "string"
+                          },
+                          "requirements": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "expected": {
+                            "type": "string"
+                          },
+                          "givingAway": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "asked",
+                          "requirements",
+                          "expected",
+                          "givingAway"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "sections"
+                  ]
+                }
+              },
+              "instructions": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "questions",
+              "instructions"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "guide",
+          "notes",
+          "locked"
+        ]
+      },
+      "Submission": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "studentNumber": {
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "done",
+              "failed"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "checkCount": {
+            "type": "integer"
+          },
+          "report": {
+            "$ref": "#/components/schemas/HomeworkReport"
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "handedInAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finalStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "processing",
+              "done",
+              "failed",
+              null
+            ],
+            "description": "The AI grade of the hand-in (the four final fields) is sent to the lecturer only"
+          },
+          "finalError": {
+            "type": "string"
+          },
+          "finalReport": {
+            "$ref": "#/components/schemas/HomeworkReport"
+          },
+          "finalTotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "assignmentId",
+          "studentNumber",
+          "studentName",
+          "status",
+          "error",
+          "checkCount",
+          "report",
+          "total",
+          "late",
+          "submittedAt",
+          "reviewedAt",
+          "handedInAt",
+          "files"
+        ]
+      },
+      "HomeworkReport": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "answered": {
+                  "type": "boolean"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "meets": {
+                  "type": "string"
+                },
+                "missing": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "answered",
+                "score",
+                "meets",
+                "missing",
+                "direction"
+              ]
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "score"
+              ]
+            }
+          },
+          "mistakes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "marks",
+          "questions",
+          "mistakes"
+        ]
+      },
+      "SubmissionView": {
+        "type": "object",
+        "properties": {
+          "submission": {
+            "$ref": "#/components/schemas/Submission"
+          },
+          "outline": {
+            "$ref": "#/components/schemas/RubricOutline"
+          },
+          "checksLeft": {
+            "type": "integer"
+          },
+          "commonMistakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommonMistake"
+            }
+          }
+        },
+        "required": [
+          "submission",
+          "outline",
+          "checksLeft",
+          "commonMistakes"
+        ]
+      },
+      "CommonMistake": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "count"
+        ]
+      },
+      "Chart": {
+        "type": "object",
+        "properties": {
+          "graded": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "studentName": {
+                  "type": "string"
+                },
+                "studentNumber": {
+                  "type": "string"
+                },
+                "submissionId": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "number"
+                },
+                "questions": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "sections": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "studentName",
+                "studentNumber",
+                "submissionId",
+                "total",
+                "questions",
+                "sections"
+              ]
+            }
+          }
+        },
+        "required": [
+          "graded",
+          "rows"
+        ]
+      },
+      "Insights": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "submissionCount": {
+            "type": "integer"
+          },
+          "commonMistakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommonMistake"
+            }
+          },
+          "similarPairs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "object",
+                  "properties": {
+                    "submissionId": {
+                      "type": "string"
+                    },
+                    "studentName": {
+                      "type": "string"
+                    },
+                    "studentNumber": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "submissionId",
+                    "studentName",
+                    "studentNumber"
+                  ]
+                },
+                "b": {
+                  "type": "object",
+                  "properties": {
+                    "submissionId": {
+                      "type": "string"
+                    },
+                    "studentName": {
+                      "type": "string"
+                    },
+                    "studentNumber": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "submissionId",
+                    "studentName",
+                    "studentNumber"
+                  ]
+                },
+                "similarity": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "a",
+                "b",
+                "similarity"
+              ]
+            }
+          },
+          "builtAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "submissionCount",
+          "commonMistakes",
+          "similarPairs",
+          "builtAt"
+        ]
+      },
+      "PracticeQuestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "ai"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "question",
+          "source"
+        ]
+      },
+      "PracticeDrafts": {
+        "type": "object",
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "drafts"
+        ]
+      },
+      "Material": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "link"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "title",
+          "kind",
+          "url",
+          "filename",
+          "addedAt"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Liveness",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "System"
+        ],
+        "summary": "Which exports this server offers",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureConfig"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Is the caller an admin",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "admin"
+            ]
+          }
+        ],
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Find users",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/User"
+                      }
+                    }
+                  },
+                  "required": [
+                    "users"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/role": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "admin"
+            ]
+          }
+        ],
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Make a lecturer or student",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "student",
+                      "lecturer"
+                    ]
+                  }
+                },
+                "required": [
+                  "role"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}": {
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "admin"
+            ]
+          }
+        ],
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Delete an account with no activity",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/link": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Link the caller to roster rows by sign-in email; give them a student key",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterLink"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Create a course",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Change the course's code and name",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Delete the course and everything in it (not while a lesson is live)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/roster": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Import a roster",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Excel or CSV, up to 5 MB"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200000
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterImport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/enrollments": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Add one student",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  },
+                  "studentNumber": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 20
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Enrollment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/enrollments/{eid}": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Fix a roster email",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "eid",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Enrollment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Remove a student",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "eid",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/timetable": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Replace the weekly timetable",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weekday": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 6
+                        },
+                        "starts": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 5
+                        },
+                        "ends": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 5
+                        },
+                        "room": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 40
+                        }
+                      },
+                      "required": [
+                        "weekday",
+                        "starts",
+                        "ends"
+                      ]
+                    }
+                  },
+                  "termStart": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "termEnd": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "slots"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Slot"
+                      }
+                    }
+                  },
+                  "required": [
+                    "slots"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ],
+        "summary": "Start a lesson",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "courseId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "courseId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/end": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ],
+        "summary": "End a lesson",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/questions": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ],
+        "summary": "Questions only after class",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paused": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "paused"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/qr": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ],
+        "summary": "Current QR token",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QrTicket"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/attendance": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ],
+        "summary": "Manual approval",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studentNumber": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "studentName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "studentNumber",
+                  "studentName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceRecord"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/export": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ],
+        "summary": "Attendance export",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "xlsx",
+                "csv",
+                "sheets"
+              ]
+            },
+            "required": true,
+            "name": "format",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, or a link to the Google Sheet",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "xlsx"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "csv"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportLink"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/comments/export": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ],
+        "summary": "Questions and comments export",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "xlsx",
+                "csv",
+                "sheets"
+              ]
+            },
+            "required": true,
+            "name": "format",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, or a link to the Google Sheet",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "xlsx"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "csv"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportLink"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkins": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Attendance"
+        ],
+        "summary": "Check in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "deviceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "token",
+                  "deviceId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckIn"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckIn"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance/{id}": {
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Attendance"
+        ],
+        "summary": "Remove a record",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "reason",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceRecord"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/headcounts": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Attendance checks"
+        ],
+        "summary": "Class photo → count and boxes",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "An image, up to 15 MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Headcount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/headcounts/{id}/detect": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Attendance checks"
+        ],
+        "summary": "Run the detection again on the same photo (before a check used it, while the lesson runs)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Headcount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/headcounts/{id}/boxes": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Attendance checks"
+        ],
+        "summary": "Replace the person boxes (before a check used the photo)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "boxes": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Box"
+                    }
+                  }
+                },
+                "required": [
+                  "boxes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Headcount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/challenges": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Attendance checks"
+        ],
+        "summary": "Launch a Visual Ping",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "visual_ping"
+                    ]
+                  },
+                  "headcountId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 50
+                  },
+                  "afterClass": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/challenges/{id}/close": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Attendance checks"
+        ],
+        "summary": "Close a challenge early",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verdicts"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/challenges/{id}/responses": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Attendance checks"
+        ],
+        "summary": "Tap your seat",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tap": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance/{id}/confirm": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Attendance checks"
+        ],
+        "summary": "Keep a flagged record",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceRecord"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/lost": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "\"I'm lost\" (the optional note is a separate anonymous post)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LostOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/confusion": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Confusion level",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Confusion"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/posts": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Ask in a live lesson",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "anonymous": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/posts": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Ask in the course forum",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "anonymous": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}/votes": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Upvote",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}/answered": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Mark answered",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answered": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "answered"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}/answer": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Write an answer",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/feedback/status": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Can I comment",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/feedback": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Anonymous comment",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "clear",
+                      "too_fast",
+                      "too_slow",
+                      "unclear"
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "rating"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "Aggregate (from 3 answers)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/themes": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Live class"
+        ],
+        "summary": "AI grouping of open questions",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Themes"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/polls/drafts": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Polls"
+        ],
+        "summary": "3 AI drafts from a slide",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slide": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "An image of the slide, up to 10 MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollDrafts"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/polls": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Polls"
+        ],
+        "summary": "Create (and open) a poll",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 120
+                    }
+                  },
+                  "correctIndex": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "manual",
+                      "ai"
+                    ],
+                    "default": "manual"
+                  },
+                  "open": {
+                    "type": "boolean"
+                  },
+                  "durationSec": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "question",
+                  "options"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Poll"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/polls/{id}/open": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Polls"
+        ],
+        "summary": "Open a draft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "durationSec": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Poll"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/polls/{id}/close": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Polls"
+        ],
+        "summary": "Close and reveal",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollResults"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/polls/{id}/votes": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Polls"
+        ],
+        "summary": "Vote",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "optionIndex": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  }
+                },
+                "required": [
+                  "optionIndex"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/recordings": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "Start a recording or transcript upload",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "mimeType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100
+                  },
+                  "sizeBytes": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "offsetSec": {
+                    "type": "number",
+                    "minimum": -21600,
+                    "maximum": 21600,
+                    "default": 0
+                  }
+                },
+                "required": [
+                  "filename",
+                  "sizeBytes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedRecording"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recordings/{id}/data": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "Upload a 50 MB chunk",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "required": false,
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "One chunk, up to 50 MB"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Received"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recordings/{id}/complete": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "Queue processing",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted; the work goes on in the background",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recording"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recordings/{id}/timeline": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "Summary timeline with \"I'm lost\" spikes",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeline"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recordings/{id}/coaching": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "The lecturer report",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coaching"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recordings/{id}/coaching/retry": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "Rebuild a failed report",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coaching"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/coaching": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "Report scores across lessons",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachingTrend"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recordings/{id}/publish": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "Publish the summary",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "published": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "published"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recording"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/assignments": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Publish homework",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The homework as a PDF, up to 20 MB"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "dueAt": {
+                    "type": "string"
+                  },
+                  "sessionId": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assignment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/rubric": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "The hidden rubric and notes",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rubric"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Rebuild with new notes",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assignment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/guide/retry": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Retry a failed rubric",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assignment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}": {
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Delete homework",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/checks": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Feedback check",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One PDF, or up to 10 photos; up to 20 MB together"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted; the work goes on in the background",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submission"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/handin": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Final hand-in",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One PDF, or up to 10 photos; up to 20 MB together"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted; the work goes on in the background",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submission"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/submissions/{id}/final/retry": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Retry grading",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submission"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/submissions": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "All students' checks and hand-ins",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Submission"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/submissions/{id}": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "A check or hand-in",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/chart": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Chart of graded hand-ins",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chart"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/insights": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Build common mistakes and similar pairs",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insights"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Homework"
+        ],
+        "summary": "Read them",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insights"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/practice": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lecture page"
+        ],
+        "summary": "Publish a review question",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "manual",
+                      "ai"
+                    ],
+                    "default": "manual"
+                  }
+                },
+                "required": [
+                  "question"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeQuestion"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/practice/drafts": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lecture page"
+        ],
+        "summary": "AI drafts from the slide deck",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deck": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A PDF or an image, up to 50 MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeDrafts"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/practice/{id}": {
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lecture page"
+        ],
+        "summary": "Delete a review question",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/materials": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lecture page"
+        ],
+        "summary": "Add a file or link",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Any file, up to 50 MB"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Material"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/materials/{id}": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lecture page"
+        ],
+        "summary": "Rename a material",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Material"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Lecture page"
+        ],
+        "summary": "Delete material",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

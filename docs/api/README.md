@@ -1,0 +1,133 @@
+# API reference
+
+> Generated from the routes by `npm run contract`; do not edit. Requests and responses in full: [openapi.json](openapi.json), or the page the API serves at `/api/docs`.
+> Signing in, errors and limits: [EDD, API](../07-edd/README.md#api). Why it is generated: [ADR-021](../adr/ADR-021-api-contract.md).
+
+## System
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| GET | `/health` | anyone | Liveness |
+| GET | `/config` | signed in | Which exports this server offers |
+
+## Admin
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| GET | `/me` | signed in | Is the caller an admin |
+| GET | `/admin/users` | admin | Find users |
+| POST | `/admin/users/{id}/role` | admin | Make a lecturer or student |
+| DELETE | `/admin/users/{id}` | admin | Delete an account with no activity |
+
+## Courses
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/me/link` | signed in | Link the caller to roster rows by sign-in email; give them a student key |
+| POST | `/courses` | lecturer | Create a course |
+| PUT | `/courses/{id}` | lecturer | Change the course's code and name |
+| DELETE | `/courses/{id}` | lecturer | Delete the course and everything in it (not while a lesson is live) |
+| POST | `/courses/{id}/roster` | lecturer | Import a roster |
+| POST | `/courses/{id}/enrollments` | lecturer | Add one student |
+| PUT | `/courses/{id}/enrollments/{eid}` | lecturer | Fix a roster email |
+| DELETE | `/courses/{id}/enrollments/{eid}` | lecturer | Remove a student |
+| PUT | `/courses/{id}/timetable` | lecturer | Replace the weekly timetable |
+
+## Lessons
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/sessions` | lecturer | Start a lesson |
+| POST | `/sessions/{id}/end` | lecturer | End a lesson |
+| PUT | `/sessions/{id}/questions` | lecturer | Questions only after class |
+| GET | `/sessions/{id}/qr` | lecturer | Current QR token |
+| POST | `/sessions/{id}/attendance` | lecturer | Manual approval |
+| GET | `/sessions/{id}/export` | lecturer | Attendance export |
+| GET | `/sessions/{id}/comments/export` | lecturer | Questions and comments export |
+
+## Attendance
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/checkins` | signed in | Check in |
+| DELETE | `/attendance/{id}` | lecturer | Remove a record |
+
+## Attendance checks
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/sessions/{id}/headcounts` | lecturer | Class photo → count and boxes |
+| POST | `/headcounts/{id}/detect` | lecturer | Run the detection again on the same photo (before a check used it, while the lesson runs) |
+| PUT | `/headcounts/{id}/boxes` | lecturer | Replace the person boxes (before a check used the photo) |
+| POST | `/sessions/{id}/challenges` | lecturer | Launch a Visual Ping |
+| POST | `/challenges/{id}/close` | lecturer | Close a challenge early |
+| POST | `/challenges/{id}/responses` | signed in | Tap your seat |
+| POST | `/attendance/{id}/confirm` | lecturer | Keep a flagged record |
+
+## Live class
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/sessions/{id}/lost` | signed in | "I'm lost" (the optional note is a separate anonymous post) |
+| GET | `/sessions/{id}/confusion` | lecturer | Confusion level |
+| POST | `/sessions/{id}/posts` | signed in | Ask in a live lesson |
+| POST | `/courses/{id}/posts` | signed in | Ask in the course forum |
+| POST | `/posts/{id}/votes` | signed in | Upvote |
+| POST | `/posts/{id}/answered` | lecturer | Mark answered |
+| POST | `/posts/{id}/answer` | lecturer | Write an answer |
+| GET | `/sessions/{id}/feedback/status` | signed in | Can I comment |
+| POST | `/sessions/{id}/feedback` | signed in | Anonymous comment |
+| GET | `/sessions/{id}/feedback` | lecturer | Aggregate (from 3 answers) |
+| POST | `/sessions/{id}/themes` | lecturer | AI grouping of open questions |
+
+## Polls
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/polls/drafts` | lecturer | 3 AI drafts from a slide |
+| POST | `/sessions/{id}/polls` | lecturer | Create (and open) a poll |
+| POST | `/polls/{id}/open` | lecturer | Open a draft |
+| POST | `/polls/{id}/close` | lecturer | Close and reveal |
+| POST | `/polls/{id}/votes` | signed in | Vote |
+
+## Recordings
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/sessions/{id}/recordings` | lecturer | Start a recording or transcript upload |
+| PUT | `/recordings/{id}/data` | lecturer | Upload a 50 MB chunk |
+| POST | `/recordings/{id}/complete` | lecturer | Queue processing |
+| GET | `/recordings/{id}/timeline` | lecturer | Summary timeline with "I'm lost" spikes |
+| GET | `/recordings/{id}/coaching` | lecturer | The lecturer report |
+| POST | `/recordings/{id}/coaching/retry` | lecturer | Rebuild a failed report |
+| GET | `/courses/{id}/coaching` | lecturer | Report scores across lessons |
+| POST | `/recordings/{id}/publish` | lecturer | Publish the summary |
+
+## Homework
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/courses/{id}/assignments` | lecturer | Publish homework |
+| GET | `/assignments/{id}/rubric` | lecturer | The hidden rubric and notes |
+| PUT | `/assignments/{id}/rubric` | lecturer | Rebuild with new notes |
+| POST | `/assignments/{id}/guide/retry` | lecturer | Retry a failed rubric |
+| DELETE | `/assignments/{id}` | lecturer | Delete homework |
+| POST | `/assignments/{id}/checks` | signed in | Feedback check |
+| POST | `/assignments/{id}/handin` | signed in | Final hand-in |
+| POST | `/submissions/{id}/final/retry` | lecturer | Retry grading |
+| GET | `/assignments/{id}/submissions` | lecturer | All students' checks and hand-ins |
+| GET | `/submissions/{id}` | signed in | A check or hand-in |
+| GET | `/assignments/{id}/chart` | lecturer | Chart of graded hand-ins |
+| POST | `/assignments/{id}/insights` | lecturer | Build common mistakes and similar pairs |
+| GET | `/assignments/{id}/insights` | lecturer | Read them |
+
+## Lecture page
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| POST | `/sessions/{id}/practice` | lecturer | Publish a review question |
+| POST | `/sessions/{id}/practice/drafts` | lecturer | AI drafts from the slide deck |
+| DELETE | `/practice/{id}` | lecturer | Delete a review question |
+| POST | `/sessions/{id}/materials` | lecturer | Add a file or link |
+| PUT | `/materials/{id}` | lecturer | Rename a material |
+| DELETE | `/materials/{id}` | lecturer | Delete material |
