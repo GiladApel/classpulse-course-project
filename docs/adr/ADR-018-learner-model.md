@@ -28,10 +28,12 @@ The constraints are strict:
   | Signal | Flags when | Sentence |
   |---|---|---|
   | Attendance trend | 3 or more of the last 4 lessons missed | "החסיר/ה 3 מ-4 השיעורים האחרונים" |
-  | Weak concept | Mastery < 0.4 on a concept taught 2 or more weeks ago | "40% במושג 'בחירה חמדנית'" |
+  | Weak concept | Mastery < 0.4, from at least 2 answers, on a concept taught 2 or more weeks ago | "שליטה נמוכה ב'בחירה חמדנית': 35%" |
   | Homework | A due homework not handed in, or a graded total < 55 | "לא הגיש/ה את תרגיל 2" |
 
   - **"I'm lost" is not a signal.** The P1 version listed it. The student's screen says the tap is completely anonymous, so a line that names them for it would break that promise (corrected in P2). It counts only for the whole class.
+  - **An estimate needs two answers** (added in P4). Before any answer the model says 0.3, below the threshold, so without this every quiet student would be "weak". The same limit holds for the student's own map and the class average.
+  - **Only lessons where attendance was taken count** (added in P4), and only from the day the student joined the course.
   - A student is flagged when two signals fire, or when attendance fires alone.
   - The alert lists every sentence that fired.
   - Thresholds live in one place and are documented in the EDD.
@@ -50,4 +52,5 @@ The constraints are strict:
 - A privacy impact assessment (D-14) covers this feature before it is released. It sets who sees what, retention, and that students see their own map only.
 
 ## Evidence
-To be recorded in P4 (property-based and E2E tests) and P8 (pilot comparison in the pilot report, D-16).
+- **P4, 2027-01-01.** Property-based tests on the estimator and the rules, an HTTP suite, and an integration test on a real PocketBase that goes from check-ins and votes to the flag and its sentences (TC-097 … TC-103). In the E2E scenario a student who answers wrong and misses three lessons appears with the right reasons, and the two others do not.
+- The tests show that the rules do what this page says. Whether the thresholds are *right* is not known yet: that needs a real class, P8 (the pilot report, D-16).

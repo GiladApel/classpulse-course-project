@@ -81,6 +81,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 - Touch targets of at least 44 px on a phone, small buttons included; a visible focus ring on everything interactive; no browser `confirm`/`prompt`.
 - Progressive disclosure: a screen shows its content, and forms open in a dialog from one small button in the section's heading (a new poll, a practice question, a material, students, the course's details). The question box is one line until it is tapped. An explanation shows only where a list is still empty. Settings and rare actions (ending the lesson, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
 - The Course Copilot is one white button in the bottom corner of the course page and of a lesson that is not live; the page leaves free room under its content, so the button covers nothing. It is the only control that floats.
+- Mastery and the early warning add no tab: one line in the course's row on the lecturer home, one card above the lessons, one section under "ניהול", and one card for the student. Each card is left out when it has nothing to say, and the details open in a dialog.
 - Every tab row fits a 390 px phone without scrolling sideways. The student's lesson page has three tabs (שיעור, חומרים, שיעורי בית): their attendance is a line at the top of "שיעור", above the poll, "I'm lost" and the questions. The lecturer's has four (נוכחות, שאלות וסקרים, חומרים, שיעורי בית); the course page has four for the lecturer, with the roster and the timetable together under "ניהול".
 - One word per concept:
 
@@ -120,9 +121,12 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | The Course Copilot: its button and its panel | שאלו את החומר |
 | The Copilot found nothing / the lecturer's topics of the week | לא מצאתי את זה בחומר שפורסם בקורס. / מה הסטודנטים שאלו השבוע |
 | A flagged check-in | לבדיקה |
+| Students the early warning names (lecturer home row, course page) / the dialog behind it | 3 סטודנטים צריכים תשומת לב / איך הכיתה |
+| The student's own concept map; its three levels | מה כבר יושב לי; כדאי לחזור, בדרך, יושב טוב |
+| The concept list and the questions matched to it (in ניהול) | מושגי הקורס / רשימת המושגים / שיוך שאלות |
 
 ### 2.2 HTTP layer (`apps/api/src/http`)
-One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Copilot, Admin). Each route is declared with its schemas (`contract.ts`, `schemas.ts`): they check the request, type the response and produce the OpenAPI document ([ADR-021](adr/ADR-021-api-contract.md)). The layer also resolves the PocketBase token to a user, guards roles per route and maps domain errors to HTTP status codes. Holds no business rules.
+One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Copilot, Learning, Admin). Each route is declared with its schemas (`contract.ts`, `schemas.ts`): they check the request, type the response and produce the OpenAPI document ([ADR-021](adr/ADR-021-api-contract.md)). The layer also resolves the PocketBase token to a user, guards roles per route and maps domain errors to HTTP status codes. Holds no business rules.
 
 ### 2.3 Attendance (`attendance/`)
 Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`), manual approval, and the attendance export (`AttendanceExportService`).
@@ -140,7 +144,7 @@ Headcount from a class photo and the lecturer's corrections to its boxes, the ch
 Recording upload and processing into a summary and a lecturer report (`RecordingPipeline`, `LessonSignals`), homework rubric, checks, hand-ins and grading (`HomeworkAnalysisService`, `ScoreCalculator`, `Fingerprinter`, `SimilarityAnalyzer`, `TextExtractor`), materials and practice questions (`MaterialService`, `PracticeService`).
 
 ### 2.8 AI (`ai/`)
-The only place that talks to a model. `LLMProvider` (Strategy) with `GeminiProvider` and `MockProvider`, chosen by `LLMProviderFactory`. When the model cannot count a class photo, `FallbackPeopleCounter` hands it to `FaceCounter`, a face detector that runs on the server ([ADR-014](adr/ADR-014-face-count-fallback.md)). One class per task owns its prompt, JSON schema and output validation: `PeopleDetector`, `McqGenerator`, `FeedClusterer`, `LectureSummarizer`, `LectureCoach`, `HomeworkGuideGenerator`, `HomeworkReviewer`, `PracticeQuestionGenerator`, `HomeworkGuard`, `CourseTutor`. `EmbeddingProvider` is a second port, for the vectors of the Copilot's search.
+The only place that talks to a model. `LLMProvider` (Strategy) with `GeminiProvider` and `MockProvider`, chosen by `LLMProviderFactory`. When the model cannot count a class photo, `FallbackPeopleCounter` hands it to `FaceCounter`, a face detector that runs on the server ([ADR-014](adr/ADR-014-face-count-fallback.md)). One class per task owns its prompt, JSON schema and output validation: `PeopleDetector`, `McqGenerator`, `FeedClusterer`, `LectureSummarizer`, `LectureCoach`, `HomeworkGuideGenerator`, `HomeworkReviewer`, `PracticeQuestionGenerator`, `HomeworkGuard`, `CourseTutor`, `ConceptTagger`. `EmbeddingProvider` is a second port, for the vectors of the Copilot's search.
 
 ### 2.9 Infrastructure (`infra/`)
 Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadsheet exporters (xlsx, CSV, Google Sheets), photo normalising (`ImageProcessor`, sharp), chunked uploads (`UploadStore`), the background job queue (`BackgroundQueue`), per-key locks (`KeyedLock`) and time (`Clock`).
@@ -169,8 +173,8 @@ flowchart LR
 ### 2.11 Learning events (`events/`, built in P2)
 An action and its event are written together, in one PocketBase batch, by `createWithEvent` and `updateWithEvent` on the repositories. Consumers read the log; nothing runs on an event during the action ([ADR-019](adr/ADR-019-learning-events.md), [EDD-Events](07-edd/events.md)).
 
-### 2.12 Learning model (`learning/`, P4–P5)
-`ConceptCatalog` holds a course's concepts and the tags on questions and homework sections. `MasteryEstimator` (Bayesian Knowledge Tracing) and `RiskAssessor` (named rules, each with a sentence) are pure functions of the events ([ADR-018](adr/ADR-018-learner-model.md)). `PracticeScheduler` picks the day's questions.
+### 2.12 Learning model (`learning/`, built in P4; practice follows in P5)
+`ConceptMap` holds a course's concepts and the questions that exercise them: the AI proposes both, the lecturer decides. `CourseInsights` reads the learning events when someone looks, and hands each student's answers to `MasteryEstimator` (Bayesian Knowledge Tracing) and their attendance, mastery and homework to `RiskAssessor` (named rules, each with a sentence). Both are pure functions, and no estimate about a student is stored ([ADR-018](adr/ADR-018-learner-model.md), [EDD-Learning](07-edd/learning.md), [privacy assessment](12-privacy-assessment.md)). `PracticeScheduler` will pick the day's questions (P5).
 
 ### 2.13 Course Copilot (`copilot/`, built in P3)
 `CourseLibrary` keeps a searchable copy of a course's published material, cut into passages with their source, and is told by the services that publish when a lesson changed. `CourseIndex` ranks the passages by keywords and by meaning. `HomeworkGuard` recognises a question about open homework, and `CourseCopilot` answers with sources, guides, or says the material does not cover it ([ADR-017](adr/ADR-017-course-retrieval.md), [EDD-Copilot](07-edd/copilot.md)).
@@ -211,6 +215,9 @@ erDiagram
   SESSIONS ||--o{ PRACTICE_QUESTIONS : "review"
   COURSES ||--o{ COURSE_PASSAGES : "Copilot index"
   COURSES ||--o{ COPILOT_QUESTIONS : "asked"
+  COURSES ||--o{ CONCEPTS : "teaches"
+  COURSES ||--o{ CONCEPT_TAGS : "questions"
+  CONCEPTS }o--o{ CONCEPT_TAGS : "exercised by"
   FEED_POSTS ||--o{ POST_VOTES : "upvotes"
   ASSIGNMENTS ||--o{ SUBMISSIONS : "checks, hand-ins"
   ASSIGNMENTS ||--o| ASSIGNMENT_INSIGHTS : "analysis"

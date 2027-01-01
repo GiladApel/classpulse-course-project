@@ -131,6 +131,7 @@ Every task class owns its prompt and JSON schema, and validates the reply before
 | `LectureCoach` | `coach_lecture` | the same source + class signals → scores, tips, promises, language, audio | Scores clamped to 1–5; at most 5 tips; a time of −1 means unknown; no audio notes for a transcript |
 | `HomeworkGuideGenerator` | `generate_homework_guide` | homework PDF + lecturer notes → rubric | IDs (`q1`, `q1.2`) assigned by code, never by the model; ≤ 20 questions, ≤ 12 sections each; notes ≤ 3000 characters |
 | `HomeworkReviewer` | `review_homework_solution` | rubric + solution → one mark per section | Exactly one mark per rubric section in order; unknown ids dropped; a missing section is unanswered (0); an answered 0 becomes 1. `commonMistakes` (task `aggregate_mistakes`) merges the per-student mistakes into class-wide ones |
+| `ConceptTagger` | `tag_concepts` | up to 30 questions + the accepted concepts → the concepts each question tests | Unknown keys are dropped, at most three concepts are kept, and a question the model skipped has none |
 | `HomeworkGuard` | `guard_homework` | open homework sections + a question → the section it is after, or none | A section id it was not given still counts as homework |
 | `CourseTutor` | `answer_question`, `guide_homework` | passages + a question → answer and citations, or "not covered" | An answer must cite at least one passage, and only passages it was given ([EDD-Copilot](copilot.md)) |
 

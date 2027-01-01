@@ -37,7 +37,7 @@ Three properties matter:
 - PocketBase's batch API is turned on. It follows the same access rules as single requests, and nginx does not expose it, since only the API uses it.
 - The event is part of the action's transaction, so an event the schema refuses would refuse the action too. The event types are checked by the compiler and by integration tests for that reason.
 - Deleting a lesson, a course or a homework deletes its events. A student's export and deletion (FR-EV-03, P7) work on the `actor` field.
-- Lessons held before P2 have no events. They are backfilled in P4, when the first consumer needs them.
+- Lessons held before P2 have no events. `npm run backfill:events -w apps/api` rebuilds them from the actions' own records (built in P4, when the first consumer needed them): check-ins, poll answers, and the latest check and hand-in of each homework. "I'm lost" taps are not rebuilt, since nothing reads them by student.
 - The "I'm lost" event must never reach the lecturer with a name: the student's screen promises that the tap is anonymous. ADR-018 was corrected accordingly.
 
 ## Evidence
