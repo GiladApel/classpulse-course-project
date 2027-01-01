@@ -5,7 +5,7 @@ import { LiveDot } from './ui';
 /** The one big card at the top of a home screen when a lesson is running: where the student or lecturer goes next. */
 export default function LiveLessonLink({ to, label, title, action }: { to: string; label: string; title: string; action: string }) {
   return (
-    <Link to={to} className="flex items-center justify-between gap-3 rounded-2xl bg-accent p-5 text-white hover:bg-accent-hover">
+    <Link to={to} data-variant="primary" className="flex items-center justify-between gap-3 rounded-2xl bg-accent p-5 text-white hover:bg-accent-hover">
       <span className="min-w-0">
         <span className="flex items-center gap-2 text-sm text-zinc-300">
           <LiveDot /> {label}

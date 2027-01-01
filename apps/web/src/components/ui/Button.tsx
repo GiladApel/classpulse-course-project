@@ -33,6 +33,7 @@ export function Button({ variant = 'primary', size = 'md', icon: Icon, loading, 
   const Shown = loading ? Loader2 : Icon;
   return (
     <button
+      data-variant={variant}
       className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -54,7 +55,7 @@ export function IconButton({
   ...rest
 }: Omit<ComponentPropsWithRef<'button'>, 'children'> & { icon: LucideIcon; label: string; variant?: Variant; iconClassName?: string }) {
   return (
-    <button aria-label={label} title={label} className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors ${VARIANTS[variant]} ${className}`} {...rest}>
+    <button data-variant={variant} aria-label={label} title={label} className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors ${VARIANTS[variant]} ${className}`} {...rest}>
       <Icon aria-hidden className={`size-5 ${iconClassName}`} />
     </button>
   );

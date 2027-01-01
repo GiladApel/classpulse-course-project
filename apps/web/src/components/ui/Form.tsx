@@ -55,6 +55,7 @@ export function FilePicker({
   return (
     <label
       htmlFor={id}
+      data-variant={variant}
       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${PICKER[variant]} ${off ? 'pointer-events-none opacity-60' : ''}`}
     >
       <Shown aria-hidden className={`size-[1.15em] ${busy ? 'animate-spin' : ''}`} />
