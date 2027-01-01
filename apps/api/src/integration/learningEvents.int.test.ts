@@ -37,8 +37,6 @@ describe('Integration: learning events against real PocketBase (ADR-019)', () =>
       ['answered', 'poll', poll.id],
     ]);
     expect(lesson[2].result).toEqual({ correct: true });
-    expect((await h.call(h.lecturer, 'DELETE', `/attendance/${recordId}`)).status).toBe(200);
-    expect((await eventsOf(`session = "${sessionId}" && actor = "${number(dana)}"`)).at(-1)).toMatchObject({ verb: 'removed', object_id: sessionId });
 
     const form = new FormData();
     form.set('title', 'תרגיל');
@@ -59,6 +57,10 @@ describe('Integration: learning events against real PocketBase (ADR-019)', () =>
     // Deleting the homework takes its events along.
     await h.call(h.lecturer, 'DELETE', `/assignments/${homework.id}`);
     expect(await eventsOf(`object_id = "${homework.id}"`)).toEqual([]);
+
+    // Last, because a removed check-in also ends a walk-in student's membership of the course.
+    expect((await h.call(h.lecturer, 'DELETE', `/attendance/${recordId}`)).status).toBe(200);
+    expect((await eventsOf(`session = "${sessionId}" && actor = "${number(dana)}"`)).at(-1)).toMatchObject({ verb: 'removed', object_id: sessionId });
   });
 
   it('the action and its event are written together or not at all', async () => {
