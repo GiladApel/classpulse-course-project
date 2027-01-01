@@ -8,7 +8,7 @@ import { type PollRecord, tally, useLiveRecords, votesText } from '../lib/useLiv
 import { FeedBoard } from './Feed';
 import PollBars from './PollBars';
 import PollTimer from './PollTimer';
-import { Badge, Button, Card, ErrorText, Field, FilePicker, IconButton, inputClass, Section } from './ui';
+import { Badge, Button, Card, Dialog, ErrorText, Field, FilePicker, IconButton, inputClass, Section } from './ui';
 
 interface Draft {
   question: string;
@@ -28,25 +28,25 @@ const MAX_OPTIONS = 6;
 export default function EngagementPanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
   const pause = useAction();
   const toggle = () => pause.run(() => api.put(`/sessions/${sessionId}/questions`, { paused: !paused }));
+  if (!active) return <FeedBoard scope={{ sessionId }} />;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="flex flex-col gap-4">
-        {active && <ConfusionCard sessionId={sessionId} />}
-        <PollManager sessionId={sessionId} active={active} />
+        <ConfusionCard sessionId={sessionId} />
+        <PollManager sessionId={sessionId} />
       </div>
       <div className="flex flex-col gap-4">
         <ErrorText>{pause.error}</ErrorText>
         <FeedBoard
           scope={{ sessionId }}
           status={
-            active &&
             paused && (
               <Badge tone="warn" icon={Lock}>
                 שאלות מושהות
               </Badge>
             )
           }
-          more={active ? [{ label: paused ? 'פתיחת שאלות' : 'שאלות רק אחרי השיעור', icon: paused ? LockOpen : Lock, onSelect: toggle }] : []}
+          more={[{ label: paused ? 'פתיחת שאלות' : 'שאלות רק אחרי השיעור', icon: paused ? LockOpen : Lock, onSelect: toggle }]}
           className="flex-1"
         />
       </div>
@@ -100,7 +100,8 @@ function ConfusionCard({ sessionId }: { sessionId: string }) {
   );
 }
 
-function PollManager({ sessionId, active }: { sessionId: string; active: boolean }) {
+/** The open poll, or one button that starts a new one: from a slide, a picture or by hand, all in its dialog. */
+function PollManager({ sessionId }: { sessionId: string }) {
   const polls = useLiveRecords<PollRecord>('polls', pb.filter('session = {:s}', { s: sessionId }));
   // Only the open poll; closed ones are listed below the panel (ForumTab) and on the projector.
   const shown = polls.find((p) => p.status === 'open');
@@ -111,9 +112,17 @@ function PollManager({ sessionId, active }: { sessionId: string; active: boolean
   // The lecturer's example was "close it after two minutes"; 0 = close by hand.
   const [durationSec, setDurationSec] = useState(120);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [creating, setCreating] = useState(false);
   const [task, setTask] = useState<'' | 'drafts' | 'launch' | 'close'>('');
-  const { run, error } = useAction();
+  const { run, error, setError } = useAction();
   const busy = task !== '';
+
+  const closeDialog = () => {
+    setCreating(false);
+    setError('');
+    setEditing(null);
+    setDrafts([]);
+  };
 
   const go = (label: typeof task, fn: () => Promise<unknown>) => {
     setTask(label);
@@ -124,8 +133,7 @@ function PollManager({ sessionId, active }: { sessionId: string; active: boolean
     go('launch', async () => {
       const p = await api.post<{ id: string; correctIndex: number | null }>(`/sessions/${sessionId}/polls`, { ...body, open: true, ...(durationSec ? { durationSec } : {}) });
       setAnswers((a) => ({ ...a, [p.id]: p.correctIndex }));
-      setEditing(null);
-      setDrafts([]);
+      closeDialog();
     });
 
   const fromSlide = (file: File) => {
@@ -142,43 +150,48 @@ function PollManager({ sessionId, active }: { sessionId: string; active: boolean
   };
 
   return (
-    <Section title="סקר בכיתה" className="flex-1">
-      <div className="flex flex-col gap-4">
-        {shown && (
-          <div className="rounded-xl border border-zinc-200 p-3">
-            <div className="mb-3 flex items-start justify-between gap-2">
-              <p className="font-medium">{shown.question}</p>
-              <Badge tone="dark">
-                פתוח · {votesText(votes.length)} <PollTimer closesAt={shown.closes_at} className="ms-1" />
-              </Badge>
-            </div>
-            {/* The lecturer sees the answer marked; students and the projector see it only after close. */}
-            <PollBars options={shown.options} counts={tally(shown.options, votes)} correctIndex={answers[shown.id] ?? -1} />
-            <Button className="mt-3 w-full" loading={task === 'close'} onClick={() => close(shown.id)}>
-              סגירה וחשיפת התשובה
-            </Button>
+    <Section
+      title="סקר בכיתה"
+      className="flex-1"
+      actions={
+        <Button variant="secondary" size="sm" icon={Plus} onClick={() => setCreating(true)}>
+          סקר חדש
+        </Button>
+      }
+    >
+      {shown ? (
+        <div className="rounded-xl border border-zinc-200 p-3">
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <p className="font-medium">{shown.question}</p>
+            <Badge tone="dark">
+              פתוח · {votesText(votes.length)} <PollTimer closesAt={shown.closes_at} className="ms-1" />
+            </Badge>
           </div>
-        )}
+          {/* The lecturer sees the answer marked; students and the projector see it only after close. */}
+          <PollBars options={shown.options} counts={tally(shown.options, votes)} correctIndex={answers[shown.id] ?? -1} />
+          <Button variant="secondary" className="mt-3 w-full" loading={task === 'close'} onClick={() => close(shown.id)}>
+            סגירה וחשיפת התשובה
+          </Button>
+        </div>
+      ) : (
+        <p className="text-sm text-zinc-600">אין סקר פתוח.</p>
+      )}
+      {!creating && <ErrorText>{error}</ErrorText>}
 
-        {active && !editing && (
+      <Dialog open={creating} onClose={closeDialog} title="סקר חדש">
+        {!editing && drafts.length === 0 && (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-zinc-600">צלמו את השקף או העלו תמונה שלו: ה-AI יציע 3 שאלות, תבחרו אחת ותפתחו אותה לסטודנטים.</p>
             {/* Two pickers: "capture" forces the camera on phones, so the gallery or the computer needs its own. */}
-            <div className="grid grid-cols-2 gap-2">
-              <FilePicker label="צילום שקף" icon={Camera} accept="image/*" capture="environment" onFile={fromSlide} disabled={busy} variant="primary" />
-              <FilePicker label="העלאת תמונה" icon={ImageUp} accept="image/*" onFile={fromSlide} disabled={busy} />
-            </div>
-            <Button variant="ghost" icon={Pencil} onClick={() => setEditing({ question: '', options: ['', ''], correctIndex: null, source: 'manual' })} disabled={busy}>
+            <FilePicker label="צילום שקף" icon={Camera} accept="image/*" capture="environment" onFile={fromSlide} disabled={busy} />
+            <FilePicker label="העלאת תמונה" icon={ImageUp} accept="image/*" onFile={fromSlide} disabled={busy} />
+            <Button variant="secondary" icon={Pencil} onClick={() => setEditing({ question: '', options: ['', ''], correctIndex: null, source: 'manual' })} disabled={busy}>
               כתיבת שאלה ידנית
             </Button>
-            {task === 'drafts' && (
-              <p role="status" className="text-sm text-zinc-600">
-                ה-AI מכין 3 שאלות…
-              </p>
-            )}
+            <p role="status" className="text-sm text-zinc-600">
+              {task === 'drafts' ? 'ה-AI מכין 3 שאלות…' : 'משקף או מתמונה ה-AI מציע 3 שאלות, ואתם בוחרים אחת.'}
+            </p>
           </div>
         )}
-
         {drafts.length > 0 && !editing && (
           <ul className="flex flex-col gap-2" aria-label="הצעות לשאלות">
             {drafts.map((d, i) => (
@@ -191,7 +204,6 @@ function PollManager({ sessionId, active }: { sessionId: string; active: boolean
             ))}
           </ul>
         )}
-
         {editing && (
           <div className="flex flex-col gap-3">
             <Field label="השאלה">
@@ -245,7 +257,7 @@ function PollManager({ sessionId, active }: { sessionId: string; active: boolean
           </div>
         )}
         <ErrorText>{error}</ErrorText>
-      </div>
+      </Dialog>
     </Section>
   );
 }

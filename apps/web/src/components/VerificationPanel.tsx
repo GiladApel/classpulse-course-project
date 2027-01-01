@@ -205,7 +205,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
           !editing && (
             <div className="flex flex-wrap items-center gap-2">
               {active && (
-                <Button variant={mismatch ? 'primary' : 'secondary'} onClick={() => launch()} disabled={busy}>
+                <Button variant="secondary" onClick={() => launch()} disabled={busy}>
                   בדיקה ויזואלית · 45 ש׳
                 </Button>
               )}
@@ -228,7 +228,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
                       <b className="tabular-nums">{editing.length}</b> מסומנים. הקישו על אדם בלי ריבוע כדי להוסיף, גררו כדי לצייר ריבוע בגודל שלכם, או הקישו על ריבוע כדי להסיר אותו.
                     </p>
                     <span className="flex gap-2">
-                      <Button size="sm" icon={Check} onClick={saveBoxes} loading={busy}>
+                      <Button variant="secondary" size="sm" icon={Check} onClick={saveBoxes} loading={busy}>
                         שמירה
                       </Button>
                       <Button size="sm" variant="secondary" onClick={stopEditing}>
