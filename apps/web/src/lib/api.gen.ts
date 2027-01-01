@@ -3638,8 +3638,8 @@ export interface paths {
         /** Upload a 50 MB chunk */
         put: {
             parameters: {
-                query?: {
-                    offset?: number | null;
+                query: {
+                    offset: number | null;
                 };
                 header?: never;
                 path: {
@@ -5588,7 +5588,7 @@ export interface components {
             skipped: {
                 line: number;
                 /** @enum {string} */
-                reason: "NO_EMAIL_OR_ID" | "BAD_EMAIL" | "DUPLICATE";
+                reason: "NO_EMAIL_OR_ID" | "BAD_EMAIL" | "DUPLICATE" | "ASSISTANT";
                 text: string;
             }[];
             updated: number;

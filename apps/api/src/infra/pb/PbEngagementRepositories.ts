@@ -118,6 +118,11 @@ export class PbPollRepository extends PbRepository<Poll> implements PollReposito
     return (await this.col.getFullList({ filter: this.pb.filter('session = {:s}', { s: sessionId }), sort: 'created_at' })).map((r) => this.toEntity(r));
   }
 
+  async lessonsWithPoll(courseId: string) {
+    const rows = await this.col.getFullList({ filter: this.pb.filter("session.course = {:c} && opened_at != ''", { c: courseId }), fields: 'session' });
+    return new Set(rows.map((r) => r.session as string));
+  }
+
   async listOpenExpired(now: Date) {
     const filter = this.pb.filter("status = 'open' && closes_at != '' && closes_at <= {:now}", { now: now.toISOString().replace('T', ' ') });
     return (await this.col.getFullList({ filter })).map((r) => this.toEntity(r));

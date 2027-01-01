@@ -70,7 +70,7 @@ export class ContentController {
         ...staff,
         tags: ['Recordings'],
         summary: 'Upload a 50 MB chunk',
-        request: { params: Id, query: z.object({ offset: z.coerce.number().int().min(0) }), body: { required: true, content: { 'application/octet-stream': { schema: file('One chunk, up to 50 MB') } } } },
+        request: { params: Id, query: z.object({ offset: z.coerce.number().int().min(0).openapi({ param: { name: 'offset', in: 'query', required: true } }) }), body: { required: true, content: { 'application/octet-stream': { schema: file('One chunk, up to 50 MB') } } } },
         responses: ok(S.Received),
       }),
       async (c) => {

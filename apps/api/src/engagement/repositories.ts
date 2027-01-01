@@ -21,6 +21,8 @@ export interface PostVoteRepository {
 export interface PollRepository extends Repository<Poll> {
   findOpenBySession(sessionId: string): Promise<Poll | null>;
   listBySession(sessionId: string): Promise<Poll[]>;
+  /** Which of the course's lessons had a poll that students could answer. */
+  lessonsWithPoll(courseId: string, sessionIds: string[]): Promise<Set<string>>;
   listOpenExpired(now: Date): Promise<Poll[]>;
 }
 

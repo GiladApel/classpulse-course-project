@@ -52,6 +52,10 @@ export class InMemoryPollRepository extends InMemoryRepository<Poll> implements 
     return this.all().filter((p) => p.sessionId === sessionId);
   }
 
+  async lessonsWithPoll(_courseId: string, sessionIds: string[]) {
+    return new Set(this.all().filter((p) => p.openedAt && sessionIds.includes(p.sessionId)).map((p) => p.sessionId));
+  }
+
   async listOpenExpired(now: Date) {
     return this.all().filter((p) => p.status === 'open' && p.closesAt && p.closesAt <= now);
   }

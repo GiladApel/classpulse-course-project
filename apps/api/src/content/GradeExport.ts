@@ -1,4 +1,5 @@
 import type { UserRepository } from '../admin/types.js';
+import { isStaff } from '../attendance/CourseStaff.js';
 import type { EnrollmentRepository } from '../attendance/repositories.js';
 import type { Course } from '../attendance/types.js';
 import type { Clock } from '../infra/Clock.js';
@@ -12,7 +13,7 @@ const STUDENT_ID = /^\d{9}$/;
 /**
  * A course's homework grades as the CSV that Moodle's grade import reads (FR-IN-03): a row per student with the email and
  * the ID to match by, and a column per homework. The header names are Moodle's own. An ungraded hand-in is an empty cell,
- * which Moodle leaves as it is.
+ * which Moodle leaves as it is. A roster row whose student never signed in has nothing to export.
  */
 export class GradeExport {
   constructor(
@@ -34,9 +35,10 @@ export class GradeExport {
     if (graded.length === 0) throw new DomainError('NO_GRADES', 'עוד אין בקורס ציונים של שיעורי בית');
 
     const roster = new Map((await this.enrollments.listByCourse(course.id)).filter((e) => e.studentNumber).map((e) => [e.studentNumber, e.email]));
-    const students = [...new Set([...roster.keys(), ...graded.flatMap((g) => [...g.totals.keys()])])].sort();
-    const accounts = new Map((await this.users.listByStudentNumbers(students)).map((u) => [u.studentNumber, u.email]));
-    const rows = students.map((s) => [roster.get(s) || accounts.get(s) || '', STUDENT_ID.test(s) ? s : '', ...graded.map((g) => g.totals.get(s) ?? '')]);
+    const everyone = [...new Set([...roster.keys(), ...graded.flatMap((g) => [...g.totals.keys()])])].sort();
+    const accounts = new Map((await this.users.listByStudentNumbers(everyone)).map((u) => [u.studentNumber, u]));
+    const students = everyone.filter((s) => !isStaff(course, accounts.get(s)?.id ?? ''));
+    const rows = students.map((s) => [roster.get(s) || accounts.get(s)?.email || '', STUDENT_ID.test(s) ? s : '', ...graded.map((g) => g.totals.get(s) ?? '')]);
     return this.csv.export({ name: 'grades', headers: ['Email address', 'ID number', ...graded.map((g) => g.title)], rows }, { title: 'Moodle', courseName: course.name, startedAt: this.clock.now() });
   }
 }

@@ -43,7 +43,7 @@ export class CourseService {
     private readonly sessions: Pick<SessionRepository, 'listByCourse'>,
     private readonly parser: Pick<RosterParser, 'fromText' | 'fromFile'>,
     private readonly linker: Pick<StudentLinker, 'linkRow'>,
-    private readonly users: Pick<UserRepository, 'listByStudentNumbers'>,
+    private readonly users: Pick<UserRepository, 'get' | 'listByStudentNumbers'>,
     private readonly clock: Clock,
   ) {}
 
@@ -76,8 +76,9 @@ export class CourseService {
    * action). A row whose email belongs to a user who has already signed in is linked at once.
    */
   async importRoster(course: Course, source: { text: string } | { file: Buffer }): Promise<RosterImport> {
-    const parsed = 'text' in source ? this.parser.fromText(source.text) : this.parser.fromFile(source.file);
-    if (parsed.rows.length === 0) throw new DomainError('EMPTY_ROSTER', 'לא נמצאו בקובץ כתובות מייל או מספרי סטודנט');
+    const assistants = await this.assistantKeys(course);
+    const parsed = 'text' in source ? this.parser.fromText(source.text, assistants) : this.parser.fromFile(source.file, assistants);
+    if (parsed.rows.length === 0 && !parsed.skipped.some((s) => s.reason === 'ASSISTANT')) throw new DomainError('EMPTY_ROSTER', 'לא נמצאו בקובץ כתובות מייל או מספרי סטודנט');
     const result: RosterImport = { added: 0, updated: 0, skipped: parsed.skipped };
     for (const row of parsed.rows) {
       const existing = await this.findRow(course.id, row);
@@ -106,6 +107,7 @@ export class CourseService {
     const row: RosterRow = { email, studentNumber, name: (input.name ?? '').trim() };
     const existing = await this.findRow(course.id, row);
     if (existing) return existing;
+    await this.refuseAssistant(course, row);
     return this.linker.linkRow(await this.enrollments.create({ courseId: course.id, ...row, addedAt: this.clock.now() }));
   }
 
@@ -117,12 +119,24 @@ export class CourseService {
     if (next === row.email) return row;
     const clash = await this.enrollments.findByCourseAndEmail(course.id, next);
     if (clash) throw new ConflictError('EMAIL_IN_ROSTER', 'המייל הזה כבר ברשימת הקורס');
+    await this.refuseAssistant(course, { email: next });
     // The row now belongs to whoever signs in with the new email, so a link to the old one is dropped.
     return this.linker.linkRow(await this.enrollments.update(row.id, { email: next, studentNumber: row.email ? '' : row.studentNumber }));
   }
 
   async unenroll(course: Course, enrollmentId: string): Promise<void> {
     await this.enrollments.delete((await this.ownRow(course, enrollmentId)).id);
+  }
+
+  /** The emails and student keys of the course's assistants. An assistant sees the grades, so nobody is also a student. */
+  private async assistantKeys(course: Course): Promise<Set<string>> {
+    const users = await Promise.all(course.assistantIds.map((id) => this.users.get(id)));
+    return new Set(users.flatMap((u) => (u ? [normalizeEmail(u.email), u.studentNumber] : [])).filter(Boolean));
+  }
+
+  private async refuseAssistant(course: Course, row: Partial<RosterRow>): Promise<void> {
+    const assistants = await this.assistantKeys(course);
+    if (assistants.has(row.email ?? '') || assistants.has(row.studentNumber ?? '')) throw new ConflictError('IS_ASSISTANT', 'זה מתרגל/ת בקורס. כדי להוסיף לרשימת הסטודנטים, הסירו קודם מהמתרגלים');
   }
 
   private async findRow(courseId: string, row: RosterRow): Promise<Enrollment | null> {

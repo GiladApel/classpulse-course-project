@@ -187,7 +187,8 @@
                   "enum": [
                     "NO_EMAIL_OR_ID",
                     "BAD_EMAIL",
-                    "DUPLICATE"
+                    "DUPLICATE",
+                    "ASSISTANT"
                   ]
                 }
               },
@@ -5890,7 +5891,7 @@
               ],
               "minimum": 0
             },
-            "required": false,
+            "required": true,
             "name": "offset",
             "in": "query"
           }

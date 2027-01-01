@@ -2,6 +2,7 @@ import type { UserRepository } from '../admin/types.js';
 import type { AttendanceRepository, CourseRepository, EnrollmentRepository, SessionRepository } from '../attendance/repositories.js';
 import type { Session } from '../attendance/types.js';
 import type { AssignmentRepository, SubmissionRepository } from '../content/repositories.js';
+import type { PollRepository } from '../engagement/repositories.js';
 import type { LearningEvent } from '../events/types.js';
 import type { Clock } from '../infra/Clock.js';
 import { isStaff } from '../attendance/CourseStaff.js';
@@ -103,6 +104,7 @@ export class CourseInsights {
     private readonly assignments: Pick<AssignmentRepository, 'listByCourse'>,
     private readonly submissions: Pick<SubmissionRepository, 'listHandIns'>,
     private readonly quiz: Pick<QuizQuestionRepository, 'listByCourse'>,
+    private readonly polls: Pick<PollRepository, 'lessonsWithPoll'>,
     private readonly estimator: MasteryEstimator,
     private readonly risk: RiskAssessor,
     private readonly clock: Clock,
@@ -198,7 +200,7 @@ export class CourseInsights {
       const level = levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : null;
       return { id: c.id, name: c.name, explanation: c.explanation, level, students: levels.length, weak: levels.filter((l) => l < RISK.weakMastery).length };
     });
-    return { insights: { students: students.length, flagged, concepts: classConcepts, proposed }, numbers: numbersOf(students, held, attendance, pollsAnswered(events), due) };
+    return { insights: { students: students.length, flagged, concepts: classConcepts, proposed }, numbers: numbersOf(students, held, attendance, await this.polls.lessonsWithPoll(courseId, held.map((l) => l.id)), pollsAnswered(events), due) };
   }
 
   /**
@@ -246,19 +248,19 @@ export class CourseInsights {
 }
 
 /** Counts pairs (a student and a lesson or a homework), so a lesson before a student joined is not held against the class. */
-function numbersOf(students: Student[], held: Session[], attendance: Map<string, Set<string>>, answered: Map<string, Set<string>>, due: { dueAt: Date; totals: Map<string, unknown> }[]): CourseNumbers {
+function numbersOf(students: Student[], held: Session[], attendance: Map<string, Set<string>>, polled: Set<string>, answered: Map<string, Set<string>>, due: { dueAt: Date; totals: Map<string, unknown> }[]): CourseNumbers {
   const share = (pairs: boolean[]) => (pairs.length ? Math.round((100 * pairs.filter(Boolean).length) / pairs.length) : null);
   const present = (l: Session, s: Student) => attendance.get(l.id)!.has(s.studentNumber);
   return {
     students: students.length,
     lessons: held.length,
     attendance: share(held.flatMap((l) => students.filter((s) => s.joinedAt <= l.startedAt).map((s) => present(l, s)))),
-    participation: share(held.filter((l) => answered.has(l.id)).flatMap((l) => students.filter((s) => present(l, s)).map((s) => answered.get(l.id)!.has(s.studentNumber)))),
+    participation: share(held.filter((l) => polled.has(l.id)).flatMap((l) => students.filter((s) => present(l, s)).map((s) => answered.get(l.id)?.has(s.studentNumber) ?? false))),
     homework: share(due.flatMap((h) => students.filter((s) => s.joinedAt <= h.dueAt).map((s) => h.totals.has(s.studentNumber)))),
   };
 }
 
-/** Who answered a poll in each lesson that had one. */
+/** Who answered a poll in each lesson. */
 function pollsAnswered(events: LearningEvent[]): Map<Session['id'], Set<string>> {
   const result = new Map<string, Set<string>>();
   for (const e of events) {

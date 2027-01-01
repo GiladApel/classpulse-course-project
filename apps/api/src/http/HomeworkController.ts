@@ -4,7 +4,6 @@ import type { SessionService } from '../attendance/SessionService.js';
 import type { HomeworkAnalysisService } from '../content/HomeworkAnalysisService.js';
 import type { FileInput } from '../content/repositories.js';
 import type { Assignment, AssignmentInsights, Submission } from '../content/types.js';
-import { ForbiddenError } from '../shared/errors.js';
 import { type AppEnv } from './auth.js';
 import { accepted, created, createRouter, file, form, Id, json, staff, ok, signedIn } from './contract.js';
 import { participant } from './EngagementController.js';
@@ -269,10 +268,7 @@ export class HomeworkController {
         const user = c.get('user');
         const submission = await this.homework.getSubmission(c.req.param('id'));
         const lecturer = submission.studentId !== user.id;
-        if (lecturer) {
-          if (user.role !== 'lecturer') throw new ForbiddenError('Not your submission');
-          await this.ownedAssignment(submission.assignmentId, user.id);
-        }
+        if (lecturer) await this.ownedAssignment(submission.assignmentId, user.id);
         const view = await this.homework.view(submission, { lecturer });
         return c.json({ ...view, submission: submissionDto(view.submission, lecturer) }, 200);
       },

@@ -40,7 +40,7 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   const institution = new InstitutionController(c.departments, c.grades, c.calendar, c.courses, c.sessions);
   app.route('/', institution.publicRoutes());
 
-  app.use('*', requireUser(c.resolveUser, (id) => c.staff.runsAnyCourse(id)));
+  app.use('*', requireUser(c.resolveUser, (id) => c.staff.assistsAnyCourse(id)));
   app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'What this server offers: export formats and reminders', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats(), pushKey: c.reminder.publicKey }, 200));
   app.route('/', new AdminController(c.admins, c.departments).routes());
   app.route('/', new CourseController(c.courses, c.sessions, c.linker, c.staff).routes());

@@ -45,7 +45,7 @@ export const RosterImport = z
   .object({
     added: z.number().int(),
     updated: z.number().int(),
-    skipped: z.array(z.object({ line: z.number().int(), text: z.string(), reason: z.enum(['NO_EMAIL_OR_ID', 'BAD_EMAIL', 'DUPLICATE']) })),
+    skipped: z.array(z.object({ line: z.number().int(), text: z.string(), reason: z.enum(['NO_EMAIL_OR_ID', 'BAD_EMAIL', 'DUPLICATE', 'ASSISTANT']) })),
   })
   .openapi('RosterImport');
 export const Slot = z.object({ id: z.string(), weekday: z.number().int(), starts: z.string(), ends: z.string(), room: z.string() }).openapi('Slot');

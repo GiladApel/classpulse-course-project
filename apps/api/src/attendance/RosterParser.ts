@@ -12,7 +12,7 @@ export interface SkippedRow {
   /** 1-based, as the lecturer sees it in the file. */
   line: number;
   text: string;
-  reason: 'NO_EMAIL_OR_ID' | 'BAD_EMAIL' | 'DUPLICATE';
+  reason: 'NO_EMAIL_OR_ID' | 'BAD_EMAIL' | 'DUPLICATE' | 'ASSISTANT';
 }
 
 export interface RosterParseResult {
@@ -43,24 +43,27 @@ function decodeText(b: Buffer): string {
   }
 }
 
-/** Reads a course roster from a pasted list, CSV/TSV or an Excel sheet: one student per row, email, ID and name in any order. */
+/**
+ * Reads a course roster from a pasted list, CSV/TSV or an Excel sheet: one student per row, email, ID and name in any order.
+ * `assistants` are the emails and IDs of the course's assistants, whose rows are skipped.
+ */
 export class RosterParser {
-  fromText(text: string): RosterParseResult {
+  fromText(text: string, assistants?: Set<string>): RosterParseResult {
     const lines = text.replace(/^﻿/, '').split(/\r?\n/);
-    return this.fromRows(lines.map((line) => this.cells(line)));
+    return this.fromRows(lines.map((line) => this.cells(line)), assistants);
   }
 
   /** The first sheet of an .xlsx/.xls file, or a CSV/text file. */
-  fromFile(data: Buffer): RosterParseResult {
-    if (!isSpreadsheet(data)) return this.fromText(decodeText(data));
+  fromFile(data: Buffer, assistants?: Set<string>): RosterParseResult {
+    if (!isSpreadsheet(data)) return this.fromText(decodeText(data), assistants);
     const book = XLSX.read(data, { type: 'buffer', raw: false });
     const sheet = book.Sheets[book.SheetNames[0]];
     if (!sheet) return { rows: [], skipped: [] };
     const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: true, defval: '' });
-    return this.fromRows(rows.map((r) => r.map((c) => String(c ?? '').trim())));
+    return this.fromRows(rows.map((r) => r.map((c) => String(c ?? '').trim())), assistants);
   }
 
-  fromRows(rows: string[][]): RosterParseResult {
+  fromRows(rows: string[][], assistants = new Set<string>()): RosterParseResult {
     const result: RosterParseResult = { rows: [], skipped: [] };
     const seen = new Set<string>();
     rows.forEach((cells, i) => {
@@ -80,6 +83,10 @@ export class RosterParser {
       }
       const email = emailCell ? normalizeEmail(emailCell) : '';
       const studentNumber = idCell ? idCell.padStart(9, '0') : '';
+      if (assistants.has(email) || assistants.has(studentNumber)) {
+        result.skipped.push({ line: i + 1, text, reason: 'ASSISTANT' });
+        return;
+      }
       const keys = [email && `e:${email}`, studentNumber && `n:${studentNumber}`].filter(Boolean);
       if (keys.some((k) => seen.has(k))) {
         result.skipped.push({ line: i + 1, text, reason: 'DUPLICATE' });

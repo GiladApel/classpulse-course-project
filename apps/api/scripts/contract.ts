@@ -22,7 +22,7 @@ interface Operation {
   summary: string;
   security?: { bearer: string[] }[];
 }
-const WHO = (op: Operation) => (op.security ? (op.security[0].bearer[0] ?? 'signed in') : 'anyone');
+const WHO = (op: Operation) => (op.security ? (op.security[0].bearer.join(' or ') || 'signed in') : 'anyone');
 const operations = Object.entries(document.paths ?? {}).flatMap(([path, item]) => Object.entries(item as Record<string, Operation>).map(([method, op]) => ({ path, method, op })));
 const reference = [
   '# API reference',
