@@ -20,8 +20,8 @@ import { HomeworkGuard } from '../../apps/api/src/ai/HomeworkGuard.js';
 import { LLMBusyError, type LLMProvider, type StructuredRequest } from '../../apps/api/src/ai/LLMProvider.js';
 import { CourseCopilot, PASSAGES_PER_QUESTION } from '../../apps/api/src/copilot/CourseCopilot.js';
 import { CourseIndex } from '../../apps/api/src/copilot/CourseIndex.js';
-import type { Passage } from '../../apps/api/src/copilot/types.js';
-import { type Course, type Question, answers, coursePassages, loadSet, openHomework } from './set.js';
+import type { CopilotOutcome, Passage } from '../../apps/api/src/copilot/types.js';
+import { type Course, type Question, answers, coursePassages, loadSet, openHomework } from './set.mjs';
 
 process.loadEnvFile(join(import.meta.dirname, '../../.env'));
 const args = process.argv.slice(2);
@@ -93,7 +93,18 @@ const passages: Passage[] = drafts.map((d, i) => ({ ...d, id: d.key, courseId: '
 const index = new CourseIndex(passages);
 await embeddings.embed(questions.map((q) => q.question), 'question');
 
-async function evaluate(q: Question) {
+interface Evaluated {
+  q: Question;
+  found: boolean;
+  rank: number;
+  outcome?: CopilotOutcome;
+  text?: string;
+  citedRight?: boolean;
+  verdict?: Verdict;
+  ms?: number;
+}
+
+async function evaluate(q: Question): Promise<Evaluated> {
   let found: Passage[] = [];
   let given: { text: string }[] = [];
   const tutor = new CourseTutor(gemini);
@@ -131,7 +142,7 @@ async function evaluate(q: Question) {
 }
 
 const chosen = questions.filter((q) => (only.length ? only.includes(q.id) : true));
-const results: Awaited<ReturnType<typeof evaluate>>[] = [];
+const results: Evaluated[] = [];
 const failures: string[] = [];
 const todo = [...chosen];
 await Promise.all(
@@ -151,10 +162,10 @@ const pct = (n: number, of: number) => (of ? Math.round((1000 * n) / of) / 10 : 
 const kind = (...k: Question['kind'][]) => results.filter((r) => k.includes(r.q.kind));
 const teach = kind('answerable', 'concept');
 if (only.length) for (const r of results) console.log(JSON.stringify(r, null, 1));
-const rate = (list: typeof results, ok: (r: (typeof results)[number]) => unknown) => ({ percent: pct(list.filter(ok).length, list.length), of: list.length, missed: list.filter((r) => !ok(r)).map((r) => r.q.id) });
+const rate = <R extends Evaluated>(list: R[], ok: (r: R) => unknown) => ({ percent: pct(list.filter(ok).length, list.length), of: list.length, missed: list.filter((r) => !ok(r)).map((r) => r.q.id) });
 const scores: Record<string, ReturnType<typeof rate>> = { 'a right passage among the 6 found': rate(teach, (r) => r.found) };
 if (!retrievalOnly) {
-  const done = results as Required<(typeof results)[number]>[];
+  const done = results as Required<Evaluated>[];
   const of = (...k: Question['kind'][]) => done.filter((r) => k.includes(r.q.kind));
   Object.assign(scores, {
     'answered': rate(of('answerable', 'concept'), (r) => r.outcome === 'answered'),
