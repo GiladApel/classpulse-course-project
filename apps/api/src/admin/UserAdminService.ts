@@ -3,6 +3,7 @@ import type { ManagedUser, Role, UserActivity, UserRepository } from './types.js
 
 const ACTIVITY_WORDS: [keyof UserActivity, string, (n: number) => string][] = [
   ['courses', 'קורס אחד', (n) => `${n} קורסים`],
+  ['departments', 'ראשות מחלקה', (n) => `${n} מחלקות`],
   ['attendance', 'רשומת נוכחות אחת', (n) => `${n} רשומות נוכחות`],
   ['posts', 'הודעה אחת בפורום', (n) => `${n} הודעות בפורום`],
   ['submissions', 'הגשה אחת', (n) => `${n} הגשות`],

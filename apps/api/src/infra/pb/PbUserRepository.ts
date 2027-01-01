@@ -4,7 +4,11 @@ import type { ManagedUser, Role, UserActivity, UserRepository } from '../../admi
 
 /** Every relation to users, grouped as UserActivity reports them. */
 const USER_LINKS: Record<keyof UserActivity, [collection: string, field: string][]> = {
-  courses: [['courses', 'lecturer']],
+  courses: [
+    ['courses', 'lecturer'],
+    ['courses', 'assistants.id'],
+  ],
+  departments: [['department_heads', 'user']],
   attendance: [['attendance_records', 'student']],
   posts: [['feed_posts', 'author']],
   submissions: [['submissions', 'student']],
@@ -76,7 +80,7 @@ export class PbUserRepository implements UserRepository {
 
   async activity(id: string): Promise<UserActivity> {
     const count = async ([collection, field]: [string, string]) =>
-      (await this.pb.collection(collection).getList(1, 1, { filter: this.pb.filter(`${field} = {:id}`, { id }), fields: 'id' })).totalItems;
+      (await this.pb.collection(collection).getList(1, 1, { filter: this.pb.filter(`${field} ?= {:id}`, { id }), fields: 'id' })).totalItems;
     const entries = await Promise.all(
       Object.entries(USER_LINKS).map(async ([kind, links]) => [kind, (await Promise.all(links.map(count))).reduce((a, b) => a + b, 0)] as const),
     );

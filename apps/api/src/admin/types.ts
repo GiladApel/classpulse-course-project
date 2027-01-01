@@ -12,7 +12,10 @@ export interface ManagedUser {
 
 /** What a user left in the system: records that point at them and would be orphaned by deleting them. */
 export interface UserActivity {
+  /** Taught or assisted. */
   courses: number;
+  /** Headed. */
+  departments: number;
   attendance: number;
   posts: number;
   submissions: number;

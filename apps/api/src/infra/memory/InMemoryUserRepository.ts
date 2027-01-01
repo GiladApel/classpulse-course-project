@@ -1,6 +1,6 @@
 import type { ManagedUser, Role, UserActivity, UserRepository } from '../../admin/types.js';
 
-const NO_ACTIVITY: UserActivity = { courses: 0, attendance: 0, posts: 0, submissions: 0, other: 0 };
+const NO_ACTIVITY: UserActivity = { courses: 0, departments: 0, attendance: 0, posts: 0, submissions: 0, other: 0 };
 
 export class InMemoryUserRepository implements UserRepository {
   constructor(
