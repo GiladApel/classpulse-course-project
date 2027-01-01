@@ -24,7 +24,9 @@
     "onnxruntime-web": "^1.31.1",
     "pocketbase": "^0.28.2",
     "sharp": "^0.35.5",
+    "ts-fsrs": "^6.0.1",
     "unpdf": "1.9.1",
+    "web-push": "^4.0.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
