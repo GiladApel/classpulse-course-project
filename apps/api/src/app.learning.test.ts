@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { MockProvider } from './ai/MockProvider.js';
 import type { LectureSummary } from './content/types.js';
-import { InMemoryAssignmentRepository } from './infra/memory/InMemoryContentRepositories.js';
+import { InMemoryAssignmentRepository, type InMemorySubmissionRepository } from './infra/memory/InMemoryContentRepositories.js';
 import { makeTestPorts } from './test/testContainer.js';
 
 const DAY = 24 * 3600_000;
@@ -112,6 +112,55 @@ describe('HTTP: concept map and early warning', () => {
     expect((await tags()).homework).toEqual([[ids.state], 'lecturer']);
   });
 
+  it('proposals accepted one by one send the questions to the model once, a minute after the last', async () => {
+    const id = await lesson('הרצאה 1', [DANA], async (s) => void (await poll(s, 'מתי Strategy?', { dana: 0 })));
+    await teach(id, 'Strategy', 'State', 'Observer');
+    for (const name of ['Strategy', 'State']) {
+      await call('lect', 'POST', '/courses/c1/concepts/accept', { ids: [(await concept(name)).id] });
+      await settle();
+    }
+    expect(tagCalls()).toBe(0);
+    t.clock.advance(61_000);
+    await insights();
+    await settle();
+    expect(tagCalls()).toBe(1);
+    // The last one leaves nothing to wait for.
+    await call('lect', 'POST', '/courses/c1/concepts/accept', { ids: [(await concept('Observer')).id] });
+    await settle();
+    expect(tagCalls()).toBe(2);
+  });
+
+  it('a tag the lecturer sets while the AI is saving its own stays', async () => {
+    const id = await lesson('הרצאה 1', [DANA], async (s) => {
+      await poll(s, 'מתי Strategy?', { dana: 0 });
+      await poll(s, 'מה זה Strategy?', { dana: 0 });
+    });
+    await teach(id, 'Strategy');
+    const second = (await list()).items[1].key;
+    const tags = t.ports.conceptTagRepo;
+    const create = tags.create.bind(tags);
+    let lecturer: Promise<unknown> | undefined;
+    tags.create = async (data) => {
+      const saved = await create(data);
+      lecturer ??= call('lect', 'PUT', '/courses/c1/concept-tags', { item: second, conceptIds: [] });
+      await new Promise((r) => setTimeout(r, 20));
+      return saved;
+    };
+    await call('lect', 'POST', '/courses/c1/concepts/accept');
+    await settle();
+    expect(await lecturer).toMatchObject({ status: 200 });
+    expect((await list()).items.map((i: { source: string; conceptIds: string[] }) => [i.source, i.conceptIds.length])).toEqual([['ai', 1], ['lecturer', 0]]);
+  });
+
+  it('a concept that was renamed is not proposed again under its new name', async () => {
+    const id = await lesson('הרצאה 1', [DANA]);
+    await teach(id, 'Greedy');
+    await call('lect', 'POST', '/courses/c1/concepts/accept');
+    await call('lect', 'PUT', `/concepts/${(await concept('Greedy')).id}`, { name: 'בחירה חמדנית' });
+    await teach(await lesson('הרצאה 2', [DANA]), 'בחירה חמדנית', 'State');
+    expect((await list()).concepts.map((c: { name: string; status: string }) => [c.name, c.status])).toEqual([['בחירה חמדנית', 'accepted'], ['State', 'proposed']]);
+  });
+
   it('a busy model is not asked again on every visit, and a change to the course tries at once', async () => {
     t = makeTestPorts({ llm: new MockProvider({ tag_concepts: new Error('down') }) });
     app = createApp(t.container);
@@ -151,10 +200,59 @@ describe('HTTP: concept map and early warning', () => {
   it('counts the class from the roster, and only from the day a student joined it', async () => {
     for (const n of [1, 2, 3, 4]) await lesson(`הרצאה ${n}`, [DANA, AVI]);
     await call('lect', 'POST', '/courses/c1/enrollments', { studentNumber: '444444444', name: 'רינה' });
+    // Neither ever signed in: the second has an ID the lecturer typed, which no account has.
     await call('lect', 'POST', '/courses/c1/enrollments', { email: 'never@x.com', name: 'לא נכנס' });
+    await call('lect', 'POST', '/courses/c1/enrollments', { studentNumber: '999999999', name: 'לא נכנסה' });
     expect(await insights()).toMatchObject({ students: 1, flagged: [] });
     for (const n of [5, 6, 7]) await lesson(`הרצאה ${n}`, [DANA]);
     expect((await insights()).flagged).toEqual([{ studentNumber: '444444444', name: 'רינה', reasons: [{ kind: 'attendance', text: 'החסיר/ה את 3 השיעורים האחרונים' }] }]);
+  });
+
+  it('without a roster, names students who have no account, and leaves out the lecturer who tried the check-in', async () => {
+    await t.ports.userRepo.setStudentNumber('lect1', '333333333');
+    await lesson('הרצאה 1', [DANA, { studentNumber: '333333333', studentName: 'ד״ר לוי' }, { studentNumber: '555555555', studentName: 'בלי חשבון' }]);
+    for (const n of [2, 3, 4]) await lesson(`הרצאה ${n}`, [DANA]);
+    const body = await insights();
+    expect(body.students).toBe(2);
+    expect(body.flagged.map((s: { name: string }) => s.name)).toEqual(['בלי חשבון']);
+  });
+
+  it('homework counts only when it could be handed in here, and somebody did', async () => {
+    const first = await lesson('הרצאה 1', [DANA, AVI], async (s) => {
+      for (const q of ['מה זה Strategy?', 'מתי Strategy?']) await poll(s, q, { dana: 0, avi: 1 });
+    });
+    await teach(first, 'Strategy');
+    await call('lect', 'POST', '/courses/c1/concepts/accept');
+    await settle();
+    const repo = t.ports.assignmentRepo;
+    const homework = await repo.create({ courseId: 'c1', title: 'תרגיל 1', createdAt: t.clock.now(), dueAt: new Date(t.clock.now().getTime() + DAY), guideStatus: 'failed', guideError: 'x', outline: null, notes: '' });
+    await lesson('הרצאה 2', [DANA, AVI]);
+    const names = async () => {
+      t.clock.advance(5 * 60_000);
+      return (await insights()).flagged.map((s: { name: string }) => s.name);
+    };
+    expect(await names()).toEqual([]); // the rubric failed, so nobody could hand in
+    await repo.update(homework.id, { guideStatus: 'ready' });
+    expect(await names()).toEqual([]); // nobody handed in here
+    await t.ports.submissionRepo.create({ assignmentId: homework.id, studentNumber: DANA.studentNumber, studentName: 'דנה', status: 'done', error: '', checkCount: 0, report: null, total: null, late: false, submittedAt: t.clock.now(), handedInAt: t.clock.now(), files: [], finalStatus: 'processing', finalError: '', finalReport: null, finalTotal: null });
+    expect(await names()).toEqual(['אבי']);
+    expect((await insights()).flagged[0].reasons.map((r: { text: string }) => r.text)).toContain('לא הגיש/ה את "תרגיל 1"');
+  });
+
+  it("a hand-in's grade moves the lecturer's view of the class and never the student's own map", async () => {
+    const first = await lesson('הרצאה 1', [DANA], async (s) => {
+      for (const q of ['מה זה Strategy?', 'מתי Strategy?']) await poll(s, q, { dana: 0 });
+    });
+    const homework = await t.ports.assignmentRepo.create({ courseId: 'c1', title: 'תרגיל 1', createdAt: t.clock.now(), guideStatus: 'ready', guideError: '', outline: { questions: [{ id: 'q1', title: 'שאלה 1', sections: [{ id: 'q1.1', asked: 'ממשו Strategy', requirements: [] }] }] }, notes: '' });
+    await teach(first, 'Strategy');
+    await call('lect', 'POST', '/courses/c1/concepts/accept');
+    await settle();
+    const mine = async () => (await call('dana', 'GET', '/courses/c1/mastery/me')).body[0].level;
+    const [own, klass] = [await mine(), (await insights()).concepts[0].level];
+    (t.ports.submissionRepo as InMemorySubmissionRepository).events.push({ at: t.clock.now(), actor: DANA.studentNumber, verb: 'graded', object: { type: 'homework', id: homework.id }, context: { courseId: 'c1' }, result: { score: 0.2, sections: { 'q1.1': 0.2 } } });
+    t.clock.advance(5 * 60_000);
+    expect((await insights()).concepts[0].level).toBeLessThan(klass);
+    expect(await mine()).toBe(own);
   });
 
   it('shows students their own map only, without a risk label', async () => {

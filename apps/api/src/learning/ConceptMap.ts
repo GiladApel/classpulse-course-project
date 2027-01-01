@@ -6,6 +6,7 @@ import type { RecordingRepository } from '../content/repositories.js';
 import type { MaterialWatcher } from '../copilot/CourseLibrary.js';
 import type { BackgroundQueue } from '../infra/BackgroundQueue.js';
 import type { Clock } from '../infra/Clock.js';
+import { KeyedLock } from '../infra/KeyedLock.js';
 import { ConflictError, DomainError, NotFoundError } from '../shared/errors.js';
 import type { CourseQuestions } from './CourseQuestions.js';
 import type { ConceptRepository, ConceptTagRepository } from './repositories.js';
@@ -25,6 +26,8 @@ export interface TaggedItem extends TaggableItem {
 const TAG_BATCH = 30;
 /** After a failed sync, reads leave the model alone for this long; a change to the course tries at once. */
 const RETRY_MS = 10 * 60_000;
+/** A lecturer who accepts proposals one by one gets one matching of the questions, this long after the last one. */
+const ACCEPTING_MS = 60_000;
 
 /** The same term written with other spaces, letter case or punctuation is the same concept. */
 export const conceptKey = (term: string): string =>
@@ -45,7 +48,10 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
   private readonly upToDate = new Set<string>();
   private readonly waiting = new Set<string>();
   private readonly revisions = new Map<string, number>();
-  private readonly retryAt = new Map<string, number>();
+  /** Reads start no sync before this time. */
+  private readonly holdUntil = new Map<string, number>();
+  /** By course: a tag is read and saved as one step, so the AI cannot write over the lecturer. */
+  private readonly tagging = new KeyedLock();
 
   constructor(
     private readonly concepts: ConceptRepository,
@@ -67,7 +73,7 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
 
   courseChanged(courseId: string): void {
     this.upToDate.delete(courseId);
-    this.retryAt.delete(courseId);
+    this.holdUntil.delete(courseId);
     this.touch(courseId);
     this.ensure(courseId);
   }
@@ -75,7 +81,7 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
   /** Brings the course up to date in the background, unless it already is. Called on reads, so a failed sync is tried again. */
   ensure(courseId: string): void {
     if (this.upToDate.has(courseId) || this.waiting.has(courseId)) return;
-    if (this.clock.now().getTime() < (this.retryAt.get(courseId) ?? 0)) return;
+    if (this.clock.now().getTime() < (this.holdUntil.get(courseId) ?? 0)) return;
     this.waiting.add(courseId);
     this.queue.add(`concepts ${courseId}`, async () => {
       this.waiting.delete(courseId);
@@ -85,7 +91,7 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
         await this.sync(courseId);
       } catch (e) {
         this.upToDate.delete(courseId);
-        this.retryAt.set(courseId, this.clock.now().getTime() + RETRY_MS);
+        this.hold(courseId, RETRY_MS);
         if (!(e instanceof LLMBusyError)) throw e;
       } finally {
         this.touch(courseId);
@@ -107,7 +113,10 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
   private async propose(courseId: string): Promise<void> {
     const lessons = (await this.sessions.listByCourse(courseId)).sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
     const published = (await this.recordings.listBySessions(lessons.map((l) => l.id))).filter((r) => r.published && r.summary);
-    const known = new Map((await this.concepts.listByCourse(courseId)).map((c) => [c.key, c]));
+    const existing = await this.concepts.listByCourse(courseId);
+    // A renamed concept is known by its new name too.
+    const keysOf = (c: Concept) => (c.status === 'removed' ? [c.key] : [c.key, conceptKey(c.name)]);
+    const known = new Set(existing.flatMap(keysOf));
     const taught = new Set<string>();
     for (const lesson of lessons) {
       for (const { term, explanation } of published.filter((r) => r.sessionId === lesson.id).flatMap((r) => r.summary!.concepts)) {
@@ -118,7 +127,7 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
       }
     }
     // A proposal nobody decided on goes with its summary.
-    for (const c of known.values()) if (c.status === 'proposed' && !taught.has(c.key)) await this.concepts.delete(c.id);
+    for (const c of existing) if (c.status === 'proposed' && !keysOf(c).some((key) => taught.has(key))) await this.concepts.delete(c.id);
   }
 
   private async tagItems(courseId: string): Promise<void> {
@@ -139,13 +148,15 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
     for (let i = 0; i < open.length; i += TAG_BATCH) {
       const batch = open.slice(i, i + TAG_BATCH);
       const chosen = await this.tagger.tag(batch, accepted);
-      // Read again: the lecturer may have tagged one of these while the model was working.
-      const now = await this.tagsByItem(courseId);
-      for (const item of batch) {
-        const tag = now.get(item.key);
-        if (tag?.source === 'lecturer' && tag.textHash === hash(item.text)) continue;
-        await this.save(tag, { courseId, item: item.key, conceptIds: chosen.get(item.key) ?? [], source: 'ai', textHash: hash(item.text), offered });
-      }
+      await this.tagging.run(courseId, async () => {
+        // Read again: the lecturer may have tagged one of these while the model was working.
+        const now = await this.tagsByItem(courseId);
+        for (const item of batch) {
+          const tag = now.get(item.key);
+          if (tag?.source === 'lecturer' && tag.textHash === hash(item.text)) continue;
+          await this.save(tag, { courseId, item: item.key, conceptIds: chosen.get(item.key) ?? [], source: 'ai', textHash: hash(item.text), offered });
+        }
+      });
     }
   }
 
@@ -172,11 +183,19 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
     });
   }
 
-  /** Accepts these proposals, or all of them. */
+  /**
+   * Accepts these proposals, or all of them. Every new concept sends the questions to the model again, so while others
+   * still wait for a decision the questions are matched on a visit a minute later, once for all of them.
+   */
   async accept(courseId: string, ids?: string[]): Promise<void> {
-    const waiting = (await this.list(courseId)).filter((c) => c.status === 'proposed' && (!ids || ids.includes(c.id)));
-    for (const c of waiting) await this.concepts.update(c.id, { status: 'accepted' });
-    if (waiting.length) this.courseChanged(courseId);
+    const waiting = (await this.list(courseId)).filter((c) => c.status === 'proposed');
+    const chosen = waiting.filter((c) => !ids || ids.includes(c.id));
+    for (const c of chosen) await this.concepts.update(c.id, { status: 'accepted' });
+    if (chosen.length === 0) return;
+    if (chosen.length === waiting.length) return this.courseChanged(courseId);
+    this.upToDate.delete(courseId);
+    this.hold(courseId, ACCEPTING_MS);
+    this.touch(courseId);
   }
 
   async rename(concept: Concept, name: string): Promise<Concept> {
@@ -199,8 +218,10 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
     if (!question) throw new NotFoundError('Question');
     const accepted = new Set((await this.list(courseId)).filter((c) => c.status === 'accepted').map((c) => c.id));
     if (conceptIds.some((id) => !accepted.has(id))) throw new DomainError('INVALID_CONCEPT', 'המושג לא ברשימת המושגים של הקורס');
-    const existing = (await this.tagsByItem(courseId)).get(item);
-    await this.save(existing, { courseId, item, conceptIds: [...new Set(conceptIds)], source: 'lecturer', textHash: hash(question.text), offered: [...accepted] });
+    await this.tagging.run(courseId, async () => {
+      const existing = (await this.tagsByItem(courseId)).get(item);
+      await this.save(existing, { courseId, item, conceptIds: [...new Set(conceptIds)], source: 'lecturer', textHash: hash(question.text), offered: [...accepted] });
+    });
     this.touch(courseId);
   }
 
@@ -215,6 +236,10 @@ export class ConceptMap implements MaterialWatcher, CourseWatcher {
     // A lesson's change queues its course's sync.
     await this.queue.idle();
     await this.queue.idle();
+  }
+
+  private hold(courseId: string, ms: number): void {
+    this.holdUntil.set(courseId, this.clock.now().getTime() + ms);
   }
 
   private touch(courseId: string): void {
