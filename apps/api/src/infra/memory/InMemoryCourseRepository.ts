@@ -30,4 +30,8 @@ export class InMemoryCourseRepository implements CourseRepository {
   async findByLecturerAndCode(lecturerId: string, code: string): Promise<Course | null> {
     return this.courses.find((c) => c.lecturerId === lecturerId && c.code === code) ?? null;
   }
+
+  async listByLecturer(lecturerId: string): Promise<Course[]> {
+    return this.courses.filter((c) => c.lecturerId === lecturerId);
+  }
 }

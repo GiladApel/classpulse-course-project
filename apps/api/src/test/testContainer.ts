@@ -24,6 +24,7 @@ import {
 import { InMemoryCopilotQuestionRepository, InMemoryPassageRepository } from '../infra/memory/InMemoryCopilotRepositories.js';
 import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseRepository.js';
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
+import { InMemoryConceptRepository, InMemoryConceptTagRepository, InMemoryLearningEventReader } from '../infra/memory/InMemoryLearningRepositories.js';
 import { InMemoryCourseSlotRepository, InMemoryEnrollmentRepository } from '../infra/memory/InMemoryEnrollmentRepositories.js';
 import { InMemoryUserRepository } from '../infra/memory/InMemoryUserRepository.js';
 import {
@@ -58,9 +59,13 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
   const clock = new FixedClock(T0);
   const sessionRepo = new InMemorySessionRepository();
   const llm = new MockProvider();
+  const attendanceRepo = new InMemoryAttendanceRepository(sessionRepo);
+  const pollVoteRepo = new InMemoryPollVoteRepository();
+  const submissionRepo = new InMemorySubmissionRepository();
+  const lostRepo = new InMemoryLostSignalRepository();
   const ports: Ports = {
     clock,
-    attendanceRepo: new InMemoryAttendanceRepository(sessionRepo),
+    attendanceRepo,
     sessionRepo,
     courseRepo: new InMemoryCourseRepository([{ id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturerId: 'lect1' }]),
     enrollmentRepo: new InMemoryEnrollmentRepository(),
@@ -70,20 +75,23 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
     headcountRepo: new InMemoryHeadcountRepository(),
     challengeRepo: new InMemoryChallengeRepository(),
     responseRepo: new InMemoryChallengeResponseRepository(),
-    lostRepo: new InMemoryLostSignalRepository(),
+    lostRepo,
     postRepo: new InMemoryFeedPostRepository(),
     postVoteRepo: new InMemoryPostVoteRepository(),
     feedbackRepo: new InMemoryLessonFeedbackRepository(),
     pollRepo: new InMemoryPollRepository(),
-    pollVoteRepo: new InMemoryPollVoteRepository(),
+    pollVoteRepo,
     recordingRepo: new InMemoryRecordingRepository(),
     assignmentRepo: new InMemoryAssignmentRepository(),
-    submissionRepo: new InMemorySubmissionRepository(),
+    submissionRepo,
     insightsRepo: new InMemoryInsightsRepository(),
     practiceRepo: new InMemoryPracticeQuestionRepository(),
     materialRepo: new InMemoryMaterialRepository(),
     passageRepo: new InMemoryPassageRepository(),
     copilotRepo: new InMemoryCopilotQuestionRepository(),
+    conceptRepo: new InMemoryConceptRepository(),
+    conceptTagRepo: new InMemoryConceptTagRepository(),
+    eventReader: new InMemoryLearningEventReader([attendanceRepo, pollVoteRepo, submissionRepo, lostRepo], sessionRepo),
     uploads: new UploadStore(join(tmpdir(), `classpulse-test-${process.pid}-${++storeSeq}`)),
     exporters: new Map([['csv' as const, new CsvExporter()]]),
     llm,

@@ -60,7 +60,7 @@ export abstract class PbRepository<T extends Entity> implements Repository<T>, E
   }
 }
 
-const eventRecord = (e: LearningEvent): Record<string, unknown> => ({
+export const eventRecord = (e: LearningEvent): Record<string, unknown> => ({
   at: e.at.toISOString(),
   actor: e.actor,
   verb: e.verb,

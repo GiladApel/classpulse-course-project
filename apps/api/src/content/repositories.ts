@@ -19,6 +19,7 @@ export interface AssignmentRepository extends Repository<Assignment> {
   saveGuide(id: string, guide: ReviewGuide, outline: GuideOutline): Promise<Assignment>;
   getGuide(id: string): Promise<ReviewGuide | null>;
   listByGuideStatus(status: GuideStatus): Promise<Assignment[]>;
+  listByCourse(courseId: string): Promise<Assignment[]>;
   /** Homework of the course without a due date, or due after `since`, whatever the state of its rubric. */
   listDueAfter(courseId: string, since: Date): Promise<Assignment[]>;
   delete(id: string): Promise<void>;

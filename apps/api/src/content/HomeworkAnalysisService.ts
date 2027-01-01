@@ -7,6 +7,7 @@ import type { Participant } from '../engagement/types.js';
 import type { BackgroundQueue } from '../infra/BackgroundQueue.js';
 import { learningEvents } from '../events/learningEvents.js';
 import type { Clock } from '../infra/Clock.js';
+import type { CourseWatcher } from '../learning/ConceptMap.js';
 import { ConflictError, DomainError, NotFoundError } from '../shared/errors.js';
 import { Fingerprinter } from './Fingerprinter.js';
 import type { AssignmentRepository, FileInput, InsightsRepository, SubmissionRepository } from './repositories.js';
@@ -73,6 +74,7 @@ export class HomeworkAnalysisService {
     private readonly membership: Pick<CourseService, 'requireMember'>,
     private readonly queue: BackgroundQueue,
     private readonly clock: Clock,
+    private readonly concepts: CourseWatcher,
   ) {}
 
   async publish(course: Course, input: PublishInput, pdf: FileInput): Promise<Assignment> {
@@ -100,7 +102,8 @@ export class HomeworkAnalysisService {
   async generateGuide(assignmentId: string, pdf: Buffer, notes = ''): Promise<void> {
     try {
       const guide = await this.generator.fromHomework({ mimeType: 'application/pdf', data: pdf }, notes);
-      await this.assignments.saveGuide(assignmentId, guide, HomeworkGuideGenerator.outline(guide));
+      const { courseId } = await this.assignments.saveGuide(assignmentId, guide, HomeworkGuideGenerator.outline(guide));
+      this.concepts.courseChanged(courseId);
     } catch (e) {
       console.error(`Guide ${assignmentId} failed:`, e);
       const guideError = e instanceof LLMOutputError ? 'ה-AI לא הצליח לזהות שאלות בקובץ — נסו שוב או העלו PDF ברור יותר' : 'קריאת המטלה נכשלה — נסו שוב';

@@ -282,6 +282,7 @@ describe('HomeworkAnalysisService', () => {
       },
       queue,
       clock,
+      { courseChanged: () => {} },
     );
 
   const ready = async () => {

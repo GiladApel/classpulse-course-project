@@ -41,6 +41,10 @@ export class PbCourseRepository implements CourseRepository {
     return this.orNull(() => this.pb.collection('courses').getFirstListItem(this.pb.filter('lecturer = {:l} && code = {:c}', { l: lecturerId, c: code })));
   }
 
+  async listByLecturer(lecturerId: string): Promise<Course[]> {
+    return (await this.pb.collection('courses').getFullList({ filter: this.pb.filter('lecturer = {:l}', { l: lecturerId }), sort: 'code' })).map(toCourse);
+  }
+
   private async orNull(fetch: () => Promise<RecordModel>): Promise<Course | null> {
     try {
       return toCourse(await fetch());

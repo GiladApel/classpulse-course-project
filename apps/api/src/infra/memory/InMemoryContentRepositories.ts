@@ -61,6 +61,10 @@ export class InMemoryAssignmentRepository extends InMemoryRepository<Assignment>
     return this.all().filter((a) => a.guideStatus === status);
   }
 
+  async listByCourse(courseId: string) {
+    return this.all().filter((a) => a.courseId === courseId);
+  }
+
   async listDueAfter(courseId: string, since: Date) {
     return this.all().filter((a) => a.courseId === courseId && (!a.dueAt || a.dueAt > since));
   }

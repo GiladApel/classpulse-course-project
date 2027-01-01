@@ -123,6 +123,10 @@ export class PbAssignmentRepository extends PbRepository<Assignment> implements 
     return (await this.col.getFullList({ filter: this.pb.filter('guide_status = {:s}', { s: status }) })).map((r) => this.toEntity(r));
   }
 
+  async listByCourse(courseId: string) {
+    return (await this.col.getFullList({ filter: this.pb.filter('course = {:c}', { c: courseId }) })).map((r) => this.toEntity(r));
+  }
+
   async listDueAfter(courseId: string, since: Date) {
     const filter = this.pb.filter("course = {:c} && (due_at = '' || due_at > {:since})", { c: courseId, since });
     return (await this.col.getFullList({ filter })).map((r) => this.toEntity(r));

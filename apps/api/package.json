@@ -12,7 +12,8 @@
     "setup:oauth": "tsx scripts/setup-google-oauth.ts",
     "test:int": "vitest run -c vitest.int.config.ts",
     "typecheck": "tsc -p tsconfig.test.json",
-    "loadtest": "tsx scripts/loadtest.ts"
+    "loadtest": "tsx scripts/loadtest.ts",
+    "backfill:events": "tsx scripts/backfill-events.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
@@ -31,6 +32,7 @@
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.0",
     "eventsource": "^5.1.4",
+    "fast-check": "^5.0.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"

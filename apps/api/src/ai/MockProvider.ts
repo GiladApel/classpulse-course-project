@@ -110,6 +110,12 @@ export const DEFAULT_FIXTURES: Record<string, unknown> = {
       mistakes: ['חסרה דוגמה'],
     };
   },
+  // Without a model, a question exercises the concepts whose name it mentions.
+  tag_concepts: (req: StructuredRequest) => {
+    const block = (tag: string) => new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).exec(req.prompt)?.[1].split('\n') ?? [];
+    const concepts = block('concepts').map((l) => l.split(': '));
+    return { items: block('items').map((l) => ({ item: l.split(' ')[0], concepts: concepts.filter(([, name]) => l.toLowerCase().includes(name.toLowerCase())).map(([key]) => key) })) };
+  },
   // The Copilot without a model: nothing is homework unless the question says so, and the answer repeats the best passage.
   guard_homework: (req: StructuredRequest) => {
     const question = /<message>\n([\s\S]*)\n<\/message>/.exec(req.prompt)?.[1] ?? '';
