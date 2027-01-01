@@ -23,6 +23,7 @@ classDiagram
     +removed(record, at) LearningEvent
     +lost(signal) LearningEvent
     +answered(poll, studentNumber, optionIndex, at) LearningEvent
+    +practiced(courseId, studentNumber, item, correct, at) LearningEvent
     +reviewed(verb, assignment, studentNumber, review, at) LearningEvent
   }
   class EventfulRepository~T~ {
@@ -44,6 +45,7 @@ classDiagram
   ConfusionMeter --> learningEvents
   PollService --> learningEvents
   HomeworkAnalysisService --> learningEvents
+  DailyPractice --> learningEvents
 ```
 
 ## 2. Algorithms and rules
@@ -55,6 +57,7 @@ classDiagram
 | "I'm lost", when it is counted | `lost` | lesson | — |
 | A question to the Course Copilot | `asked` | course | — |
 | A vote in a poll | `answered` | poll | `correct`: true, false, or null in an opinion poll |
+| An answer in the daily practice | `practiced` | question of the bank, or poll | `correct`: true or false |
 | A finished practice check | `checked` | homework | `score` and `sections`, each 0–1 |
 | A graded hand-in | `graded` | homework | `score` and `sections`, each 0–1 |
 
@@ -63,7 +66,7 @@ classDiagram
 - **A removal is an event, not a deletion.** The log keeps what happened; a reader applies `removed` to the earlier `checked-in`.
 
 ## 3. Data
-`learning_events` in the [data dictionary](../04-srs.md#b-data-dictionary). A lesson event stores the lesson only, because the lesson knows its course; a homework event stores the course. The `session`, `course` and `assignment` relations delete an event with its source.
+`learning_events` in the [data dictionary](../04-srs.md#b-data-dictionary). A lesson event stores the lesson only, because the lesson knows its course; a homework event and a practice event store the course. The `session`, `course` and `assignment` relations delete an event with its source.
 
 ## 4. Sequences
 

@@ -16,7 +16,7 @@ Three properties matter:
 - **A standard shape**, so events can be exported and understood outside the system.
 
 ## Decision
-- **Shape: xAPI-style statements**, after the learning-analytics standard of the ADL initiative: an `actor` (student key), a `verb` (`checked-in`, `removed`, `lost`, `answered`, `checked`, `graded`), an `object` (lesson, poll or homework), a context (lesson or course), a `result` (correct, or a score of 0–1, in total and per homework section) and a time. It is not a full Learning Record Store, but the fields map one to one.
+- **Shape: xAPI-style statements**, after the learning-analytics standard of the ADL initiative: an `actor` (student key), a `verb` (`checked-in`, `removed`, `lost`, `answered`, `checked`, `graded`; later `asked` and `practiced`), an `object` (lesson, poll or homework; later course and practice question), a context (lesson or course), a `result` (correct, or a score of 0–1, in total and per homework section) and a time. It is not a full Learning Record Store, but the fields map one to one.
 - **Written with the action, in one transaction.** `createWithEvent` and `updateWithEvent` on the repositories send the record and its event in one PocketBase batch. Both are stored, or neither is.
 - **A log that consumers read.** Nothing runs on an event during the action. The learner model is a pure function of the log and is computed when it is needed.
 - **Hidden from everyone.** The collection has no access rules, so only the API reads it: an event names the student behind an anonymous "I'm lost" tap.

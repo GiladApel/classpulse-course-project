@@ -1,7 +1,7 @@
 # EDD-AI
 
 > Package `apps/api/src/ai`: the only place that talks to a model, and the face detector that counts when it cannot. SDD §2.8. Serves the AI parts of FR-AF-01,
-> FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-HW-10, FR-LP-02, FR-CP-02, FR-CP-04.
+> FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-HW-10, FR-LP-02, FR-CP-02, FR-CP-04, FR-AP-02.
 
 ## 1. Classes: Strategy + Adapter + Factory
 
@@ -132,6 +132,7 @@ Every task class owns its prompt and JSON schema, and validates the reply before
 | `HomeworkGuideGenerator` | `generate_homework_guide` | homework PDF + lecturer notes → rubric | IDs (`q1`, `q1.2`) assigned by code, never by the model; ≤ 20 questions, ≤ 12 sections each; notes ≤ 3000 characters |
 | `HomeworkReviewer` | `review_homework_solution` | rubric + solution → one mark per section | Exactly one mark per rubric section in order; unknown ids dropped; a missing section is unanswered (0); an answered 0 becomes 1. `commonMistakes` (task `aggregate_mistakes`) merges the per-student mistakes into class-wide ones |
 | `ConceptTagger` | `tag_concepts` | up to 30 questions + the accepted concepts → the concepts each question tests | Unknown keys are dropped, at most three concepts are kept, and a question the model skipped has none |
+| `QuizDrafter` | `draft_quiz` | a concept + 6 passages + the questions it has → up to 4 multiple-choice questions | Exactly 4 different options, one right, an explanation; repeated questions are dropped; the options are shuffled by code; none left → error ([EDD-Practice](practice.md)) |
 | `HomeworkGuard` | `guard_homework` | open homework sections + a question → the section it is after, or none | A section id it was not given still counts as homework |
 | `CourseTutor` | `answer_question`, `guide_homework` | passages + a question → answer and citations, or "not covered" | An answer must cite at least one passage, and only passages it was given ([EDD-Copilot](copilot.md)) |
 

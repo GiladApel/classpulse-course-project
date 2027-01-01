@@ -1,7 +1,7 @@
 # EDD-Learning
 
 > Package `learning/`: which concepts a course teaches, how well each student knows them, and who may need attention.
-> SDD §2.12. Serves FR-MS-01 … FR-MS-06. Design decision: [ADR-018](../adr/ADR-018-learner-model.md). Privacy: [impact assessment](../12-privacy-assessment.md).
+> SDD §2.12. Serves FR-MS-01 … FR-MS-06 and FR-AP-03. Design decision: [ADR-018](../adr/ADR-018-learner-model.md). Privacy: [impact assessment](../12-privacy-assessment.md).
 
 ## 1. Classes
 
@@ -12,8 +12,10 @@ classDiagram
     +ofClass(courseId) ClassInsights
     +ofStudent(courseId, studentNumber) OwnConcept[]
     +attention(lecturerId) flagged per course
-    -classes Map~courseId, ClassInsights~
-    -maps Map~courseId, CourseMap~
+    +masteryOf(courseId, studentNumber) Map~conceptId, Mastery~
+  }
+  class CourseCache~T~ {
+    +get(courseId) T
   }
   class ConceptMap {
     +ensure(courseId) void
@@ -25,6 +27,7 @@ classDiagram
     +rename(concept, name) Concept
     +remove(concept) void
     +setTags(courseId, item, conceptIds) void
+    +touch(courseId) void
   }
   class CourseQuestions {
     +of(courseId) TaggableItem[]
@@ -56,6 +59,7 @@ classDiagram
   CourseInsights --> LearningEventReader
   CourseInsights --> MasteryEstimator
   CourseInsights --> RiskAssessor
+  CourseInsights --> CourseCache
   ConceptMap --> CourseQuestions
   ConceptMap --> ConceptTagger
   ConceptMap ..|> MaterialWatcher
@@ -80,7 +84,7 @@ classDiagram
 - Accepting all the proposals matches the questions at once. While some still wait for a decision, it happens on a visit a minute after the last accept, so deciding one by one costs one matching and not one per concept.
 - A question that matches no concept stays without one and does not count.
 
-**From events to answers.** A poll answer is right or wrong. A homework section counts as right from a score of 60. Both practice checks and the hand-in count, in the order they happened, so an improvement after feedback raises the estimate. A section that was not attempted (score 0) is skipped in a practice check, which may be of half the homework, and is a wrong answer in the hand-in.
+**From events to answers.** A poll answer and a [daily practice](practice.md) answer are right or wrong; a question of the practice bank belongs to the concept it was written for, without a tag. A homework section counts as right from a score of 60. Both practice checks and the hand-in count, in the order they happened, so an improvement after feedback raises the estimate. A section that was not attempted (score 0) is skipped in a practice check, which may be of half the homework, and is a wrong answer in the hand-in.
 
 **Mastery** (Bayesian Knowledge Tracing). For one student and one concept, with `known` the estimate so far:
 
@@ -95,7 +99,7 @@ then:          known = p + (1 − p)·learn
 | Initial knowledge | 0.3 | Before any answer |
 | Learning | 0.1 | Each answer comes with feedback |
 | Slip | 0.1 | Wrong in spite of knowing |
-| Guess | 1 / options for a poll, 0.1 for open work | |
+| Guess | 1 / options for a poll or a practice question, 0.1 for open work | |
 
 An estimate from a single answer is not shown to anyone and flags nobody (`minAnswers` = 2).
 

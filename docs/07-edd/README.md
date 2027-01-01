@@ -17,6 +17,7 @@
 | [EDD-AI](ai.md) | `ai/` | §2.8 | the AI parts of the above |
 | [EDD-Events](events.md) | `events/` | §2.11 | FR-EV |
 | [EDD-Learning](learning.md) | `learning/` | §2.12 | FR-MS |
+| [EDD-Practice](practice.md) | `practice/` | §2.12 | FR-AP |
 | [EDD-Copilot](copilot.md) | `copilot/` | §2.13 | FR-CP, NFR-15 |
 | [EDD-Infrastructure](infra.md) | `infra/` | §2.9 | exports, storage, time |
 | [EDD-Web](web.md) | `apps/web/src` (screens, primitives, hooks) | §2.1 | NFR-09, NFR-10 |
@@ -27,7 +28,7 @@ Every component EDD has the same eight parts: 1 classes, 2 algorithms and rules,
 
 | Pattern | Where |
 |---------|-------|
-| Strategy | `LLMProvider`, `PeopleCounter`, `SpreadsheetExporter`, `ImageProcessor` |
+| Strategy | `LLMProvider`, `PeopleCounter`, `SpreadsheetExporter`, `ImageProcessor`, `PushSender` |
 | Factory | `LLMProviderFactory`, `ChallengeFactory` |
 | Adapter | `GeminiProvider` (the Google GenAI SDK behind `LLMProvider`) |
 | Chain of Responsibility | `CheckInRule[]` evaluated by `AttendanceService` |

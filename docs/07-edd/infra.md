@@ -114,7 +114,8 @@ Records that are also learning actions are written with `createWithEvent` or `up
 - **Photos.** `SharpImageProcessor.normalize` rotates by EXIF and limits the size before the AI sees the photo; students see the same image ([ADR-016](../adr/ADR-016-clear-class-photo.md)).
 - **Chunked uploads.** `UploadStore.append` writes at the given offset: a repeated chunk returns the current size (ignored), a gap returns `null` (rejected).
 - **Background jobs.** `BackgroundQueue` runs jobs one at a time in memory; `idle()` lets tests wait for them. On restart, services mark unfinished jobs failed (`recoverInterrupted`).
-- **Time.** All "now" comes from `Clock`; tests use `FixedClock.advance` to cross windows, cooldowns and deadlines.
+- **Push.** `WebPushSender` sends an encrypted message signed with the server's VAPID keys, and reports `gone` when the browser dropped the subscription.
+- **Time.** All "now" comes from `Clock`; days and weekdays are those of the class and not of the server (`israelTime.ts`); tests use `FixedClock.advance` to cross windows, cooldowns and deadlines.
 
 ## 3. Data
 The repositories map entities to the collections in the [data dictionary](../04-srs.md#b-data-dictionary). Newer collections have explicit `*_at` date fields set from `Clock` (they have no automatic `created`); number fields default to 0 in PocketBase, so "none" is stored as −1 and mapped back to `undefined` or `null`.
@@ -133,6 +134,7 @@ Infrastructure appears inside the other sequences: repositories in all of them, 
 |---------|-------|
 | `PB_URL`, `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD` | env |
 | `GOOGLE_SERVICE_ACCOUNT_FILE`, `GOOGLE_SHEETS_ID` | env (optional) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | env (optional; practice reminders) |
 | Upload chunk | 50 MB |
 | Container memory | PocketBase 160 MB, API 320 MB, nginx 48 MB |
 
