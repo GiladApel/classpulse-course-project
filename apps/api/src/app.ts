@@ -12,6 +12,7 @@ import { createRouter, ok, signedIn } from './http/contract.js';
 import { docsPage } from './http/docsPage.js';
 import { handleError } from './http/errors.js';
 import { HomeworkController } from './http/HomeworkController.js';
+import { LearningController } from './http/LearningController.js';
 import { LectureContentController } from './http/LectureContentController.js';
 import { PollController } from './http/PollController.js';
 import { FeatureConfig } from './http/schemas.js';
@@ -47,5 +48,6 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.route('/', new HomeworkController(c.homework, c.sessions).routes());
   app.route('/', new LectureContentController(c.practice, c.materials, c.sessions).routes());
   app.route('/', new CopilotController(c.copilot, c.sessions).routes());
+  app.route('/', new LearningController(c.insights, c.concepts, c.courses, c.sessions).routes());
   return app;
 }

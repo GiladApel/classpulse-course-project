@@ -1,5 +1,6 @@
 import type { UserRepository } from './admin/types.js';
 import { UserAdminService } from './admin/UserAdminService.js';
+import { ConceptTagger } from './ai/ConceptTagger.js';
 import { CourseTutor } from './ai/CourseTutor.js';
 import type { EmbeddingProvider } from './ai/EmbeddingProvider.js';
 import { FeedClusterer } from './ai/FeedClusterer.js';
@@ -32,7 +33,7 @@ import { type ChallengeOptions, ChallengeManager } from './challenge/ChallengeMa
 import type { ChallengeRepository, ChallengeResponseRepository, HeadcountRepository } from './challenge/repositories.js';
 import type { Config } from './config.js';
 import { CourseCopilot } from './copilot/CourseCopilot.js';
-import { CourseLibrary } from './copilot/CourseLibrary.js';
+import { CourseLibrary, type MaterialWatcher } from './copilot/CourseLibrary.js';
 import { CourseMaterial } from './copilot/CourseMaterial.js';
 import { OpenHomework } from './copilot/OpenHomework.js';
 import type { CopilotQuestionRepository, PassageRepository } from './copilot/repositories.js';
@@ -63,6 +64,12 @@ import type {
   PollVoteRepository,
   PostVoteRepository,
 } from './engagement/repositories.js';
+import { ConceptMap } from './learning/ConceptMap.js';
+import { CourseInsights } from './learning/CourseInsights.js';
+import { CourseQuestions } from './learning/CourseQuestions.js';
+import { MasteryEstimator } from './learning/MasteryEstimator.js';
+import type { ConceptRepository, ConceptTagRepository, LearningEventReader } from './learning/repositories.js';
+import { RiskAssessor } from './learning/RiskAssessor.js';
 import type { UserResolver } from './http/auth.js';
 import { BackgroundQueue } from './infra/BackgroundQueue.js';
 import type { Clock } from './infra/Clock.js';
@@ -94,6 +101,7 @@ import {
   PbPollVoteRepository,
   PbPostVoteRepository,
 } from './infra/pb/PbEngagementRepositories.js';
+import { PbConceptRepository, PbConceptTagRepository, PbLearningEventReader } from './infra/pb/PbLearningRepositories.js';
 import { PbSessionRepository } from './infra/pb/PbSessionRepository.js';
 import { PbUserRepository } from './infra/pb/PbUserRepository.js';
 import { UploadStore } from './infra/UploadStore.js';
@@ -119,6 +127,8 @@ export interface Container {
   copilot: CourseCopilot;
   /** The Copilot's searchable copy of the material; tests await library.idle(). */
   library: CourseLibrary;
+  concepts: ConceptMap;
+  insights: CourseInsights;
   admins: UserAdminService;
   /** Background AI jobs (summaries, reviews); tests await queue.idle(). */
   queue: BackgroundQueue;
@@ -151,6 +161,9 @@ export interface Ports {
   materialRepo: MaterialRepository;
   passageRepo: PassageRepository;
   copilotRepo: CopilotQuestionRepository;
+  conceptRepo: ConceptRepository;
+  conceptTagRepo: ConceptTagRepository;
+  eventReader: LearningEventReader;
   uploads: UploadStore;
   exporters: Map<ExportFormat, SpreadsheetExporter>;
   llm: LLMProvider;
@@ -190,6 +203,22 @@ export function buildContainer(p: Ports): Container {
     p.sessionRepo,
     new BackgroundQueue(),
   );
+  const concepts = new ConceptMap(
+    p.conceptRepo,
+    p.conceptTagRepo,
+    new CourseQuestions(p.sessionRepo, p.pollRepo, p.practiceRepo, p.assignmentRepo),
+    p.recordingRepo,
+    p.sessionRepo,
+    new ConceptTagger(p.llm),
+    new BackgroundQueue(),
+    p.clock,
+  );
+  const material: MaterialWatcher = {
+    lessonChanged: (sessionId) => {
+      library.lessonChanged(sessionId);
+      concepts.lessonChanged(sessionId);
+    },
+  };
   const feedback = new FeedbackService(p.feedbackRepo, courses, p.clock);
   const signals = new LessonSignals(p.sessionRepo, p.postRepo, p.pollRepo, feedback);
   return {
@@ -214,8 +243,8 @@ export function buildContainer(p: Ports): Container {
     confusion,
     feed: new FeedService(p.postRepo, p.postVoteRepo, lesson, courses, clusterer, p.clock),
     feedback,
-    polls: new PollService(p.pollRepo, p.pollVoteRepo, lesson, new McqGenerator(p.llm), p.clock, library),
-    recordings: new RecordingPipeline(p.recordingRepo, p.uploads, new LectureSummarizer(p.llm), new LectureCoach(p.llm), signals, confusion, attendance, queue, p.clock, library),
+    polls: new PollService(p.pollRepo, p.pollVoteRepo, lesson, new McqGenerator(p.llm), p.clock, material),
+    recordings: new RecordingPipeline(p.recordingRepo, p.uploads, new LectureSummarizer(p.llm), new LectureCoach(p.llm), signals, confusion, attendance, queue, p.clock, material),
     homework: new HomeworkAnalysisService(
       p.assignmentRepo,
       p.submissionRepo,
@@ -226,11 +255,26 @@ export function buildContainer(p: Ports): Container {
       courses,
       queue,
       p.clock,
+      concepts,
     ),
-    practice: new PracticeService(p.practiceRepo, new PracticeQuestionGenerator(p.llm), p.clock, library),
+    practice: new PracticeService(p.practiceRepo, new PracticeQuestionGenerator(p.llm), p.clock, material),
     materials: new MaterialService(p.materialRepo, p.clock, library),
     copilot: new CourseCopilot(library, new HomeworkGuard(p.llm), new CourseTutor(p.llm), p.copilotRepo, new OpenHomework(p.assignmentRepo, p.submissionRepo, extractor, p.clock), courses, p.sessionRepo, p.materialRepo, clusterer, p.clock),
     library,
+    concepts,
+    insights: new CourseInsights(
+      p.eventReader,
+      concepts,
+      p.courseRepo,
+      p.sessionRepo,
+      p.enrollmentRepo,
+      p.userRepo,
+      p.assignmentRepo,
+      p.submissionRepo,
+      new MasteryEstimator(),
+      new RiskAssessor(),
+      p.clock,
+    ),
     admins: new UserAdminService(p.userRepo, p.adminEmails),
     queue,
     resolveUser: p.resolveUser,
@@ -272,6 +316,9 @@ export async function buildProductionContainer(cfg: Config): Promise<Container> 
     materialRepo: new PbMaterialRepository(pb),
     passageRepo: new PbPassageRepository(pb),
     copilotRepo: new PbCopilotQuestionRepository(pb),
+    conceptRepo: new PbConceptRepository(pb),
+    conceptTagRepo: new PbConceptTagRepository(pb),
+    eventReader: new PbLearningEventReader(pb),
     uploads: new UploadStore(),
     exporters,
     llm: LLMProviderFactory.create(cfg.ai),

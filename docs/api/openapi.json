@@ -1975,6 +1975,245 @@
           "questions",
           "topics"
         ]
+      },
+      "Attention": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "courseId": {
+              "type": "string"
+            },
+            "flagged": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "courseId",
+            "flagged"
+          ]
+        }
+      },
+      "ClassInsights": {
+        "type": "object",
+        "properties": {
+          "students": {
+            "type": "integer",
+            "description": "The class the numbers are about: students on the roster who have signed in, or everyone who attended when there is no roster"
+          },
+          "flagged": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "studentNumber": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "attendance",
+                          "concept",
+                          "homework"
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "text"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "studentNumber",
+                "name",
+                "reasons"
+              ]
+            }
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "explanation": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Mean mastery, 0–1, of the students with enough answers; null when there are none"
+                },
+                "students": {
+                  "type": "integer"
+                },
+                "weak": {
+                  "type": "integer",
+                  "description": "Students below the weak-concept threshold"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "explanation",
+                "level",
+                "students",
+                "weak"
+              ]
+            }
+          },
+          "proposed": {
+            "type": "integer",
+            "description": "Concepts that wait for the lecturer"
+          }
+        },
+        "required": [
+          "students",
+          "flagged",
+          "concepts",
+          "proposed"
+        ]
+      },
+      "OwnConcepts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "level": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "0–1; null until there are enough answers"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "explanation",
+            "level"
+          ]
+        }
+      },
+      "ConceptList": {
+        "type": "object",
+        "properties": {
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "explanation": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "proposed",
+                    "accepted"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "explanation",
+                "status"
+              ]
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "poll",
+                    "practice",
+                    "homework"
+                  ]
+                },
+                "where": {
+                  "type": "string",
+                  "description": "The lesson's or the homework's title"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "conceptIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ai",
+                    "lecturer",
+                    null
+                  ],
+                  "description": "Who chose the concepts; null until it is tagged"
+                }
+              },
+              "required": [
+                "key",
+                "kind",
+                "where",
+                "text",
+                "conceptIds",
+                "source"
+              ]
+            }
+          }
+        },
+        "required": [
+          "concepts",
+          "items"
+        ]
       }
     },
     "parameters": {}
@@ -6575,6 +6814,473 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WeeklyTopics"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attention": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "How many students may need attention in each of your courses",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attention"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/insights": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "Who may need attention and why, and how the class knows each concept",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassInsights"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/mastery/me": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "Your own concept map",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnConcepts"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/concepts": {
+      "get": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "The course's concepts, and the questions that exercise them",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/concepts/accept": {
+      "post": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "Accept proposed concepts: the ones listed, or all of them",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/concepts/{id}": {
+      "patch": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "Rename a concept",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "Remove a concept; it is not proposed again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{id}/concept-tags": {
+      "put": {
+        "security": [
+          {
+            "bearer": [
+              "lecturer"
+            ]
+          }
+        ],
+        "tags": [
+          "Learning model"
+        ],
+        "summary": "Set the concepts of one question; the AI does not change them again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "l33k9bqelc24qhf"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "conceptIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  }
+                },
+                "required": [
+                  "item",
+                  "conceptIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
                 }
               }
             }

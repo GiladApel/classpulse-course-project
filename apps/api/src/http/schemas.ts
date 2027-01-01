@@ -289,3 +289,46 @@ export const CopilotAnswer = z
 export const WeeklyTopics = z
   .object({ questions: z.number().int(), topics: z.array(z.object({ title: z.string(), summary: z.string(), questions: z.number().int() })) })
   .openapi('WeeklyTopics');
+
+export const ClassInsights = z
+  .object({
+    students: z.number().int().openapi({ description: 'The class the numbers are about: students on the roster who have signed in, or everyone who attended when there is no roster' }),
+    flagged: z.array(
+      z.object({
+        studentNumber: z.string(),
+        name: z.string(),
+        reasons: z.array(z.object({ kind: z.enum(['attendance', 'concept', 'homework']), text: z.string() })),
+      }),
+    ),
+    concepts: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        explanation: z.string(),
+        level: z.number().nullable().openapi({ description: 'Mean mastery, 0–1, of the students with enough answers; null when there are none' }),
+        students: z.number().int(),
+        weak: z.number().int().openapi({ description: 'Students below the weak-concept threshold' }),
+      }),
+    ),
+    proposed: z.number().int().openapi({ description: 'Concepts that wait for the lecturer' }),
+  })
+  .openapi('ClassInsights');
+export const Attention = z.array(z.object({ courseId: z.string(), flagged: z.number().int() })).openapi('Attention');
+export const OwnConcepts = z
+  .array(z.object({ id: z.string(), name: z.string(), explanation: z.string(), level: z.number().nullable().openapi({ description: '0–1; null until there are enough answers' }) }))
+  .openapi('OwnConcepts');
+export const ConceptList = z
+  .object({
+    concepts: z.array(z.object({ id: z.string(), name: z.string(), explanation: z.string(), status: z.enum(['proposed', 'accepted']) })),
+    items: z.array(
+      z.object({
+        key: z.string(),
+        kind: z.enum(['poll', 'practice', 'homework']),
+        where: z.string().openapi({ description: "The lesson's or the homework's title" }),
+        text: z.string(),
+        conceptIds: z.array(z.string()),
+        source: z.enum(['ai', 'lecturer']).nullable().openapi({ description: 'Who chose the concepts; null until it is tagged' }),
+      }),
+    ),
+  })
+  .openapi('ConceptList');

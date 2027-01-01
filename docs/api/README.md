@@ -138,3 +138,16 @@
 |--------|------|-----|---------|
 | POST | `/courses/{id}/copilot` | signed in | Ask a question about the course's published material |
 | GET | `/courses/{id}/copilot/topics` | lecturer | What students asked in the last seven days, in topics, without names |
+
+## Learning model
+
+| Method | Path | Who | Purpose |
+|--------|------|-----|---------|
+| GET | `/attention` | lecturer | How many students may need attention in each of your courses |
+| GET | `/courses/{id}/insights` | lecturer | Who may need attention and why, and how the class knows each concept |
+| GET | `/courses/{id}/mastery/me` | signed in | Your own concept map |
+| GET | `/courses/{id}/concepts` | lecturer | The course's concepts, and the questions that exercise them |
+| POST | `/courses/{id}/concepts/accept` | lecturer | Accept proposed concepts: the ones listed, or all of them |
+| PATCH | `/concepts/{id}` | lecturer | Rename a concept |
+| DELETE | `/concepts/{id}` | lecturer | Remove a concept; it is not proposed again |
+| PUT | `/courses/{id}/concept-tags` | lecturer | Set the concepts of one question; the AI does not change them again |
