@@ -5,7 +5,7 @@ import type { ChallengeManager } from '../challenge/ChallengeManager.js';
 import type { ChallengeData, Headcount } from '../challenge/types.js';
 import { ConflictError } from '../shared/errors.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, file, form, Id, json, staff, ok, optionalText, signedIn } from './contract.js';
+import { created, createRouter, file, form, Id, json, ok, optionalText, signedIn, staff, staffAi } from './contract.js';
 import { recordDto } from './dto.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
@@ -45,7 +45,7 @@ export class ChallengeController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/headcounts',
-        ...staff,
+        ...staffAi,
         tags: ['Attendance checks'],
         summary: 'Class photo → count and boxes',
         request: { params: Id, body: form({ photo: file('An image, up to 15 MB') }, 'photo') },
@@ -67,7 +67,7 @@ export class ChallengeController {
       createRoute({
         method: 'post',
         path: '/headcounts/{id}/detect',
-        ...staff,
+        ...staffAi,
         tags: ['Attendance checks'],
         summary: 'Run the detection again on the same photo (before a check used it, while the lesson runs)',
         request: { params: Id },

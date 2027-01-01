@@ -9,7 +9,7 @@ import { CopilotController } from './http/CopilotController.js';
 import { ContentController } from './http/ContentController.js';
 import { EngagementController } from './http/EngagementController.js';
 import { createRouter, ok, signedIn } from './http/contract.js';
-import { docsPage } from './http/docsPage.js';
+import { DOCS_POLICY, docsPage } from './http/docsPage.js';
 import { handleError } from './http/errors.js';
 import { HomeworkController } from './http/HomeworkController.js';
 import { InstitutionController } from './http/InstitutionController.js';
@@ -31,16 +31,22 @@ export const openApiDocument = (app: OpenAPIHono<AppEnv>) =>
 export function createApp(c: Container): OpenAPIHono<AppEnv> {
   const app = createRouter();
   app.onError(handleError);
+  // Replies are data, never a page: nothing in them runs, even if a browser is made to open one.
+  app.use('*', async (ctx, next) => {
+    await next();
+    ctx.header('X-Content-Type-Options', 'nosniff');
+    if (!ctx.res.headers.has('Content-Security-Policy')) ctx.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  });
   app.openapi(createRoute({ method: 'get', path: '/health', tags: ['System'], summary: 'Liveness', responses: ok(z.object({ ok: z.boolean() })) }), (ctx) => ctx.json({ ok: true }, 200));
   // The contract and its page are public: they describe the API and hold no data.
   app.openAPIRegistry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer', description: 'The PocketBase token of the signed-in user' });
   app.get('/openapi.json', (ctx) => ctx.json(openApiDocument(app)));
-  app.get('/docs', (ctx) => ctx.html(docsPage));
+  app.get('/docs', (ctx) => ctx.html(docsPage, 200, { 'Content-Security-Policy': DOCS_POLICY }));
 
   const institution = new InstitutionController(c.departments, c.grades, c.calendar, c.courses, c.sessions);
   app.route('/', institution.publicRoutes());
 
-  app.use('*', requireUser(c.resolveUser, (id) => c.staff.assistsAnyCourse(id)));
+  app.use('*', requireUser(c.resolveUser, (id) => c.staff.assistsAnyCourse(id), c.limits));
   app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'What this server offers: export formats and reminders', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats(), pushKey: c.reminder.publicKey }, 200));
   app.route('/', new AdminController(c.admins, c.departments).routes());
   app.route('/', new CourseController(c.courses, c.sessions, c.linker, c.staff).routes());

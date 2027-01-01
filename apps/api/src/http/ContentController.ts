@@ -3,7 +3,7 @@ import type { SessionService } from '../attendance/SessionService.js';
 import type { RecordingPipeline } from '../content/RecordingPipeline.js';
 import type { Recording } from '../content/types.js';
 import { type AppEnv } from './auth.js';
-import { accepted, created, createRouter, file, Id, json, staff, ok, optionalText, text } from './contract.js';
+import { accepted, created, createRouter, file, Id, json, ok, optionalText, staff, staffAi, text } from './contract.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
 
@@ -88,7 +88,7 @@ export class ContentController {
       createRoute({
         method: 'post',
         path: '/recordings/{id}/complete',
-        ...staff,
+        ...staffAi,
         tags: ['Recordings'],
         summary: 'Queue processing',
         request: { params: Id },
@@ -137,7 +137,7 @@ export class ContentController {
       createRoute({
         method: 'post',
         path: '/recordings/{id}/coaching/retry',
-        ...staff,
+        ...staffAi,
         tags: ['Recordings'],
         summary: 'Rebuild a failed report',
         request: { params: Id },

@@ -3,7 +3,7 @@ import { isStaff } from '../attendance/CourseStaff.js';
 import type { SessionService } from '../attendance/SessionService.js';
 import type { CourseCopilot } from '../copilot/CourseCopilot.js';
 import type { AppEnv } from './auth.js';
-import { createRouter, Id, json, staff, ok, signedIn, text } from './contract.js';
+import { createRouter, Id, json, ok, signedInAi, staff, text } from './contract.js';
 import { participant } from './EngagementController.js';
 import * as S from './schemas.js';
 
@@ -21,7 +21,7 @@ export class CopilotController {
       createRoute({
         method: 'post',
         path: '/courses/{id}/copilot',
-        ...signedIn,
+        ...signedInAi,
         tags: ['Course Copilot'],
         summary: "Ask a question about the course's published material",
         request: {

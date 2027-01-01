@@ -1,6 +1,7 @@
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { createMiddleware } from 'hono/factory';
-import { type AppEnv, requireLecturer, requireStaff } from './auth.js';
+import { AI_LIMITS } from '../infra/RateLimiter.js';
+import { type AppEnv, limitAi, requireLecturer, requireStaff } from './auth.js';
 import { ValidationError } from './errors.js';
 
 /** Building blocks for the routes of the API contract (FR-API-01): every route is described where it is handled. */
@@ -22,6 +23,11 @@ export const lecturer = { middleware: requireLecturer, security: needsRole('lect
 /** The lecturer of a course or its teaching assistant. The handler still checks that this course or lesson is theirs. */
 export const staff = { middleware: requireStaff, security: needsRole('lecturer', 'assistant') };
 
+/** In the contract too: what marks a route that calls the AI. */
+const usesAi = { description: `Calls the AI: at most ${AI_LIMITS.per10Minutes} times in 10 minutes and ${AI_LIMITS.perDay} a day for one user, over all such routes.` };
+export const signedInAi = { ...signedIn, ...usesAi, middleware: limitAi };
+export const staffAi = { ...staff, ...usesAi, middleware: [requireStaff, limitAi] };
+
 /** For a route whose JSON body is optional: a request that says JSON but carries nothing counts as one without a body. */
 export const emptyBodyAllowed = createMiddleware<AppEnv>(async (c, next) => {
   const { body, headers } = c.req.raw;
@@ -30,7 +36,7 @@ export const emptyBodyAllowed = createMiddleware<AppEnv>(async (c, next) => {
 });
 
 export const ErrorBody = z.object({ code: z.string(), message: z.string() }).openapi('Error', { example: { code: 'SESSION_ENDED', message: 'השיעור כבר הסתיים' } });
-const error = { description: 'A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule', content: { 'application/json': { schema: ErrorBody } } };
+const error = { description: 'A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)', content: { 'application/json': { schema: ErrorBody } } };
 
 const success = <T extends z.ZodType>(schema: T, description: string) => ({ description, content: { 'application/json': { schema } } });
 export const ok = <T extends z.ZodType>(schema: T) => ({ 200: success(schema, 'Done'), default: error });

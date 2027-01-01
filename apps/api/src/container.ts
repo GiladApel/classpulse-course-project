@@ -1,4 +1,6 @@
 import type { UserRepository } from './admin/types.js';
+import type { RequestLimits } from './http/auth.js';
+import { AI_LIMITS, RateLimiter, REQUESTS_PER_MINUTE } from './infra/RateLimiter.js';
 import { UserAdminService } from './admin/UserAdminService.js';
 import { ConceptTagger } from './ai/ConceptTagger.js';
 import { CourseTutor } from './ai/CourseTutor.js';
@@ -122,6 +124,7 @@ import { UploadStore } from './infra/UploadStore.js';
 
 export interface Container {
   clock: Clock;
+  limits: RequestLimits;
   tokens: QrTokenService;
   sessions: SessionService;
   courses: CourseService;
@@ -269,6 +272,10 @@ export function buildContainer(p: Ports): Container {
   const signals = new LessonSignals(p.sessionRepo, p.postRepo, p.pollRepo, feedback);
   return {
     clock: p.clock,
+    limits: {
+      requests: new RateLimiter(p.clock, REQUESTS_PER_MINUTE, 60_000),
+      ai: [new RateLimiter(p.clock, AI_LIMITS.per10Minutes, 600_000), new RateLimiter(p.clock, AI_LIMITS.perDay, 86_400_000)],
+    },
     tokens,
     sessions: new SessionService(p.sessionRepo, p.courseRepo, tokens, p.clock, p.headcountRepo, p.challengeRepo),
     courses,

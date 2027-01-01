@@ -8,7 +8,7 @@ import type { PracticeReminder } from '../practice/PracticeReminder.js';
 import type { QuizBank } from '../practice/QuizBank.js';
 import type { QuizQuestion } from '../practice/types.js';
 import { type AppEnv } from './auth.js';
-import { createRouter, created, Id, json, staff, ok, optionalText, signedIn, text } from './contract.js';
+import { created, createRouter, Id, json, ok, optionalText, signedIn, staff, staffAi, text } from './contract.js';
 import { participant } from './EngagementController.js';
 import * as S from './schemas.js';
 
@@ -66,7 +66,7 @@ export class PracticeController {
     );
 
     app.openapi(
-      createRoute({ method: 'post', path: '/concepts/{id}/quiz/drafts', ...staff, tags, summary: "AI drafts of practice questions, from the course's published material; nothing is saved", request: { params: Id }, responses: ok(S.QuizDrafts) }),
+      createRoute({ method: 'post', path: '/concepts/{id}/quiz/drafts', ...staffAi, tags, summary: "AI drafts of practice questions, from the course's published material; nothing is saved", request: { params: Id }, responses: ok(S.QuizDrafts) }),
       async (c) => c.json({ drafts: await this.bank.draft(await this.owned(c.req.param('id'), c.get('user').id)) }, 200),
     );
 

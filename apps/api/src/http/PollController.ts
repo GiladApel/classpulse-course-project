@@ -3,7 +3,7 @@ import type { SessionService } from '../attendance/SessionService.js';
 import { PollService } from '../engagement/PollService.js';
 import type { Poll } from '../engagement/types.js';
 import { type AppEnv, requireLecturer } from './auth.js';
-import { created, createRouter, emptyBodyAllowed, file, form, Id, json, staff, ok, signedIn, text } from './contract.js';
+import { created, createRouter, emptyBodyAllowed, file, form, Id, json, ok, signedIn, staff, staffAi, text } from './contract.js';
 import { participant } from './EngagementController.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
@@ -48,7 +48,7 @@ export class PollController {
       createRoute({
         method: 'post',
         path: '/polls/drafts',
-        ...staff,
+        ...staffAi,
         tags: ['Polls'],
         summary: '3 AI drafts from a slide',
         request: { body: form({ slide: file('An image of the slide, up to 10 MB') }, 'slide') },

@@ -4,7 +4,7 @@ import { MAX_MATERIAL_BYTES, type MaterialService } from '../content/MaterialSer
 import type { PracticeService } from '../content/PracticeService.js';
 import type { Material, PracticeQuestion } from '../content/types.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, file, form, formSchema, Id, json, staff, ok, optionalText, text } from './contract.js';
+import { created, createRouter, file, form, formSchema, Id, json, ok, optionalText, staff, staffAi, text } from './contract.js';
 import { ValidationError } from './errors.js';
 import { jsonBody, str } from './validate.js';
 import * as S from './schemas.js';
@@ -59,7 +59,7 @@ export class LectureContentController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/practice/drafts',
-        ...staff,
+        ...staffAi,
         tags: ['Lecture page'],
         summary: 'AI drafts from the slide deck',
         request: { params: Id, body: form({ deck: file('A PDF or an image, up to 50 MB') }, 'deck') },

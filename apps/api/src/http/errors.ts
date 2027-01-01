@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { CheckInRejected } from '../attendance/AttendanceService.js';
 import { TokenError } from '../attendance/QrTokenService.js';
 import { LLMOutputError } from '../ai/LLMProvider.js';
-import { DomainError, ForbiddenError, NotFoundError } from '../shared/errors.js';
+import { DomainError, ForbiddenError, NotFoundError, RateLimitError } from '../shared/errors.js';
 
 export class ValidationError extends DomainError {
   constructor(message: string) {
@@ -20,12 +20,14 @@ export function handleError(thrown: Error, c: Context) {
     : err instanceof ForbiddenError ? 403
     : err instanceof NotFoundError ? 404
     : err instanceof CheckInRejected ? 422
+    : err instanceof RateLimitError ? 429
     : err instanceof DomainError ? 409
     : 500;
   if (status === 500) {
     console.error(err);
     return c.json({ code: 'INTERNAL', message: 'Unexpected error' }, 500);
   }
+  if (err instanceof RateLimitError) c.header('Retry-After', String(err.retryAfterSec));
   if (err instanceof LLMOutputError) {
     // Its message says what was wrong with the model's reply, for the log and not for the user.
     console.warn(err.message);

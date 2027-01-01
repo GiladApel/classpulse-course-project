@@ -1,3 +1,6 @@
+/** The viewer comes from one CDN path, styles itself inline, and may read only this API's contract. */
+export const DOCS_POLICY = "default-src 'none'; script-src https://cdn.jsdelivr.net/npm/@scalar/; style-src 'unsafe-inline'; img-src data: blob:; font-src data: https://fonts.scalar.com; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'";
+
 /** The readable page of the API contract. The viewer is pinned by version and hash, so a changed file on the CDN does not run. */
 export const docsPage = `<!doctype html>
 <html lang="en">

@@ -2515,7 +2515,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2555,7 +2555,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2590,7 +2590,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2625,7 +2625,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2683,7 +2683,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2753,7 +2753,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2820,7 +2820,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2868,7 +2868,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2903,7 +2903,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2966,7 +2966,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3041,7 +3041,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3087,7 +3087,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3170,7 +3170,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3252,7 +3252,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3329,7 +3329,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3384,7 +3384,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3506,7 +3506,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3570,7 +3570,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3622,7 +3622,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3688,7 +3688,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3744,7 +3744,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3809,7 +3809,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3858,7 +3858,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3925,7 +3925,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3974,7 +3974,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4056,7 +4056,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4132,7 +4132,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4208,7 +4208,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4279,7 +4279,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4336,7 +4336,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4358,6 +4358,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Attendance checks"
         ],
@@ -4405,7 +4406,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4427,6 +4428,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Attendance checks"
         ],
@@ -4454,7 +4456,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4524,7 +4526,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4604,7 +4606,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4653,7 +4655,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4730,7 +4732,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4779,7 +4781,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4825,7 +4827,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4874,7 +4876,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4944,7 +4946,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5014,7 +5016,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5060,7 +5062,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5127,7 +5129,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5195,7 +5197,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5241,7 +5243,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5318,7 +5320,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5365,7 +5367,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5387,6 +5389,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Live class"
         ],
@@ -5414,7 +5417,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5436,6 +5439,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Polls"
         ],
@@ -5472,7 +5476,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5576,7 +5580,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5644,7 +5648,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5693,7 +5697,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5759,7 +5763,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5847,7 +5851,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5920,7 +5924,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5942,6 +5946,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Recordings"
         ],
@@ -5969,7 +5974,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6018,7 +6023,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6067,7 +6072,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6089,6 +6094,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Recordings"
         ],
@@ -6116,7 +6122,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6165,7 +6171,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6232,7 +6238,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6254,6 +6260,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Homework"
         ],
@@ -6315,7 +6322,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6364,7 +6371,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6384,6 +6391,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Homework"
         ],
@@ -6429,7 +6437,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6451,6 +6459,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Homework"
         ],
@@ -6478,7 +6487,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6527,7 +6536,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6546,6 +6555,7 @@
             "bearer": []
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Homework"
         ],
@@ -6597,7 +6607,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6616,6 +6626,7 @@
             "bearer": []
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Homework"
         ],
@@ -6667,7 +6678,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6689,6 +6700,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Homework"
         ],
@@ -6716,7 +6728,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6768,7 +6780,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6814,7 +6826,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6863,7 +6875,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6885,6 +6897,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Homework"
         ],
@@ -6912,7 +6925,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6959,7 +6972,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7036,7 +7049,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7058,6 +7071,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Lecture page"
         ],
@@ -7105,7 +7119,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7154,7 +7168,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7247,7 +7261,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7316,7 +7330,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7363,7 +7377,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7382,6 +7396,7 @@
             "bearer": []
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Course Copilot"
         ],
@@ -7439,7 +7454,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7488,7 +7503,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7526,7 +7541,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7575,7 +7590,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7621,7 +7636,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7670,7 +7685,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7745,7 +7760,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7822,7 +7837,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7877,7 +7892,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7962,7 +7977,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8008,7 +8023,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8077,7 +8092,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8126,7 +8141,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8216,7 +8231,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8238,6 +8253,7 @@
             ]
           }
         ],
+        "description": "Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.",
         "tags": [
           "Practice"
         ],
@@ -8265,7 +8281,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8322,7 +8338,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8397,7 +8413,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8460,7 +8476,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8523,7 +8539,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8577,7 +8593,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8633,7 +8649,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8674,7 +8690,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8741,7 +8757,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8778,7 +8794,7 @@
             }
           },
           "default": {
-            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule",
+            "description": "A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds)",
             "content": {
               "application/json": {
                 "schema": {

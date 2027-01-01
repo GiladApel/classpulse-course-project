@@ -106,7 +106,10 @@ describe('HTTP: daily practice', () => {
 
   it('asking for AI drafts has a daily limit per course, and only for an accepted concept', async () => {
     const drafts = async (id = strategy) => (await call('lect', 'POST', `/concepts/${id}/quiz/drafts`)).body.code;
-    for (let n = 0; n < 30; n++) expect(await drafts()).toBeUndefined();
+    for (let n = 0; n < 30; n++) {
+      expect(await drafts()).toBeUndefined();
+      t.clock.advance(60_000); // slower than the limit on AI calls of one user
+    }
     expect(await drafts()).toBe('DRAFT_LIMIT');
     t.clock.advance(DAY);
     expect(await drafts()).toBeUndefined();

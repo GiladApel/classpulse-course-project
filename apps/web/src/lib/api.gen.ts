@@ -30,7 +30,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -80,7 +80,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -131,7 +131,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -186,7 +186,7 @@ export interface paths {
                         "application/json": components["schemas"]["User"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -234,7 +234,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -278,7 +278,7 @@ export interface paths {
                         "application/json": components["schemas"]["Chart"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -306,7 +306,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Feedback check */
+        /**
+         * Feedback check
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -334,7 +337,7 @@ export interface paths {
                         "application/json": components["schemas"]["Submission"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -360,7 +363,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Retry a failed rubric */
+        /**
+         * Retry a failed rubric
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -381,7 +387,7 @@ export interface paths {
                         "application/json": components["schemas"]["Assignment"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -407,7 +413,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Final hand-in */
+        /**
+         * Final hand-in
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -435,7 +444,7 @@ export interface paths {
                         "application/json": components["schemas"]["Submission"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -480,7 +489,7 @@ export interface paths {
                         "application/json": components["schemas"]["Insights"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -492,7 +501,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Build common mistakes and similar pairs */
+        /**
+         * Build common mistakes and similar pairs
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -513,7 +525,7 @@ export interface paths {
                         "application/json": components["schemas"]["Insights"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -558,7 +570,7 @@ export interface paths {
                         "application/json": components["schemas"]["Rubric"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -569,7 +581,10 @@ export interface paths {
                 };
             };
         };
-        /** Rebuild with new notes */
+        /**
+         * Rebuild with new notes
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -596,7 +611,7 @@ export interface paths {
                         "application/json": components["schemas"]["Assignment"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -642,7 +657,7 @@ export interface paths {
                         "application/json": components["schemas"]["Submission"][];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -694,7 +709,7 @@ export interface paths {
                         "application/json": components["schemas"]["AttendanceRecord"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -740,7 +755,7 @@ export interface paths {
                         "application/json": components["schemas"]["AttendanceRecord"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -783,7 +798,7 @@ export interface paths {
                         "application/json": components["schemas"]["Attention"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -830,7 +845,7 @@ export interface paths {
                         "text/calendar": string;
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -879,7 +894,7 @@ export interface paths {
                         "application/json": components["schemas"]["Verdicts"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -935,7 +950,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -996,7 +1011,7 @@ export interface paths {
                         "application/json": components["schemas"]["CheckIn"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1050,7 +1065,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1085,7 +1100,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1129,7 +1144,7 @@ export interface paths {
                         "application/json": components["schemas"]["QuizQuestions"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1171,7 +1186,7 @@ export interface paths {
                         "application/json": components["schemas"]["QuizQuestion"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1197,7 +1212,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** AI drafts of practice questions, from the course's published material; nothing is saved */
+        /**
+         * AI drafts of practice questions, from the course's published material; nothing is saved
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1218,7 +1236,7 @@ export interface paths {
                         "application/json": components["schemas"]["QuizDrafts"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1261,7 +1279,7 @@ export interface paths {
                         "application/json": components["schemas"]["FeatureConfig"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1315,7 +1333,7 @@ export interface paths {
                         "application/json": components["schemas"]["Course"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1368,7 +1386,7 @@ export interface paths {
                         "application/json": components["schemas"]["Course"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1401,7 +1419,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1426,7 +1444,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish homework */
+        /**
+         * Publish homework
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1462,7 +1483,7 @@ export interface paths {
                         "application/json": components["schemas"]["Assignment"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1507,7 +1528,7 @@ export interface paths {
                         "application/json": components["schemas"]["StaffMember"][];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1546,7 +1567,7 @@ export interface paths {
                         "application/json": components["schemas"]["StaffMember"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1595,7 +1616,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1643,7 +1664,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1688,7 +1709,7 @@ export interface paths {
                         "application/json": components["schemas"]["CoachingTrend"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1745,7 +1766,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1791,7 +1812,7 @@ export interface paths {
                         "application/json": components["schemas"]["ConceptList"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1848,7 +1869,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1874,7 +1895,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask a question about the course's published material */
+        /**
+         * Ask a question about the course's published material
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1906,7 +1930,7 @@ export interface paths {
                         "application/json": components["schemas"]["CopilotAnswer"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1951,7 +1975,7 @@ export interface paths {
                         "application/json": components["schemas"]["WeeklyTopics"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -1998,7 +2022,7 @@ export interface paths {
                         "application/json": components["schemas"]["DailyPractice"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2038,7 +2062,7 @@ export interface paths {
                         "application/json": components["schemas"]["PracticeResult"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2090,7 +2114,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2146,7 +2170,7 @@ export interface paths {
                         "application/json": components["schemas"]["Enrollment"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2199,7 +2223,7 @@ export interface paths {
                         "application/json": components["schemas"]["Enrollment"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2233,7 +2257,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2278,7 +2302,7 @@ export interface paths {
                         "text/csv": string;
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2325,7 +2349,7 @@ export interface paths {
                         "application/json": components["schemas"]["ClassInsights"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2372,7 +2396,7 @@ export interface paths {
                         "application/json": components["schemas"]["OwnConcepts"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2429,7 +2453,7 @@ export interface paths {
                         "application/json": components["schemas"]["Post"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2489,7 +2513,7 @@ export interface paths {
                         "application/json": components["schemas"]["RosterImport"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2537,7 +2561,7 @@ export interface paths {
                         }[];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2600,7 +2624,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2644,7 +2668,7 @@ export interface paths {
                         "application/json": components["schemas"]["DepartmentReport"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2689,7 +2713,7 @@ export interface paths {
                         "application/json": string[];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2743,7 +2767,7 @@ export interface paths {
                         "application/json": components["schemas"]["Headcount"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2770,7 +2794,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run the detection again on the same photo (before a check used it, while the lesson runs) */
+        /**
+         * Run the detection again on the same photo (before a check used it, while the lesson runs)
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2791,7 +2818,7 @@ export interface paths {
                         "application/json": components["schemas"]["Headcount"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2836,7 +2863,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2890,7 +2917,7 @@ export interface paths {
                         "application/json": components["schemas"]["Material"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2923,7 +2950,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -2965,7 +2992,7 @@ export interface paths {
                         "application/json": components["schemas"]["Me"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3012,7 +3039,7 @@ export interface paths {
                         "application/json": components["schemas"]["RosterLink"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3059,7 +3086,7 @@ export interface paths {
                         "application/json": components["schemas"]["PollResults"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3112,7 +3139,7 @@ export interface paths {
                         "application/json": components["schemas"]["Poll"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3165,7 +3192,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3191,7 +3218,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 3 AI drafts from a slide */
+        /**
+         * 3 AI drafts from a slide
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -3220,7 +3250,7 @@ export interface paths {
                         "application/json": components["schemas"]["PollDrafts"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3273,7 +3303,7 @@ export interface paths {
                         "application/json": components["schemas"]["Post"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3326,7 +3356,7 @@ export interface paths {
                         "application/json": components["schemas"]["Post"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3373,7 +3403,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3421,7 +3451,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3470,7 +3500,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3514,7 +3544,7 @@ export interface paths {
                         "application/json": components["schemas"]["Coaching"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3542,7 +3572,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rebuild a failed report */
+        /**
+         * Rebuild a failed report
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -3563,7 +3596,7 @@ export interface paths {
                         "application/json": components["schemas"]["Coaching"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3589,7 +3622,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Queue processing */
+        /**
+         * Queue processing
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -3610,7 +3646,7 @@ export interface paths {
                         "application/json": components["schemas"]["Recording"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3662,7 +3698,7 @@ export interface paths {
                         "application/json": components["schemas"]["Received"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3716,7 +3752,7 @@ export interface paths {
                         "application/json": components["schemas"]["Recording"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3761,7 +3797,7 @@ export interface paths {
                         "application/json": components["schemas"]["Timeline"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3818,7 +3854,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3872,7 +3908,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3925,7 +3961,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -3977,7 +4013,7 @@ export interface paths {
                         "application/json": components["schemas"]["Session"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4032,7 +4068,7 @@ export interface paths {
                         "application/json": components["schemas"]["AttendanceRecord"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4088,7 +4124,7 @@ export interface paths {
                         "application/json": components["schemas"]["Challenge"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4137,7 +4173,7 @@ export interface paths {
                         "text/csv": string;
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4184,7 +4220,7 @@ export interface paths {
                         "application/json": components["schemas"]["Confusion"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4233,7 +4269,7 @@ export interface paths {
                         "application/json": components["schemas"]["Session"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4282,7 +4318,7 @@ export interface paths {
                         "text/csv": string;
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4329,7 +4365,7 @@ export interface paths {
                         "application/json": components["schemas"]["FeedbackSummary"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4370,7 +4406,7 @@ export interface paths {
                         "application/json": components["schemas"]["Done"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4415,7 +4451,7 @@ export interface paths {
                         "application/json": components["schemas"]["FeedbackStatus"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4443,7 +4479,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Class photo → count and boxes */
+        /**
+         * Class photo → count and boxes
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4474,7 +4513,7 @@ export interface paths {
                         "application/json": components["schemas"]["Headcount"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4521,7 +4560,7 @@ export interface paths {
                         "application/json": components["schemas"]["LostOutcome"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4583,7 +4622,7 @@ export interface paths {
                         "application/json": components["schemas"]["Material"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4645,7 +4684,7 @@ export interface paths {
                         "application/json": components["schemas"]["Poll"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4700,7 +4739,7 @@ export interface paths {
                         "application/json": components["schemas"]["Post"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4758,7 +4797,7 @@ export interface paths {
                         "application/json": components["schemas"]["PracticeQuestion"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4784,7 +4823,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** AI drafts from the slide deck */
+        /**
+         * AI drafts from the slide deck
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4815,7 +4857,7 @@ export interface paths {
                         "application/json": components["schemas"]["PracticeDrafts"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4860,7 +4902,7 @@ export interface paths {
                         "application/json": components["schemas"]["QrTicket"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4914,7 +4956,7 @@ export interface paths {
                         "application/json": components["schemas"]["Session"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4972,7 +5014,7 @@ export interface paths {
                         "application/json": components["schemas"]["StartedRecording"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -4998,7 +5040,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** AI grouping of open questions */
+        /**
+         * AI grouping of open questions
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5019,7 +5064,7 @@ export interface paths {
                         "application/json": components["schemas"]["Themes"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -5064,7 +5109,7 @@ export interface paths {
                         "application/json": components["schemas"]["SubmissionView"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -5092,7 +5137,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Retry grading */
+        /**
+         * Retry grading
+         * @description Calls the AI: at most 20 times in 10 minutes and 100 a day for one user, over all such routes.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5113,7 +5161,7 @@ export interface paths {
                         "application/json": components["schemas"]["Submission"];
                     };
                 };
-                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule */
+                /** @description A refused request: 400 invalid, 401 signed out, 403 not allowed, 404 not found, 409 or 422 a broken rule, 429 too many requests (`Retry-After` says for how many seconds) */
                 default: {
                     headers: {
                         [name: string]: unknown;

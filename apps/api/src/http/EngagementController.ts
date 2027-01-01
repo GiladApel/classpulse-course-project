@@ -7,7 +7,7 @@ import { FEEDBACK_RATINGS, type FeedPost, type Participant } from '../engagement
 import type { UserIdentity } from '../infra/pb/pbClient.js';
 import { ConflictError } from '../shared/errors.js';
 import { type AppEnv } from './auth.js';
-import { created, createRouter, Id, json, staff, ok, optionalText, signedIn, text } from './contract.js';
+import { created, createRouter, Id, json, ok, optionalText, signedIn, staff, staffAi, text } from './contract.js';
 import * as S from './schemas.js';
 
 const PostBody = z.object({ text: text(500), anonymous: z.boolean().default(false) });
@@ -216,7 +216,7 @@ export class EngagementController {
       createRoute({
         method: 'post',
         path: '/sessions/{id}/themes',
-        ...staff,
+        ...staffAi,
         tags: ['Live class'],
         summary: 'AI grouping of open questions',
         request: { params: Id },

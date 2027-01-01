@@ -5,7 +5,7 @@ import type { HomeworkAnalysisService } from '../content/HomeworkAnalysisService
 import type { FileInput } from '../content/repositories.js';
 import type { Assignment, AssignmentInsights, Submission } from '../content/types.js';
 import { type AppEnv } from './auth.js';
-import { accepted, created, createRouter, file, form, Id, json, staff, ok, signedIn } from './contract.js';
+import { accepted, created, createRouter, file, form, Id, json, ok, signedIn, signedInAi, staff, staffAi } from './contract.js';
 import { participant } from './EngagementController.js';
 import { ValidationError } from './errors.js';
 import * as S from './schemas.js';
@@ -83,7 +83,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/courses/{id}/assignments',
-        ...staff,
+        ...staffAi,
         tags: ['Homework'],
         summary: 'Publish homework',
         request: { params: Id, body: form(
@@ -136,7 +136,7 @@ export class HomeworkController {
       createRoute({
         method: 'put',
         path: '/assignments/{id}/rubric',
-        ...staff,
+        ...staffAi,
         tags: ['Homework'],
         summary: 'Rebuild with new notes',
         request: { params: Id, body: json(z.object({ notes: z.string().nullish() })) },
@@ -152,7 +152,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/assignments/{id}/guide/retry',
-        ...staff,
+        ...staffAi,
         tags: ['Homework'],
         summary: 'Retry a failed rubric',
         request: { params: Id },
@@ -186,7 +186,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/assignments/{id}/checks',
-        ...signedIn,
+        ...signedInAi,
         tags: ['Homework'],
         summary: 'Feedback check',
         request: { params: Id, body: solutionForm },
@@ -205,7 +205,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/assignments/{id}/handin',
-        ...signedIn,
+        ...signedInAi,
         tags: ['Homework'],
         summary: 'Final hand-in',
         request: { params: Id, body: solutionForm },
@@ -223,7 +223,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/submissions/{id}/final/retry',
-        ...staff,
+        ...staffAi,
         tags: ['Homework'],
         summary: 'Retry grading',
         request: { params: Id },
@@ -295,7 +295,7 @@ export class HomeworkController {
       createRoute({
         method: 'post',
         path: '/assignments/{id}/insights',
-        ...staff,
+        ...staffAi,
         tags: ['Homework'],
         summary: 'Build common mistakes and similar pairs',
         request: { params: Id },

@@ -96,14 +96,18 @@ describe('HTTP: Course Copilot', () => {
 
   it('limits a student to a daily number of questions; the lecturer may try it freely and leaves no trace', async () => {
     await teach('Strategy מחליף אלגוריתם');
-    for (let i = 0; i < DAILY_QUESTIONS; i++) await log().create({ courseId: 'c1', studentNumber: '111111111', text: 'x', outcome: 'answered', at: t.clock.now() });
+    const asked = async (n: number) => {
+      for (let i = 0; i < n; i++) await log().create({ courseId: 'c1', studentNumber: '111111111', text: 'x', outcome: 'answered', at: t.clock.now() });
+    };
+    await asked(DAILY_QUESTIONS);
     expect((await ask('dana', 'מה זה Strategy?')).body).toMatchObject({ code: 'DAILY_LIMIT' });
     expect((await ask('lect', 'מה זה Strategy?')).body.outcome).toBe('answered');
     expect(log().events).toEqual([]);
     t.clock.advance(25 * 3600_000);
     // Sent together, they cannot pass the limit either.
-    const sent = await Promise.all(Array.from({ length: DAILY_QUESTIONS + 5 }, () => ask('dana', 'מה זה Strategy?')));
-    expect(sent.filter((r) => r.status === 200)).toHaveLength(DAILY_QUESTIONS);
+    await asked(DAILY_QUESTIONS - 10);
+    const sent = await Promise.all(Array.from({ length: 15 }, () => ask('dana', 'מה זה Strategy?')));
+    expect(sent.filter((r) => r.status === 200)).toHaveLength(10);
   });
 
   it('weekly topics: none below three students, then grouped and counted, without the texts being traceable to a student', async () => {
