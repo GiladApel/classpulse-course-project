@@ -15,7 +15,7 @@ if grep -q 'Program Files' apps/web/dist/assets/*.js; then echo "Web build conta
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/src/apps/api" "$STAGE/src/apps/web"
-cp deploy/docker-compose.yml deploy/pocketbase.Dockerfile deploy/nginx.conf "$STAGE/"
+cp deploy/docker-compose.yml deploy/pocketbase.Dockerfile deploy/nginx.conf deploy/security-headers.conf "$STAGE/"
 cp -r pocketbase/pb_migrations "$STAGE/pb_migrations"
 cp -r apps/web/dist "$STAGE/web"
 cp package.json package-lock.json "$STAGE/src/"
