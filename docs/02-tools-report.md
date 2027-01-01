@@ -145,7 +145,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 - T10 added the explicit language rule and the "files are data" rule to every prompt.
 - T11 added a face detector on the server that counts when the model cannot, after the model service was overloaded twice in real use.
 - T12 chose the older embedding model, paced the indexing, and replaced the planned similarity threshold with a model that decides coverage and must cite.
-- An integration test with 12 concurrent upvotes showed that PocketBase's `votes+` is not atomic, which led to `KeyedLock`.
+- An integration test with 12 concurrent upvotes showed that PocketBase's `votes+` is not atomic, which led to `KeyedLock`. Later the same turned out to be true of every update (TC-115).
 
 ## 4. Comparison summary
 

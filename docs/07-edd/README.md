@@ -306,6 +306,7 @@ Success returns JSON (`201` when something is created, `202` when work is queued
 | 404 | Not found, or not yours | `NOT_FOUND` |
 | 409 | A business rule refused it | `SESSION_ENDED`, `NOT_IN_COURSE`, `ALREADY_VOTED`, `RUBRIC_LOCKED`, `EMAIL_IN_ROSTER` … (each component EDD lists its codes) |
 | 422 | A check-in rule refused it | `TOKEN_EXPIRED`, `DEVICE_IN_USE`, `REMOVED` |
+| 429 | Too many requests from one user | `TOO_MANY_REQUESTS`, with `Retry-After` in seconds |
 | 500 | Unexpected | `INTERNAL` (details only in the server log) |
 
 `message` is Hebrew, ready to show to the user, except for `VALIDATION`: it means the client sent something its own form should have stopped, and names the field in English.
@@ -351,6 +352,7 @@ An email already on the roster returns `409 {"code": "EMAIL_IN_ROSTER", …}`.
 ### Limits and changes
 - Uploads: class photo ≤ 15 MB; slide ≤ 10 MB; roster ≤ 5 MB; lecture files ≤ 50 MB; homework PDF ≤ 20 MB; a solution is one PDF or ≤ 10 photos, ≤ 20 MB; transcripts ≤ 2 MB; recordings ≤ 2 GB in 50 MB chunks (Cloudflare caps a request at 100 MB).
 - Rate rules in the domain: "I'm lost" once per 60 s; 2 homework feedback checks; one vote per poll and per post; poll timers 30 s–30 min.
+- One user: 300 requests a minute; routes that call the AI (their description in the contract says so) 20 times in 10 minutes and 100 a day.
 - No pagination: lists are per lesson or per course and stay small.
 - Changes are listed in the Git history; a breaking change does not build until the web app, which is typed from the contract, is changed with it.
 

@@ -30,7 +30,6 @@ classDiagram
   class PbSessionRepository
   class PbEnrollmentRepository
   class PbFeedPostRepository {
-    -voteLock: KeyedLock
     +incrementVotes(id) Promise~void~
   }
   class PbUserRepository {
@@ -44,6 +43,9 @@ classDiagram
   }
   class KeyedLock {
     +run~T~(key, task) Promise~T~
+  }
+  class RateLimiter {
+    +take(key) void
   }
   class ImageProcessor {
     <<interface>>
@@ -93,7 +95,7 @@ classDiagram
   PbRepository~T~ <|-- PbEnrollmentRepository
   PbRepository~T~ <|-- PbFeedPostRepository
   InMemoryRepository~T~ <|-- InMemoryEnrollmentRepository
-  PbFeedPostRepository o-- KeyedLock
+  PbRepository~T~ ..> KeyedLock : one update of a record at a time
   ImageProcessor <|.. SharpImageProcessor
   SpreadsheetExporter <|.. XlsxExporter
   SpreadsheetExporter <|.. CsvExporter
@@ -109,7 +111,9 @@ Records that are also learning actions are written with `createWithEvent` or `up
 
 - **No query language in the domain.** Queries are named repository methods (`findByCourseAndEmail`, `listOpenExpired`), never PocketBase filter strings, so the domain does not depend on PocketBase ([ADR-001](../adr/ADR-001-database.md)).
 - **In-memory fakes behave like the database.** Unique checks in `InMemory*` repositories are synchronous, so they fail under concurrency exactly like the database's unique index (for example `(course, email)` and `(course, student_number)` when not empty).
-- **`KeyedLock`.** PocketBase's `votes+` is a read-modify-write in Go, not an atomic update. An integration test fired 12 concurrent upvotes from 6 students: all 6 were accepted but only 2 counted. `PbFeedPostRepository` now serialises increments per post inside the API process. Valid because the API runs as one instance; scaling out would need a database-side counter.
+- **`KeyedLock`.** PocketBase's `votes+` is a read-modify-write in Go, not an atomic update. An integration test fired 12 concurrent upvotes from 6 students: all 6 were accepted but only 2 counted. The same holds for every update: PocketBase reads the record, changes it and saves all of its fields. In a test, two updates of different fields at the same moment lost one of them in 40 rounds out of 40 (a lecturer's new title for a file, undone by the mark that the file entered the search). So the API's PocketBase client (`createSuperuserClient`) runs the updates of one record one after another, those in a batch too. Valid because the API runs as one instance; scaling out would need a version check in the database.
+- **`RateLimiter`.** A token bucket per user: a burst at once, then the same number again spread over the window. `requireUser` takes one for every request (300 a minute); `limitAi` takes one from each of two buckets (20 in 10 minutes, 100 a day) on every route that calls the AI, because its quota is shared by everybody and the demo lecturer's password is public. Refused requests get `429 TOO_MANY_REQUESTS` and `Retry-After`. In memory, so a restart fills the buckets.
+- **In front of the API** nginx limits each address: 100 requests a second with a burst of 600, because a whole class shares one address, and one password sign-in a second with a burst of 40. It also sends the security headers of `deploy/security-headers.conf`. The browser tests run under the same content policy.
 - **Exporters.** One `Table` (headers, rows, column widths) goes to any `SpreadsheetExporter`: `.xlsx` with a right-to-left sheet, `.csv` with a UTF-8 BOM so Excel shows Hebrew, or a new tab in a Google Sheet. The file name is `date course title [suffix]`.
 - **Photos.** `SharpImageProcessor.normalize` rotates by EXIF and limits the size before the AI sees the photo; students see the same image ([ADR-016](../adr/ADR-016-clear-class-photo.md)).
 - **Chunked uploads.** `UploadStore.append` writes at the given offset: a repeated chunk returns the current size (ignored), a gap returns `null` (rejected).
@@ -147,5 +151,5 @@ Infrastructure appears inside the other sequences: repositories in all of them, 
 | A Redis job queue | One more service on a 1 GB server; one API instance is enough |
 
 ## 8. Testing
-- **Unit:** `exporters.test.ts` (CSV escaping and BOM, RTL workbook, email column), `Clock.test.ts`; every domain test uses the `InMemory*` repositories.
-- **Integration:** the `Pb*` repositories against a real PocketBase (all `*.int.test.ts`), including the concurrent upvote test for `KeyedLock`.
+- **Unit:** `exporters.test.ts` (CSV escaping and BOM, RTL workbook, email column), `Clock.test.ts`; every domain test uses the `InMemory*` repositories. `RateLimiter.test.ts` checks the bucket with generated bursts, windows and pauses, and `app.limits.test.ts` every route that the contract marks as calling the AI.
+- **Integration:** the `Pb*` repositories against a real PocketBase (all `*.int.test.ts`), including concurrent upvotes and two updates of one record at the same moment (`update.int.test.ts`).
