@@ -35,6 +35,7 @@ flowchart LR
     UC09[UC-09 Check a homework solution]
     UC10[UC-10 Hand in homework]
     UC24[UC-24 Ask the Course Copilot]
+    UC29[UC-29 Practise every day]
     UC11[UC-11 Run a lesson]
     UC12[UC-12 Manage attendance and export]
     UC13[UC-13 Snap headcount and launch a challenge]
@@ -52,10 +53,11 @@ flowchart LR
     UC26[UC-26 See who needs attention]
     UC27[UC-27 Manage the concept map]
     UC28[UC-28 See my own concept map]
+    UC30[UC-30 Publish practice questions]
     SIGN[Sign in and link by email]
   end
-  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24 & UC28
-  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25 & UC26 & UC27
+  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24 & UC28 & UC29
+  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25 & UC26 & UC27 & UC30
   A --- UC22
   UC01 -. include .-> SIGN
   UC05 -. include .-> SIGN
@@ -71,6 +73,8 @@ flowchart LR
   UC24 --- AI
   UC25 --- AI
   UC27 --- AI
+  UC30 --- AI
+  T --- UC29
   T --- UC04
   T --- UC02
 ```
@@ -239,6 +243,21 @@ flowchart LR
 - **Alternative flows:** 2a. Not enough answers yet: there is no card.
 - **Postconditions:** none. The student never learns from the system whether the lecturer's list names them.
 - **Covers:** FR-MS-03, FR-MS-06
+
+#### UC-29: Practise every day
+- **Actor:** Student, a course member. **Secondary:** Timer (the reminder).
+- **Preconditions:** the course has a closed poll with a right answer, or a published practice question.
+- **Main flow:**
+  1. The course page says how many short questions wait today, at most 5.
+  2. The student starts and answers one question at a time; each answer is marked at once, with the reason.
+  3. After the last one the student sees how many were right.
+- **Alternative flows:**
+  - 2a. A wrong answer: the right one is shown, and the question returns another day.
+  - 2b. The student stops in the middle: the rest waits until the end of the day.
+  - 3a. The student turns on the reminder: on a day with a lesson, in the hour before it, the phone says that questions are waiting. The student can turn it off in the same place.
+  - 1a. Nothing is due: the page says when the next questions come.
+- **Postconditions:** the answers update the student's mastery and decide when each question returns.
+- **Covers:** FR-AP-01, FR-AP-03, FR-AP-04, FR-EV-01
 
 ### Lecturer
 
@@ -443,6 +462,20 @@ flowchart LR
 - **Postconditions:** answers to the matched questions count towards mastery.
 - **Covers:** FR-MS-01, FR-MS-02
 
+#### UC-30: Publish practice questions
+- **Actor:** Lecturer. **Secondary:** LLM Provider.
+- **Preconditions:** the concept was accepted, and the course has published material.
+- **Main flow:**
+  1. From a concept's row, or from a concept the class is weak in, the lecturer opens its practice questions.
+  2. The lecturer asks for suggestions and reads up to 4 drafts with the right answer and the explanation.
+  3. The lecturer ticks the good ones and publishes them.
+- **Alternative flows:**
+  - 2a. Nothing was published in the course yet: the system says there is nothing to write questions from.
+  - 2b. The drafts are poor: the lecturer asks for others; nothing was saved.
+  - 3a. The lecturer deletes a published question: students stop getting it.
+- **Postconditions:** the questions join the students' daily practice, first for those who are weak in the concept.
+- **Covers:** FR-AP-02
+
 ### Admin
 
 #### UC-22: Make a user a lecturer
@@ -541,3 +574,4 @@ flowchart TD
 | US-14 | As a **lecturer**, I see what students did not understand this week before I plan the next lesson. | *Given* questions of at least 3 students this week, *when* I open the Copilot, *then* I see them grouped into topics and no names. |
 | US-15 | As a **lecturer**, I learn who is falling behind, and why, while there is still time to help. | *Given* a student who missed 3 of the last 4 lessons, *when* I open my home page, *then* I see that someone needs attention, and one tap shows the name and the reason. |
 | US-16 | As a **student**, I see what to revise before the exam, without being graded or compared. | *Given* I answered questions about two concepts, *when* I open the course, *then* I see my own map, the weakest first, and nothing about other students. |
+| US-17 | As a **student**, I practise a few minutes a day on what I am about to forget, without choosing what to study. | *Given* questions are due, *when* I open the course, *then* I get at most 5, each marked at once, and a question I got wrong returns another day. |
