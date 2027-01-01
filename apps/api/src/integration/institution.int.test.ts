@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PbDepartmentHeadRepository } from '../infra/pb/PbDepartmentHeadRepository.js';
+import { PbPollRepository } from '../infra/pb/PbEngagementRepositories.js';
 import { createHarness, type Harness, type TestUser } from './harness.js';
 
 describe('Integration: department, grades and calendar against real PocketBase', () => {
@@ -43,6 +44,30 @@ describe('Integration: department, grades and calendar against real PocketBase',
     await grade('B', { final_status: 'processing' });
     const res = await h.call(h.lecturer, 'GET', url('/grades'));
     expect(Buffer.from(res.body).toString('utf8').trim().split('\r\n')).toEqual(['Email address,ID number,A', `${dana.record.email},${dana.record.student_id},85`]);
+  });
+
+  it('knows which lessons had a poll that students could answer, answered or not; a draft is not one', async () => {
+    const lesson = async (open: boolean) => {
+      const { id } = await h.startSession();
+      const draft = (await h.call(h.lecturer, 'POST', `/sessions/${id}/polls`, { question: 'ש', options: ['א', 'ב'] })).body.id;
+      if (open) expect((await h.call(h.lecturer, 'POST', `/polls/${draft}/open`, {})).status).toBe(200);
+      await h.call(h.lecturer, 'POST', `/sessions/${id}/end`);
+      return id;
+    };
+    const [asked, quiet] = [await lesson(true), await lesson(false)];
+    expect([...(await new PbPollRepository(h.admin).lessonsWithPoll(h.course.id))]).toEqual([asked]);
+  });
+
+  it('an account that assists a course or heads a department cannot be deleted', async () => {
+    const both = await h.makeUser('student', h.studentNo());
+    const remove = () => h.container.admins.remove(h.lecturer.record.id, both.record.id);
+    expect((await h.call(h.lecturer, 'POST', url('/assistants'), { email: both.record.email })).status).toBe(201);
+    await new PbDepartmentHeadRepository(h.admin).set(both.record.id, `מחלקה ${h.run}`);
+    await expect(remove()).rejects.toMatchObject({ code: 'USER_HAS_DATA', message: expect.stringMatching(/קורס אחד.*ראשות מחלקה/) });
+    await h.call(h.lecturer, 'DELETE', url(`/assistants/${both.record.id}`));
+    await new PbDepartmentHeadRepository(h.admin).set(both.record.id, '');
+    await remove();
+    await expect(h.admin.collection('users').getOne(both.record.id)).rejects.toHaveProperty('status', 404);
   });
 
   it('keeps one calendar address, which only members get and which no user can read from the course', async () => {

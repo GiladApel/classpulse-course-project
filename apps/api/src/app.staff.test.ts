@@ -75,24 +75,125 @@ describe('HTTP: teaching assistants', () => {
     expect((await call('lect', 'GET', '/courses/c1/insights')).body.flagged).toHaveLength(1); // now a student who stopped coming
   });
 
-  it('every route of the course staff checks the course itself: an assistant of another course gets nowhere', async () => {
+  it('nobody is both a student and an assistant of a course, whichever came first', async () => {
     await add('r@x');
-    const other = (await call('boss', 'POST', '/courses', { code: 'B', name: 'אחר' })).body.id;
-    const session = (await call('boss', 'POST', '/sessions', { courseId: other, title: '' })).body.id;
-    const poll = (await call('boss', 'POST', `/sessions/${session}/polls`, { question: 'ש', options: ['א', 'ב'] })).body.id;
-    const ids: Record<string, string> = { courses: other, sessions: session, polls: poll };
-    let checked = 0;
-    for (const [path, item] of Object.entries(openApiDocument(app).paths ?? {})) {
-      const id = ids[path.split('/')[1]];
-      if (!id || !path.includes('{id}')) continue;
-      for (const [method, op] of Object.entries(item as Record<string, { security?: { bearer: string[] }[] }>)) {
+    expect((await call('lect', 'POST', '/courses/c1/enrollments', { studentNumber: '444444444', name: 'רינה' })).body.code).toBe('IS_ASSISTANT');
+    const imported = (await call('lect', 'POST', '/courses/c1/roster', { text: '444444444 רינה\n111111111 דנה כהן' })).body;
+    expect(imported).toEqual({ added: 1, updated: 0, skipped: [{ line: 1, text: '444444444 רינה', reason: 'ASSISTANT' }] });
+
+    const row = (await call('lect', 'POST', '/courses/c1/enrollments', { studentNumber: '555555555', name: 'גיל' })).body;
+    Object.assign((await t.ports.userRepo.get('u4'))!, { email: 'rina@x.com' });
+    expect((await call('lect', 'PUT', `/courses/c1/enrollments/${row.id}`, { email: 'Rina@x.com' })).body.code).toBe('IS_ASSISTANT');
+
+    // On the roster by email, before the first visit links the row.
+    await t.ports.enrollmentRepo.create({ courseId: 'c1', email: 'new@x.com', studentNumber: '', name: 'חדש', addedAt: t.clock.now() });
+    expect((await add('new@x.com')).body.code).toBe('IS_STUDENT');
+    // Not on the roster, but with homework in the course. A check-in alone is allowed.
+    const { id } = (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: '' })).body;
+    await call('lect', 'POST', `/sessions/${id}/attendance`, { studentNumber: '222222222', studentName: 'אבי' });
+    const a = await t.ports.assignmentRepo.create({ courseId: 'c1', title: 'תרגיל', guideStatus: 'ready', createdAt: t.clock.now() } as never);
+    const check = await t.ports.submissionRepo.create({ assignmentId: a.id, studentNumber: '222222222', studentId: 'u2', checkCount: 1, submittedAt: t.clock.now() } as never);
+    expect((await add('a@x')).body.code).toBe('IS_STUDENT');
+    expect((await call('lect', 'GET', '/courses/c1/assistants')).body).toHaveLength(1);
+
+    // The assistant reads a student's work, and only in their course.
+    expect((await call('rina', 'GET', `/submissions/${check.id}`)).status).toBe(200);
+    await call('lect', 'DELETE', '/courses/c1/assistants/u4');
+    expect((await call('rina', 'GET', `/submissions/${check.id}`)).status).toBe(403);
+  });
+
+  it('two changes at the same moment are both kept', async () => {
+    await Promise.all([add('r@x'), add('a@x')]);
+    await Promise.all([call('lect', 'DELETE', '/courses/c1/assistants/u4'), add('d@x')]);
+    expect((await call('lect', 'GET', '/courses/c1/assistants')).body.map((a: { id: string }) => a.id).sort()).toEqual(['u1', 'u2']);
+  });
+
+  it('a lecturer whose role was taken away runs nothing, their old courses included', async () => {
+    const app2 = createApp({ ...t.container, resolveUser: async () => ({ id: 'lect1', name: 'ד״ר לוי', email: 'l@x', role: 'student', studentNumber: '999999999' }) });
+    expect((await app2.request('/courses/c1/insights', { headers: { Authorization: 'Bearer x' } })).status).toBe(403);
+  });
+
+  it('every staff route checks the course itself: an assistant of another course is refused by each one', async () => {
+    await add('r@x');
+    const now = t.clock.now();
+    const courses = (await call('boss', 'POST', '/courses', { code: 'B', name: 'אחר' })).body.id;
+    const sessions = (await call('boss', 'POST', '/sessions', { courseId: courses, title: '' })).body.id;
+    const polls = (await call('boss', 'POST', `/sessions/${sessions}/polls`, { question: 'ש', options: ['א', 'ב'] })).body.id;
+    const attendance = (await call('boss', 'POST', `/sessions/${sessions}/attendance`, { studentNumber: '111111111', studentName: 'דנה' })).body.id;
+    const p = t.ports;
+    const seed = async (repo: { create(data: never): Promise<{ id: string }> }, data: object) => (await repo.create(data as never)).id;
+    const assignments = await seed(p.assignmentRepo, { courseId: courses, title: 'ת', guideStatus: 'ready', createdAt: now });
+    const concepts = await seed(p.conceptRepo, { courseId: courses, key: 'k', name: 'מושג', status: 'accepted' });
+    const headcounts = (await p.headcountRepo.create({ sessionId: sessions, peopleCount: 1, confidence: 1, boxes: [], checkinsAtSnap: 1, createdAt: now }, Buffer.from('x'))).id;
+    const ids: Record<string, string> = {
+      courses,
+      sessions,
+      polls,
+      attendance,
+      assignments,
+      concepts,
+      headcounts,
+      challenges: (await p.challengeRepo.create({ sessionId: sessions, headcountId: headcounts, type: 'visual_ping', status: 'active', startedAt: now, expiresAt: now, secret: 'x' }, Buffer.from('x'))).id,
+      submissions: await seed(p.submissionRepo, { assignmentId: assignments, studentNumber: '111111111', checkCount: 1 }),
+      posts: await seed(p.postRepo, { courseId: courses, sessionId: sessions, text: 'ש', votes: 0, postedAt: now }),
+      recordings: await seed(p.recordingRepo, { sessionId: sessions, kind: 'transcript', status: 'done', createdAt: now }),
+      practice: await seed(p.practiceRepo, { sessionId: sessions, question: 'ש', answer: 'ת', createdAt: now }),
+      materials: await seed(p.materialRepo, { sessionId: sessions, title: 'ק', kind: 'link', createdAt: now }),
+      quiz: await seed(p.quizRepo, { courseId: courses, conceptId: concepts, question: 'ש', options: ['א', 'ב'], correctIndex: 0, explanation: '', createdAt: now }),
+    };
+    const doc = openApiDocument(app) as unknown as { paths: Record<string, Record<string, Operation>>; components: { schemas: Record<string, Schema> } };
+    const unchecked: string[] = [];
+    let refused = 0;
+    for (const [path, item] of Object.entries(doc.paths)) {
+      for (const [method, op] of Object.entries(item)) {
         if (!op.security?.[0].bearer.includes('assistant')) continue;
-        const { status } = await call('rina', method.toUpperCase(), path.replace('{id}', id).replace(/\{\w+\}/g, 'nope'), method === 'get' || method === 'delete' ? undefined : {});
-        // 400 when the body is refused before the handler runs; nothing was read or done then either.
-        expect([400, 403], `${method} ${path}`).toContain(status);
-        checked++;
+        const name = `${method.toUpperCase()} ${path}`;
+        if (!path.includes('{id}')) {
+          unchecked.push(name);
+          continue;
+        }
+        expect(ids[path.split('/')[1]], `no seed for ${name}`).toBeTruthy();
+        const schema = op.requestBody?.content['application/json']?.schema;
+        const query = (op.parameters ?? []).filter((q) => q.in === 'query' && q.required).map((q) => `${q.name}=${sample(q.schema, doc.components.schemas)}`);
+        const url = `${path.replace('{id}', ids[path.split('/')[1]]).replace(/\{\w+\}/g, 'nope')}${query.length ? `?${query.join('&')}` : ''}`;
+        const { status, body } = await call('rina', method.toUpperCase(), url, schema && sample(schema, doc.components.schemas));
+        expect(status, `${name} ${JSON.stringify(body)}`).toBe(403);
+        refused++;
       }
     }
-    expect(checked).toBeGreaterThan(25);
+    // These name no course in the address: the first checks the one in its body (above), the others read only the caller's own.
+    expect(unchecked.sort()).toEqual(['GET /attention', 'GET /departments', 'POST /polls/drafts', 'POST /sessions']);
+    expect(refused).toBeGreaterThan(60);
   });
 });
+
+interface Schema {
+  $ref?: string;
+  type?: string | string[];
+  enum?: unknown[];
+  anyOf?: Schema[];
+  properties?: Record<string, Schema>;
+  required?: string[];
+  items?: Schema;
+  minItems?: number;
+  minLength?: number;
+  minimum?: number;
+}
+interface Operation {
+  security?: { bearer: string[] }[];
+  parameters?: { name: string; in: string; required?: boolean; schema: Schema }[];
+  requestBody?: { content: Record<string, { schema: Schema }> };
+}
+
+/** The smallest value a schema accepts, so that a request gets past validation and reaches the check of the course. */
+function sample(s: Schema, all: Record<string, Schema>): unknown {
+  if (s.$ref) return sample(all[s.$ref.split('/').pop()!], all);
+  if (s.enum) return s.enum[0];
+  if (s.anyOf) return sample(s.anyOf[0], all);
+  const type = Array.isArray(s.type) ? s.type[0] : s.type;
+  if (type === 'object') return Object.fromEntries((s.required ?? []).map((k) => [k, sample(s.properties![k], all)]));
+  if (type === 'array') return Array.from({ length: s.minItems ?? 0 }, () => sample(s.items!, all));
+  if (type === 'integer' || type === 'number') return s.minimum ?? 0;
+  if (type === 'boolean') return true;
+  return 'x'.repeat(Math.max(1, s.minLength ?? 1));
+}

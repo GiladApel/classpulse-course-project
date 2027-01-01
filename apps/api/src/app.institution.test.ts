@@ -31,10 +31,10 @@ describe('HTTP: department, Moodle and calendar', () => {
 
   describe('department', () => {
     const appoint = (department: string) => call('boss', 'PUT', '/admin/users/u4/department', { department });
-    const lesson = async (present: string[], answering: string[] = []) => {
+    const lesson = async (present: string[], answering?: string[]) => {
       const { id } = (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: '' })).body;
       for (const s of present) await call('lect', 'POST', `/sessions/${id}/attendance`, { studentNumber: s, studentName: 'שם' });
-      if (answering.length) {
+      if (answering) {
         const poll = (await call('lect', 'POST', `/sessions/${id}/polls`, { question: 'ש', options: ['א', 'ב'], correctIndex: 0, open: true })).body;
         for (const s of answering) await t.container.polls.vote(poll.id, { studentNumber: s, studentId: s } as never, 0);
       }
@@ -49,14 +49,14 @@ describe('HTTP: department, Moodle and calendar', () => {
 
       for (const s of STUDENTS) await enroll(s);
       await lesson(STUDENTS, ['111111111', '222222222']);
-      await lesson(STUDENTS.slice(0, 2));
+      await lesson(STUDENTS.slice(0, 2), []); // a poll nobody answered counts too
       await homework('תרגיל 1', { '111111111': 90 }, new Date(t.clock.now().getTime() + DAY));
       t.clock.advance(2 * DAY);
 
       expect((await call('lect', 'GET', '/departments')).body).toEqual(['מדעי המחשב']);
       expect((await call('lect', 'PUT', '/courses/c1/department', { department: 'מדעי המחשב' })).status).toBe(200);
       const report = (await call('rina', 'GET', '/department')).body;
-      expect(report.courses).toEqual([{ id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturer: 'ד״ר לוי', numbers: { students: 5, lessons: 2, attendance: 70, participation: 40, homework: 20 } }]);
+      expect(report.courses).toEqual([{ id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturer: 'ד״ר לוי', numbers: { students: 5, lessons: 2, attendance: 70, participation: 29, homework: 20 } }]);
       expect(JSON.stringify(report)).not.toMatch(/\d{9}|סטודנט/);
       // The numbers open nothing in the course itself.
       expect((await call('rina', 'GET', '/courses/c1/insights')).status).toBe(403);
@@ -102,6 +102,14 @@ describe('HTTP: department, Moodle and calendar', () => {
       await homework('תרגיל 2, חלק ב', { '111111111': 100, '333333333': null });
       await homework('עוד לא נבדק', { '333333333': null });
       expect(await csv()).toEqual(['Email address,ID number,תרגיל 1,"תרגיל 2, חלק ב"', 'd@x,111111111,90,100', ',,70,', ',333333333,,']);
+    });
+
+    it('leaves out the course’s own staff, who may have tried the homework', async () => {
+      await homework('תרגיל 1', { '111111111': 90, '444444444': 60 });
+      await call('lect', 'POST', '/courses/c1/assistants', { email: 'r@x' }); // refused: they handed in
+      expect(await csv()).toHaveLength(3);
+      await t.ports.courseRepo.update('c1', { assistantIds: ['u4'] }); // added before they handed in
+      expect(await csv()).toEqual(['Email address,ID number,תרגיל 1', 'd@x,111111111,90']);
     });
 
     it('is for the course’s staff, and says so when there is nothing to export', async () => {
