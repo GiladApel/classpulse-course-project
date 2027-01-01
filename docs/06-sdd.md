@@ -75,11 +75,11 @@ flowchart TB
 Pages for students (phone layout), lecturers (wide layout) and the projector (full screen, light). Reads and live updates come straight from PocketBase (`useLiveList`); every write goes to the API (`useAction`). Hebrew RTL, Tailwind, nothing to install. Screens are composed from 15 shared primitives on design tokens ([ADR-013](adr/ADR-013-ui-design-system.md), [EDD-Web](07-edd/web.md)); lecturer and admin screens load lazily, so a student's phone downloads only the student app. **Interfaces used:** REST API, PocketBase SDK.
 
 **UI conventions** (checked in review and by `e2e/a11y.spec.ts`):
-- One main action per screen, as the biggest button on it, never fixed over the content (a fixed button covered the poll answers in testing).
+- One primary (black) action per screen, never fixed over the content (a fixed button covered the poll answers in testing). A dialog counts as its own screen. During a lesson the lecturer's is "מסך הקרנה" and the student's is "הלכתי לאיבוד"; everything else there is outlined ([ADR-020](adr/ADR-020-calm-interface.md), checked by TC-084).
 - Black is the only accent. Green, amber and red mean status only, and a status is always an icon and a word too.
 - Every list has a loading state (skeleton), an empty state that says what to do next, and an error with "try again".
 - Touch targets of at least 44 px on a phone, small buttons included; a visible focus ring on everything interactive; no browser `confirm`/`prompt`.
-- Progressive disclosure: a screen shows its main content and one main action. Settings and rare actions (a lesson with custom settings, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
+- Progressive disclosure: a screen shows its content, and forms open in a dialog from one small button in the section's heading (a new poll, a practice question, a material, students, the course's details). The question box is one line until it is tapped. An explanation shows only where a list is still empty. Settings and rare actions (ending the lesson, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
 - Every tab row fits a 390 px phone without scrolling sideways. The student's lesson page has three tabs (שיעור, חומרים, שיעורי בית): their attendance is a line at the top of "שיעור", above the poll, "I'm lost" and the questions. The lecturer's has four (נוכחות, שאלות וסקרים, חומרים, שיעורי בית); the course page has four for the lecturer, with the roster and the timetable together under "ניהול".
 - One word per concept:
 
@@ -88,7 +88,9 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | The live lesson's questions and polls (lecturer's lesson tab) | שאלות וסקרים |
 | The lesson itself: attendance, poll, "I'm lost", questions (student's lesson tab) | שיעור |
 | The course's details, roster and timetable, and deleting it (lecturer's course tab) | ניהול |
-| The course's code and name (top of ניהול) / opening ניהול from the lecturer home | פרטי הקורס / ניהול הקורס |
+| The course's code and name (in ניהול, after the students and the timetable) / changing them / opening ניהול from the lecturer home | פרטי הקורס / עריכת פרטים / ניהול הקורס |
+| Ending the lesson (the lesson's "עוד" menu) | סיום שיעור |
+| Opening the dialog that adds a poll / a practice question / a file or link / students | סקר חדש / הוספת שאלה / הוספת חומר / הוספת סטודנטים |
 | Deleting a course (bottom of ניהול; the dialog asks for the course code) | מחיקת הקורס / מחיקה לצמיתות |
 | The menu of rare actions | עוד |
 | The after-class check (a button next to the visual check) | בדיקה אחרי השיעור · 24 שעות |

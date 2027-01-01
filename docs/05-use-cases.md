@@ -214,7 +214,7 @@ flowchart LR
   2. The system suggests the next name ("הרצאה N"); the lecturer keeps or changes it and confirms.
   3. The system creates the lesson with a fresh secret.
   4. The lecturer opens the projector view; the QR changes every 10 s.
-  5. The lecturer ends the lesson.
+  5. The lecturer ends the lesson from its "עוד" menu and confirms.
 - **Alternative flows:** 2a. The lecturer cancels: no lesson is created.
 - **Postconditions:** after the end, new check-ins are refused and the comment form opens (UC-07); the lesson's class photos are deleted 24 hours later.
 - **Covers:** FR-ATT-01, FR-ATT-02, FR-AF-08, FR-TT-03
@@ -254,7 +254,7 @@ flowchart LR
 - **Actor:** Lecturer. **Secondary:** LLM Provider.
 - **Preconditions:** a lesson is active.
 - **Main flow:**
-  1. The lecturer photographs the slide or uploads an image of it.
+  1. The lecturer taps "סקר חדש" and photographs the slide or uploads an image of it.
   2. The LLM returns 3 drafts; the lecturer picks one and may edit it.
   3. The lecturer keeps the automatic close (2 minutes) or picks 1 or 5 minutes or none, and opens it.
   4. It closes by itself and reveals the answer, or the lecturer closes it earlier.
@@ -320,7 +320,7 @@ flowchart LR
 - **Actor:** Lecturer.
 - **Preconditions:** the course exists.
 - **Main flow:**
-  1. On the "manage" tab the lecturer uploads the Excel or CSV file (or pastes a list): one student per row, email and name (an ID is optional).
+  1. On the "manage" tab the lecturer taps "הוספת סטודנטים" and uploads the Excel or CSV file (or pastes a list): one student per row, email and name (an ID is optional).
   2. The system adds new rows, updates names and missing emails, and shows "added N, updated M" with any skipped lines.
   3. Rows of students who already signed in are linked at once; the others show "not yet — check the email".
 - **Alternative flows:**
@@ -360,7 +360,7 @@ flowchart LR
 - **Preconditions:** the lecturer owns the course.
 - **Main flow:**
   1. The lecturer opens the course's "ניהול" tab (from the course page, or "ניהול הקורס" in the course row's menu on the lecturer home).
-  2. The lecturer changes the code or the name in "פרטי הקורס"; "שמירה", enabled once something changed, saves it.
+  2. The lecturer taps "עריכת פרטים" and changes the code or the name; "שמירה", enabled once something changed, saves it.
   3. At the bottom the lecturer taps "מחיקת הקורס". The dialog lists what goes with it (lessons, students on the roster, homework, hand-ins) and asks for the course code.
   4. The lecturer types the code and taps "מחיקה לצמיתות"; the course and everything in it are deleted and the lecturer returns home.
 - **Alternative flows:**

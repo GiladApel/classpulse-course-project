@@ -28,8 +28,8 @@ Good intentions do not hold over nine milestones. A budget that is measured on e
   - **Adaptive practice:** one card on the student's home ("5 דקות תרגול"), only when practice is due.
 - **Progressive disclosure:** a screen first shows one sentence or one number, and the detail only after a tap (SDD §2.1).
 - **Measured:**
-  - The screenshot run (`npm run screens`) already writes `ui.json` with visible controls, tabs and tab overflow per screen. It gains a count of primary buttons.
-  - CI checks the budget, so a screen that breaks it fails the build.
+  - The screenshot run (`npm run screens`) already writes `ui.json` with visible controls, tabs and tab overflow per screen. It now also counts primary actions.
+  - An E2E scenario (TC-084) checks the budget on every screen and dialog in CI, so a screen that breaks it fails the build.
 - **Reviewed:** before a milestone closes, phone and desktop screenshots of every changed screen are approved by the developer.
 
 ## Options considered

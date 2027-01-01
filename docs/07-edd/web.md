@@ -1,7 +1,7 @@
 # EDD-Web
 
 > Package `apps/web/src`: the React client for phones, the lecturer's laptop and the projector.
-> SDD §2.1. Serves NFR-09 (accessibility) and NFR-10 (first-load budget), and shows every FR. Design decision: [ADR-013](../adr/ADR-013-ui-design-system.md).
+> SDD §2.1. Serves NFR-09 (accessibility), NFR-10 (first-load budget) and NFR-16 (calm interface), and shows every FR. Design decision: [ADR-013](../adr/ADR-013-ui-design-system.md).
 
 ## 1. Components and hooks: Composite + Observer
 
@@ -97,7 +97,9 @@ classDiagram
 
 ## 2. Algorithms and rules
 - **Live list merge.** Events that arrive while the first list loads are kept (the list adds only records not yet seen); `update` replaces, `delete` removes.
-- **What a screen shows first.** The main content and one main action; rare actions sit in a "עוד" menu or a dialog, and a section with nothing to show is not drawn. The attendance check offers only the class photo until there is a count; the visual check then appears, as the main button when more students are marked than counted.
+- **What a screen shows first.** The main content and one main action; rare actions sit in a "עוד" menu or a dialog, and a section with nothing to show is not drawn. The attendance check offers only the class photo until there is a count; the visual check then appears, and a warning above it says when more students are marked than counted.
+- **One primary action.** `Button`, `IconButton` and `FilePicker` put their `variant` on the element as `data-variant`, and the two hand-made black controls ("הלכתי לאיבוד", the live-lesson card) do the same. TC-084 and the screenshot run count the visible `primary` ones. A dialog counts on its own, since the page behind it is inert.
+- **Forms in dialogs.** `PollManager`, `PracticeManager`, `MaterialsManager`, `RosterPanel` and `CourseDetails` show their content and one button; the form opens in a `Dialog`, which closes when the action succeeds and keeps the error when it fails.
 - **Tabs on a phone.** Tabs share the row's width below 640 px; the student's lesson page has three, so every row fits 390 px (TC-080).
 - **Late results.** The class count is a live list, so a count that arrives late (a slow AI service, a retry the browser gave up on) shows up by itself.
 - **Poll first on the phone.** An open poll sits on top of the student's lesson, above "I'm lost" and the questions; nothing is hidden while it is open, so a student who does not vote can still say they are lost. "I'm lost" pressed again within its minute (after a reload) says the earlier tap was already counted.
@@ -176,6 +178,6 @@ sequenceDiagram
 
 ## 8. Testing
 - **Unit (Vitest + Testing Library, jsdom):** `useAction.test.ts` (busy, errors kept as messages), `useLiveRecords.test.ts` (loading, merge of early events, update/delete, retry, cancelled requests, unsubscribe), `components/ui/ui.test.tsx` (confirm and prompt, table loading/empty/rows, tabs with arrow keys in RTL, file picker).
-- **E2E:** every scenario in `e2e/` drives these screens on Chromium and WebKit; `e2e/a11y.spec.ts` runs axe-core on the main screens (TC-078).
+- **E2E:** every scenario in `e2e/` drives these screens on Chromium and WebKit; `e2e/a11y.spec.ts` runs axe-core on the main screens (TC-078) and checks the one-primary-action rule on every tab and dialog (TC-084).
 - **Budget:** `npm run budget` after the build (TC-079).
 - **Screenshots:** `npm run screens` captures the main screens with their axe report, before and after a UI change.
