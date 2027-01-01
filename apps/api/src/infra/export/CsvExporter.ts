@@ -2,7 +2,7 @@ import { baseFilename, type ExportOutput, type SessionMeta, type SpreadsheetExpo
 
 const cell = (v: string | number) => {
   const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 export class CsvExporter implements SpreadsheetExporter {

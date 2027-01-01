@@ -80,7 +80,7 @@ export class CourseCalendar {
       );
     }
     for (const { id, title, dueAt } of await this.assignments.listByCourse(course.id)) {
-      if (dueAt) lines.push('BEGIN:VEVENT', `UID:homework-${id}@classpulse`, stamp, `DTSTART:${utc(dueAt)}`, `DTEND:${utc(dueAt)}`, `SUMMARY:${escape(`הגשה: ${title} · ${course.name}`)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT');
+      if (dueAt) lines.push('BEGIN:VEVENT', `UID:homework-${id}@classpulse`, stamp, `DTSTART:${utc(dueAt)}`, `SUMMARY:${escape(`הגשה: ${title} · ${course.name}`)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT');
     }
     return [...lines, 'END:VCALENDAR', ''].map(fold).join('\r\n');
   }
@@ -95,7 +95,7 @@ export class CourseCalendar {
 }
 
 const utc = (at: Date) => at.toISOString().replace(/[-:]|\.\d+/g, '');
-const escape = (text: string) => text.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+const escape = (text: string) => text.replace(/[\\;,]/g, '\\$&').replace(/\r\n?|\n/g, '\\n');
 
 /** A line may hold 75 bytes; the rest goes on in lines that start with a space. A letter is never cut in two. */
 function fold(line: string): string {
