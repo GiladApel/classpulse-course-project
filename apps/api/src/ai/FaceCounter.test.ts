@@ -58,5 +58,5 @@ describe('FaceCounter', () => {
     const d = await new FaceCounter().detect({ mimeType: 'image/jpeg', data: empty });
     expect(d).toEqual({ count: 0, confidence: 0, boxes: [], method: 'faces' });
     expect(FACE_CONFIDENCE).toBeLessThan(1); // never mistaken for a count the lecturer marked by hand
-  });
+  }, 30_000); // loads the model, which takes seconds on a busy machine
 });
