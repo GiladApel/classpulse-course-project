@@ -100,6 +100,14 @@ describe('AttendanceService', () => {
     });
   });
 
+  it('two removals or two approvals at the same moment leave one event each', async () => {
+    const s = svc([]);
+    const { record } = await s.checkIn(makeCtx());
+    await Promise.all([s.remove(record.id, 'a'), s.remove(record.id, 'b')]);
+    await Promise.all([s.manualApprove(makeSession(), record.studentNumber, 'x', ''), s.manualApprove(makeSession(), record.studentNumber, 'x', '')]);
+    expect(repo.events.map((e) => e.verb)).toEqual(['checked-in', 'removed', 'checked-in']);
+  });
+
   it('remove of an unknown record throws NOT_FOUND', async () => {
     await expect(svc([]).remove('nope', 'x')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });

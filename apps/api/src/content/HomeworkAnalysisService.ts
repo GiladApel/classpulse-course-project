@@ -194,7 +194,8 @@ export class HomeworkAnalysisService {
         { finalStatus: 'done', finalError: '', finalReport: review.report, finalTotal: review.total },
         learningEvents.reviewed('graded', assignment, submission.studentNumber, review, this.clock.now()),
       );
-      await this.fingerprint(submissionId, files);
+      // The grade is stored by now: without a sketch the hand-in is only missing from the copy check.
+      await this.fingerprint(submissionId, files).catch((e) => console.error(`Fingerprint of ${submissionId} failed:`, e));
     } catch (e) {
       console.error(`Grading ${submissionId} failed:`, e);
       const finalError = e instanceof LLMOutputError ? 'ה-AI לא החזיר בדיקה תקינה — אפשר לנסות שוב' : 'בדיקת ההגשה נכשלה — אפשר לנסות שוב';

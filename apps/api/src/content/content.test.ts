@@ -461,6 +461,18 @@ describe('HomeworkAnalysisService', () => {
     });
   });
 
+  it('a failure of the copy sketch does not undo the grade', async () => {
+    const a = await ready();
+    subs.saveFingerprint = async () => {
+      throw new Error('database away');
+    };
+    const handed = await svc.handIn(a, student('1'), solution());
+    await queue.idle();
+    expect(await svc.getSubmission(handed.id)).toMatchObject({ finalStatus: 'done', finalTotal: 36 });
+    expect(await code(svc.retryFinal(await svc.getSubmission(handed.id)))).toBe('FINAL_NOT_FAILED');
+    expect(subs.events).toHaveLength(1);
+  });
+
   it('a failed grading keeps the files and the lecturer can run it again', async () => {
     const a = await ready();
     fx.review_homework_solution = { sections: [] };
