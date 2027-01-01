@@ -22,6 +22,7 @@ const RosterPanel = lazy(() => import('../components/RosterPanel'));
 const TimetableEditor = lazy(() => import('../components/TimetableEditor'));
 
 const MyConcepts = lazy(() => import('../components/MyConcepts'));
+const DailyPractice = lazy(() => import('../components/DailyPractice'));
 
 const TABS = ['lessons', 'forum', 'homework', 'manage'] as const;
 type Tab = (typeof TABS)[number];
@@ -35,6 +36,8 @@ export default function CourseHubPage() {
   const user = useUser()!;
   const [course, setCourse] = useState<CourseRecord | null>(null);
   const [error, setError] = useState('');
+  /** Grows after practice, which moves the student's concept map. */
+  const [practised, setPractised] = useState(0);
   const [tab, setTab] = useTab<Tab>(TABS, 'lessons');
   const lecturer = !!course && course.lecturer === user.id;
 
@@ -61,9 +64,10 @@ export default function CourseHubPage() {
           <TabPanel id={tab} className="flex flex-col gap-4">
             <Suspense fallback={<Skeleton className="py-4" />}>
             {tab === 'lessons' && lecturer && <ClassInsights courseId={id} />}
+            {tab === 'lessons' && !lecturer && <DailyPractice courseId={id} onDone={() => setPractised((n) => n + 1)} />}
             {tab === 'lessons' && <CourseLessons course={course} lecturer={lecturer} />}
             {tab === 'lessons' && lecturer && <CoachingTrend courseId={id} />}
-            {tab === 'lessons' && !lecturer && <MyConcepts courseId={id} />}
+            {tab === 'lessons' && !lecturer && <MyConcepts key={practised} courseId={id} />}
             {tab === 'forum' && (lecturer ? <FeedBoard scope={{ courseId: id }} /> : <Feed scope={{ courseId: id }} canPost />)}
             {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}
             {tab === 'manage' && lecturer && (

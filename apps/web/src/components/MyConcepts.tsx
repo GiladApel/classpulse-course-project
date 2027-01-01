@@ -37,7 +37,7 @@ export default function MyConcepts({ courseId }: { courseId: string }) {
           כל {concepts.length} המושגים
         </Button>
       )}
-      <p className="text-xs text-zinc-600">הערכה לפי התשובות שלך בסקרים ובשיעורי הבית, לא ציון. המרצה רואה את התמונה של הכיתה, ואת השם שלך רק כשנראה שצריך עזרה.</p>
+      <p className="text-xs text-zinc-600">הערכה לפי התשובות שלך בסקרים, בתרגול ובשיעורי הבית, לא ציון. המרצה רואה את התמונה של הכיתה, ואת השם שלך רק כשנראה שצריך עזרה.</p>
     </Card>
   );
 }
