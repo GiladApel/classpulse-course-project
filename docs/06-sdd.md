@@ -144,27 +144,26 @@ Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadshee
 ### 2.10 PocketBase
 Accounts and Google sign-in, the database (SQLite), file storage and realtime push. Its list/view rules decide what each user may read and which live events they receive; collections written by the API have no create/update rule. Schema as code in `pocketbase/pb_migrations`.
 
-### Version 2 components (planned)
-§2.11–§2.13 are designed in P1 and built in the milestone named in each title. They follow the rules of §8: domain classes behind ports, wired only in `container.ts`, no new service to run.
+### Version 2 components
+§2.11–§2.13 were designed in P1 and are built in the milestone named in each title. They follow the rules of §8: domain classes behind ports, wired only in `container.ts`, no new service to run.
 
 ```mermaid
 flowchart LR
   ACT["Existing services<br/>check-in, lost, polls, practice, homework"]
   CPL["2.13 copilot/"]
-  OUT[("learning_events<br/>outbox")]
-  DIS["2.11 events/<br/>LearningEventDispatcher"]
+  OUT[("2.11 events/<br/>learning_events log")]
   LRN["2.12 learning/<br/>MasteryEstimator, RiskAssessor, PracticeScheduler"]
   MAT["Published material<br/>summaries, slides, practice questions"]
   IDX["Course index<br/>BM25 + embeddings"]
   VIEW["Lecturer: one alert line, concept map<br/>Student: own map, practice card"]
-  ACT -- "action + event, one batch" --> OUT
+  ACT -- "action + event, one transaction" --> OUT
   CPL -- "asked" --> OUT
-  OUT --> DIS --> LRN --> VIEW
+  OUT -- "read when needed" --> LRN --> VIEW
   MAT --> IDX --> CPL
 ```
 
-### 2.11 Learning events (`events/`, P2)
-An action and its event are written together through the `EventSink` port, in one PocketBase batch. `LearningEventDispatcher` feeds unprocessed events to the projections and retries the ones that fail ([ADR-019](adr/ADR-019-learning-events.md)).
+### 2.11 Learning events (`events/`, built in P2)
+An action and its event are written together, in one PocketBase batch, by `createWithEvent` and `updateWithEvent` on the repositories. Consumers read the log; nothing runs on an event during the action ([ADR-019](adr/ADR-019-learning-events.md), [EDD-Events](07-edd/events.md)).
 
 ### 2.12 Learning model (`learning/`, P4–P5)
 `ConceptCatalog` holds a course's concepts and the tags on questions and homework sections. `MasteryEstimator` (Bayesian Knowledge Tracing) and `RiskAssessor` (named rules, each with a sentence) are pure functions of the events ([ADR-018](adr/ADR-018-learner-model.md)). `PracticeScheduler` picks the day's questions.
@@ -258,7 +257,7 @@ flowchart LR
 | A face detector on the server counts when the model cannot | Only the model; the detector in the browser | The count survives an overloaded or exhausted model service, in under a second; the photo is on the server already (T11) | [ADR-014](adr/ADR-014-face-count-fallback.md) |
 | The Copilot's index inside the API process | A vector database; sending the whole course to the model | A course is about 1,000 passages; no new service on a 1 GB server | [ADR-017](adr/ADR-017-course-retrieval.md) |
 | Named rules for the risk alert | A trained model; asking the LLM | Little data, and every alert must explain itself | [ADR-018](adr/ADR-018-learner-model.md) |
-| Learning events through an outbox | Emitting in memory; reading every feature's tables | No event is lost, and analytics never fails an action | [ADR-019](adr/ADR-019-learning-events.md) |
+| Learning events in the action's transaction | Emitting in memory; a dispatcher; reading every feature's tables | No event is lost, and no analysis runs during an action | [ADR-019](adr/ADR-019-learning-events.md) |
 | A measured budget per screen | Design review only | Calm screens stay calm across milestones | [ADR-020](adr/ADR-020-calm-interface.md) |
 | Hosting on an existing VPS behind Cloudflare | Render, Fly.io | No cold start during the demo; HTTPS for the camera | [Tools report](02-tools-report.md) |
 

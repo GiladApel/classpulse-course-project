@@ -273,6 +273,14 @@ Each test case names the requirements it verifies, its precondition, the steps w
 | TC-070 | Weekly timetable | FR-TT-01, FR-TT-02 | A course | Set slots and term → saved; overlap or reversed times refused; members see it | `apps/api/src/attendance/CourseService.test.ts` › sets the weekly timetable and term dates<br>`apps/api/src/integration/enrollment.int.test.ts` › the timetable is visible to members and the lecturer only |
 | TC-071 | Live lesson on the home screen | FR-TT-03 | A meeting now | The lecturer taps "start the lesson now"; the student's home shows "lesson live now" | `e2e/enrollment.spec.ts` › finds the live lesson at home<br>`e2e/homework.spec.ts` › 7b · homework |
 
+### Learning events
+
+| TC | Title | Verifies | Precondition | Steps → expected result | Test |
+|----|-------|----------|--------------|-------------------------|------|
+| TC-085 | Every learning action leaves one event | FR-EV-01 | A live lesson, a poll, a homework | Check in twice, tap "I'm lost" twice, vote twice, remove and approve again, a failed and a finished homework check, a hand-in → one event per change, with the answer's correctness or the scores; nothing for a repeat or a failure | `apps/api/src/integration/learningEvents.int.test.ts` › a check-in, its removal, a tap on "I\'m lost", a vote, a homework check and a graded hand-in each leave one event<br>`apps/api/src/attendance/AttendanceService.test.ts` › records one learning event per change of attendance, and none for a repeated check-in or removal<br>`apps/api/src/content/content.test.ts` › records a finished check and a graded hand-in as learning events with the score of each section; a failed check leaves none |
+| TC-086 | An action and its event are one transaction | FR-EV-02 | A real PocketBase | An event the schema refuses → the check-in is not stored; a repeated check-in → refused, no second event; three votes at once → one vote, one event | `apps/api/src/integration/learningEvents.int.test.ts` › the action and its event are written together or not at all<br>`apps/api/src/integration/learningEvents.int.test.ts` › votes at the same moment: one vote and one event |
+| TC-087 | Learning events are private and go with their source | FR-EV-02, NFR-04 | Events of a lesson | The lecturer and a student read or write them → refused; delete the homework or the course → its events are gone | `apps/api/src/integration/learningEvents.int.test.ts` › nobody but the API reads or writes them: they name the student behind an anonymous tap<br>`apps/api/src/integration/learningEvents.int.test.ts` › deleting the course deletes its events |
+
 ### Non-functional
 
 | TC | Title | Verifies | Precondition | Steps → expected result | Test |
