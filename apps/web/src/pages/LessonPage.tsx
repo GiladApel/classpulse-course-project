@@ -1,4 +1,4 @@
-import { MonitorPlay } from '../lib/icons';
+import { CircleStop, EllipsisVertical, MonitorPlay } from '../lib/icons';
 import type { RecordModel } from 'pocketbase';
 import { lazy, type ReactNode, Suspense } from 'react';
 import { Link, useParams } from 'react-router';
@@ -8,7 +8,7 @@ import HomeworkBadge from '../components/HomeworkBadge';
 import ForumTab from '../components/lesson/ForumTab';
 import MaterialsTab from '../components/lesson/MaterialsTab';
 import StudentAssignments from '../components/StudentAssignments';
-import { Badge, Button, ErrorText, LiveDot, PageHeader, Skeleton, type TabItem, TabPanel, Tabs, useConfirm } from '../components/ui';
+import { Badge, Button, ErrorText, LiveDot, Menu, PageHeader, Skeleton, type TabItem, TabPanel, Tabs, useConfirm } from '../components/ui';
 import { api } from '../lib/api';
 import { parseDate } from '../lib/device';
 import { useLessonHomework } from '../lib/lessonHomework';
@@ -46,7 +46,7 @@ export default function LessonPage() {
   const record = mine.find((r) => r.status !== 'removed');
   const homework = useLessonHomework(session?.course ?? '', lecturer).get(id);
   const confirm = useConfirm();
-  const { run, busy, error } = useAction();
+  const { run, error } = useAction();
 
   const fallback: LessonTab = lecturer ? 'attendance' : live ? 'lesson' : 'materials';
   const [tab, setTab] = useTab<LessonTab>(lecturer ? LECTURER_TABS : STUDENT_TABS, fallback);
@@ -73,7 +73,7 @@ export default function LessonPage() {
     attendance: course && <LecturerAttendance sessionId={id} courseId={course.id} active={live} />,
     forum,
     lesson: forum,
-    materials: <MaterialsTab sessionId={id} lecturer={lecturer} />,
+    materials: <MaterialsTab sessionId={id} lecturer={lecturer} live={live} />,
     homework: course && (lecturer ? <AssignmentManager courseId={course.id} sessionId={id} /> : <StudentAssignments courseId={course.id} sessionId={id} />),
   };
 
@@ -113,9 +113,7 @@ export default function LessonPage() {
                 <Button icon={MonitorPlay} onClick={() => window.open(`/projector/${id}`, '_blank')}>
                   מסך הקרנה
                 </Button>
-                <Button variant="secondary" loading={busy} onClick={end}>
-                  סיום שיעור
-                </Button>
+                <Menu icon={EllipsisVertical} iconLabel="עוד: השיעור" variant="ghost" items={[{ label: 'סיום שיעור', icon: CircleStop, danger: true, onSelect: end }]} />
               </>
             )
           }
