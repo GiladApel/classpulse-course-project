@@ -87,7 +87,7 @@ describe('RiskAssessor', () => {
   it('a weak concept or missing homework flags only together', () => {
     expect(risk.assess({ ...none, concepts: [weak] }, now)).toEqual([]);
     expect(risk.assess({ ...none, homework: [missing] }, now)).toEqual([]);
-    expect(risk.assess({ ...none, concepts: [weak], homework: [missing] }, now).map((r) => r.text)).toEqual(['20% במושג "בחירה חמדנית"', 'לא הגיש/ה את "תרגיל 2"']);
+    expect(risk.assess({ ...none, concepts: [weak], homework: [missing] }, now).map((r) => r.text)).toEqual(['שליטה נמוכה ב"בחירה חמדנית": 20%', 'לא הגיש/ה את "תרגיל 2"']);
   });
 
   it('a concept counts only with enough answers and after two weeks', () => {

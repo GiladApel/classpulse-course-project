@@ -82,7 +82,7 @@ export class LearningController {
     );
 
     app.openapi(
-      createRoute({ method: 'patch', path: '/concepts/{id}', ...lecturer, tags, summary: 'Rename a concept', request: { params: Id, body: json(z.object({ name: text(200) })) }, responses: ok(Done) }),
+      createRoute({ method: 'put', path: '/concepts/{id}', ...lecturer, tags, summary: 'Rename a concept', request: { params: Id, body: json(z.object({ name: text(200) })) }, responses: ok(Done) }),
       async (c) => {
         await this.concepts.rename(await this.owned(c.req.param('id'), c.get('user').id), c.req.valid('json').name);
         return c.json({ ok: true }, 200);

@@ -1,13 +1,14 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import AppShell from '../components/AppShell';
+import { needAttention } from '../components/ClassInsights';
 import LiveLessonLink from '../components/LiveLessonLink';
 import StartLessonDialog, { type LessonCourse } from '../components/StartLessonDialog';
 import Timetable from '../components/Timetable';
 import { Button, Card, Dialog, EmptyState, ErrorText, Field, inputClass, LiveDot, Menu, PageHeader, Section, Skeleton } from '../components/ui';
 import { api } from '../lib/api';
 import { textFields } from '../lib/form';
-import { EllipsisVertical, Plus } from '../lib/icons';
+import { EllipsisVertical, Plus, Users } from '../lib/icons';
 import { useUser } from '../lib/pb';
 import { DAYS, nextSlot, slotNow, useMyCourses } from '../lib/timetable';
 import { useAction } from '../lib/useAction';
@@ -22,6 +23,11 @@ export default function LecturerHomePage() {
   const { courses, courseById, slots, live, loaded, reload } = useMyCourses(user);
   const [startingFor, setStartingFor] = useState<LessonCourse>();
   const [addingCourse, setAddingCourse] = useState(false);
+
+  const [attention, setAttention] = useState(new Map<string, number>());
+  useEffect(() => {
+    api.get('/attention').then((list) => setAttention(new Map(list.map((c) => [c.courseId, c.flagged]))), (e) => console.error('attention', e));
+  }, []);
 
   const now = new Date();
   const current = slotNow(slots, now);
@@ -76,9 +82,17 @@ export default function LecturerHomePage() {
               const session = liveIn.get(c.id);
               return (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
-                  <Link to={`/course/${c.id}`} className="min-h-11 content-center underline-offset-2 hover:underline">
-                    <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span>
-                  </Link>
+                  <span className="flex flex-col">
+                    <Link to={`/course/${c.id}`} className="min-h-11 content-center underline-offset-2 hover:underline">
+                      <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span>
+                    </Link>
+                    {!!attention.get(c.id) && (
+                      <Link to={`/course/${c.id}?attention=1`} className="flex min-h-11 items-center gap-1.5 text-sm text-warn underline-offset-2 hover:underline sm:min-h-7">
+                        <Users aria-hidden className="size-4 shrink-0" />
+                        {needAttention(attention.get(c.id)!)}
+                      </Link>
+                    )}
+                  </span>
                   <span className="flex items-center gap-1">
                     {session ? (
                       <span className="flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium">

@@ -45,7 +45,7 @@ export class RiskAssessor {
   private concepts(concepts: StudentRecord['concepts'], now: Date): RiskReason[] {
     const { weakMastery, minAnswers, weeksSinceTaught } = this.rules;
     const weak = concepts.filter((c) => c.level < weakMastery && c.answers >= minAnswers && now.getTime() - c.taughtAt.getTime() >= weeksSinceTaught * WEEK_MS);
-    return this.sentences('concept', weak.sort((a, b) => a.level - b.level).map((c) => `${Math.round(c.level * 100)}% במושג "${c.name}"`));
+    return this.sentences('concept', weak.sort((a, b) => a.level - b.level).map((c) => `שליטה נמוכה ב"${c.name}": ${Math.round(c.level * 100)}%`));
   }
 
   private homework(homework: StudentRecord['homework']): RiskReason[] {

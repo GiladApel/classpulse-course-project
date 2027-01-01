@@ -62,8 +62,8 @@ describe('HTTP: concept map and early warning', () => {
     expect(await concept('Strategy')).toMatchObject({ status: 'accepted' });
     expect(await concept('State')).toMatchObject({ status: 'proposed' });
     await call('lect', 'POST', '/courses/c1/concepts/accept');
-    expect((await call('lect', 'PATCH', `/concepts/${(await concept('State')).id}`, { name: 'strategy' })).body.code).toBe('CONCEPT_EXISTS');
-    expect((await call('lect', 'PATCH', `/concepts/${(await concept('State')).id}`, { name: 'תבנית מצב' })).status).toBe(200);
+    expect((await call('lect', 'PUT', `/concepts/${(await concept('State')).id}`, { name: 'strategy' })).body.code).toBe('CONCEPT_EXISTS');
+    expect((await call('lect', 'PUT', `/concepts/${(await concept('State')).id}`, { name: 'תבנית מצב' })).status).toBe(200);
     expect((await call('lect', 'DELETE', `/concepts/${(await concept('Strategy')).id}`)).status).toBe(200);
 
     // Publishing again brings back neither the old name nor the removed concept.
@@ -143,7 +143,7 @@ describe('HTTP: concept map and early warning', () => {
     await lesson('בלי נוכחות', []);
 
     const body = await insights();
-    expect(body.flagged).toEqual([{ studentNumber: AVI.studentNumber, name: 'אבי', reasons: [{ kind: 'attendance', text: 'החסיר/ה 3 מ-4 השיעורים האחרונים' }, { kind: 'concept', text: expect.stringMatching(/^\d+% במושג "Strategy"$/) }] }]);
+    expect(body.flagged).toEqual([{ studentNumber: AVI.studentNumber, name: 'אבי', reasons: [{ kind: 'attendance', text: 'החסיר/ה 3 מ-4 השיעורים האחרונים' }, { kind: 'concept', text: expect.stringMatching(/^שליטה נמוכה ב"Strategy": \d+%$/) }] }]);
     expect(body).toMatchObject({ students: 2, concepts: [{ name: 'Strategy', students: 2, weak: 1 }] });
     expect((await call('lect', 'GET', '/attention')).body).toEqual([{ courseId: 'c1', flagged: 1 }]);
   });

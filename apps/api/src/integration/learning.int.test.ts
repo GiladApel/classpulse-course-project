@@ -46,7 +46,7 @@ describe('Integration: concept map and early warning against real PocketBase', (
   it('builds the map and the warning from the stored events', async () => {
     const insights = await get(h.lecturer, `/courses/${h.course.id}/insights`);
     expect(insights.flagged).toEqual([
-      { studentNumber: number(avi), name: avi.record.name, reasons: [{ kind: 'attendance', text: 'החסיר/ה 3 מ-4 השיעורים האחרונים' }, { kind: 'concept', text: expect.stringContaining('במושג "Strategy"') }] },
+      { studentNumber: number(avi), name: avi.record.name, reasons: [{ kind: 'attendance', text: 'החסיר/ה 3 מ-4 השיעורים האחרונים' }, { kind: 'concept', text: expect.stringContaining('שליטה נמוכה ב"Strategy"') }] },
     ]);
     expect(insights.concepts.find((c: { name: string }) => c.name === 'Strategy')).toMatchObject({ students: 2, weak: 1 });
     expect(await get(h.lecturer, '/attention')).toEqual([{ courseId: h.course.id, flagged: 1 }]);

@@ -15,9 +15,13 @@ import { useTab } from '../lib/useTab';
 const AssignmentManager = lazy(() => import('../components/AssignmentManager'));
 const CourseDetails = lazy(() => import('../components/CourseSettings'));
 const DeleteCourse = lazy(() => import('../components/CourseSettings').then((m) => ({ default: m.DeleteCourse })));
+const ClassInsights = lazy(() => import('../components/ClassInsights'));
+const ConceptSettings = lazy(() => import('../components/ConceptSettings'));
 const CoachingTrend = lazy(() => import('../components/CoachingTrend'));
 const RosterPanel = lazy(() => import('../components/RosterPanel'));
 const TimetableEditor = lazy(() => import('../components/TimetableEditor'));
+
+const MyConcepts = lazy(() => import('../components/MyConcepts'));
 
 const TABS = ['lessons', 'forum', 'homework', 'manage'] as const;
 type Tab = (typeof TABS)[number];
@@ -56,14 +60,17 @@ export default function CourseHubPage() {
           <Tabs tabs={tabs} value={tab} onChange={setTab} label="חלקי הקורס" />
           <TabPanel id={tab} className="flex flex-col gap-4">
             <Suspense fallback={<Skeleton className="py-4" />}>
+            {tab === 'lessons' && lecturer && <ClassInsights courseId={id} />}
             {tab === 'lessons' && <CourseLessons course={course} lecturer={lecturer} />}
             {tab === 'lessons' && lecturer && <CoachingTrend courseId={id} />}
+            {tab === 'lessons' && !lecturer && <MyConcepts courseId={id} />}
             {tab === 'forum' && (lecturer ? <FeedBoard scope={{ courseId: id }} /> : <Feed scope={{ courseId: id }} canPost />)}
             {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}
             {tab === 'manage' && lecturer && (
               <>
                 <RosterPanel courseId={id} />
                 <TimetableEditor course={course} />
+                <ConceptSettings courseId={id} />
                 <CourseDetails course={course} onSaved={setCourse} />
                 <DeleteCourse course={course} />
               </>

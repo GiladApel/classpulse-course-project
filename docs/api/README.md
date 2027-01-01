@@ -148,6 +148,6 @@
 | GET | `/courses/{id}/mastery/me` | signed in | Your own concept map |
 | GET | `/courses/{id}/concepts` | lecturer | The course's concepts, and the questions that exercise them |
 | POST | `/courses/{id}/concepts/accept` | lecturer | Accept proposed concepts: the ones listed, or all of them |
-| PATCH | `/concepts/{id}` | lecturer | Rename a concept |
+| PUT | `/concepts/{id}` | lecturer | Rename a concept |
 | DELETE | `/concepts/{id}` | lecturer | Remove a concept; it is not proposed again |
 | PUT | `/courses/{id}/concept-tags` | lecturer | Set the concepts of one question; the AI does not change them again |
