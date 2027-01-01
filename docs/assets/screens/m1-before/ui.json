@@ -1,0 +1,127 @@
+{
+  "01-lecturer-home": {
+    "controls": 4,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "02-student-home": {
+    "controls": 2,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "03-student-live": {
+    "controls": 12,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "04-student-checked-in": {
+    "controls": 12,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "05-lecturer-attendance": {
+    "controls": 13,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "06-lecturer-questions": {
+    "controls": 17,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "07-projector-qr": {
+    "controls": 1,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "08-student-poll": {
+    "controls": 16,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "09-projector-poll": {
+    "controls": 1,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "10-course-hub": {
+    "controls": 5,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "11-lecturer-home-phone": {
+    "controls": 4,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "12-lecturer-attendance-phone": {
+    "controls": 13,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "13-lecturer-questions-phone": {
+    "controls": 18,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "14-course-hub-phone": {
+    "controls": 5,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "15-lecturer-homework-tab-phone": {
+    "controls": 10,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "16-lecturer-homework-phone": {
+    "controls": 8,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "17-lecturer-homework": {
+    "controls": 8,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "18-student-homework-phone": {
+    "controls": 3,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "19-student-course-phone": {
+    "controls": 4,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "20-lecturer-materials": {
+    "controls": 16,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "21-course-forum": {
+    "controls": 4,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "22-course-manage": {
+    "controls": 18,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "23-lecturer-lesson-ended": {
+    "controls": 11,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "24-student-lesson-ended-phone": {
+    "controls": 5,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "25-login": {
+    "controls": 4,
+    "tabs": 0,
+    "tabsOverflow": false
+  }
+}

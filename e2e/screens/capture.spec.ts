@@ -128,4 +128,26 @@ test('capture the main screens', async ({ browser }) => {
   await lp.goto(`/dash/assignment/${homeworkId}`);
   await expect(lp.getByRole('heading', { name: 'תרגיל 2 · Strategy' })).toBeVisible({ timeout: 15_000 });
   await shot(lp, '17-lecturer-homework');
+
+  // The rest of the screens, for the full UX review.
+  await dana.goto(`/a/${homeworkId}`);
+  await expect(dana.getByRole('heading', { name: 'תרגיל 2 · Strategy' })).toBeVisible({ timeout: 15_000 });
+  await shot(dana, '18-student-homework-phone');
+  await dana.goto(`/course/${klass.courseId}`);
+  await shot(dana, '19-student-course-phone');
+  await lp.goto(`/lesson/${sessionId}?tab=materials`);
+  await shot(lp, '20-lecturer-materials');
+  await lp.goto(`/course/${klass.courseId}`);
+  await openTab(lp, 'פורום הקורס');
+  await shot(lp, '21-course-forum');
+  await openTab(lp, 'ניהול');
+  await shot(lp, '22-course-manage');
+  await apiAs(lp, 'POST', `/sessions/${sessionId}/end`);
+  await lp.goto(`/lesson/${sessionId}`);
+  await shot(lp, '23-lecturer-lesson-ended');
+  await dana.goto(`/lesson/${sessionId}`);
+  await shot(dana, '24-student-lesson-ended-phone');
+  const guest = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  await guest.goto('/login?demo=1');
+  await shot(guest, '25-login');
 });
