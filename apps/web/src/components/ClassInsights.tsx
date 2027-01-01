@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api, shownStudentId, type Schemas } from '../lib/api';
 import { Users } from '../lib/icons';
 import ConceptBar from './ConceptBar';
+import ConceptQuestions from './ConceptQuestions';
 import { Button, Card, Dialog } from './ui';
 import { Bidi } from './ui/Bidi';
 
@@ -96,13 +97,18 @@ export default function ClassInsights({ courseId }: { courseId: string }) {
 
 function ConceptsOfClass({ concepts }: { concepts: (Concept & { level: number })[] }) {
   const [all, setAll] = useState(false);
+  const [asking, setAsking] = useState<Concept | null>(null);
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-semibold">כמה המושגים יושבים, מהחלש לחזק</h3>
       <ul className="flex flex-col gap-2">
         {(all ? concepts : concepts.slice(0, SHOWN)).map((c) => (
           <li key={c.id}>
-            <ConceptBar {...c} note={<span className="tabular-nums">{c.weak > 0 ? `${c.weak} מתוך ${c.students} מתקשים` : `${Math.round(c.level * 100)}%`}</span>} />
+            <ConceptBar {...c} note={<span className="tabular-nums">{c.weak > 0 ? `${c.weak} מתוך ${c.students} מתקשים` : `${Math.round(c.level * 100)}%`}</span>}>
+              <Button variant="secondary" size="sm" className="mb-2" onClick={() => setAsking(c)}>
+                שאלות לתרגול
+              </Button>
+            </ConceptBar>
           </li>
         ))}
       </ul>
@@ -111,6 +117,7 @@ function ConceptsOfClass({ concepts }: { concepts: (Concept & { level: number })
           כל {concepts.length} המושגים
         </Button>
       )}
+      <ConceptQuestions concept={asking} onClose={() => setAsking(null)} />
     </section>
   );
 }

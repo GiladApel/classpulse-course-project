@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Bidi } from './ui/Bidi';
 
-/** One concept: its name, a few words about how well it is known, and a thin bar. A tap opens its explanation. */
-export default function ConceptBar({ name, explanation, level, note }: { name: string; explanation: string; level: number; note: ReactNode }) {
+/** One concept: its name, a few words about how well it is known, and a thin bar. A tap opens its explanation, and what else can be done with it. */
+export default function ConceptBar({ name, explanation, level, note, children }: { name: string; explanation: string; level: number; note: ReactNode; children?: ReactNode }) {
   const percent = Math.round(level * 100);
   return (
     <details className="group">
@@ -22,6 +22,7 @@ export default function ConceptBar({ name, explanation, level, note }: { name: s
           <Bidi>{explanation}</Bidi>
         </p>
       )}
+      {children}
     </details>
   );
 }

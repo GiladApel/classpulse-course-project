@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, type Schemas } from '../lib/api';
 import { EllipsisVertical } from '../lib/icons';
 import { useAction } from '../lib/useAction';
+import ConceptQuestions from './ConceptQuestions';
 import { Badge, Button, Dialog, ErrorText, Menu, Section, Skeleton, useConfirm, usePrompt } from './ui';
 import { Bidi } from './ui/Bidi';
 
@@ -15,6 +16,7 @@ const KIND = { poll: 'סקר', practice: 'שאלת תרגול', homework: 'שי�
 export default function ConceptSettings({ courseId }: { courseId: string }) {
   const [list, setList] = useState<List | null>(null);
   const [open, setOpen] = useState<'concepts' | 'questions' | null>(null);
+  const [asking, setAsking] = useState<Concept | null>(null);
   const { run, busy, error } = useAction();
   const confirm = useConfirm();
   const prompt = usePrompt();
@@ -52,6 +54,7 @@ export default function ConceptSettings({ courseId }: { courseId: string }) {
         variant="ghost"
         items={[
           { label: 'אישור', hidden: c.status === 'accepted', onSelect: () => void change(() => api.post('/courses/{id}/concepts/accept', { path, body: { ids: [c.id] } })) },
+          { label: 'שאלות לתרגול', hidden: c.status !== 'accepted', onSelect: () => setAsking(c) },
           { label: 'שינוי שם', onSelect: () => void rename(c) },
           { label: 'הסרה', danger: true, onSelect: () => void remove(c) },
         ]}
@@ -115,6 +118,7 @@ export default function ConceptSettings({ courseId }: { courseId: string }) {
             <ul className="divide-y divide-zinc-100">{accepted.map(row)}</ul>
           </section>
         )}
+        <ConceptQuestions concept={asking} onClose={() => setAsking(null)} />
       </Dialog>
 
       <Dialog open={open === 'questions'} onClose={() => setOpen(null)} title="שיוך שאלות למושגים">
