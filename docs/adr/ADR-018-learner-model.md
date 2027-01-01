@@ -30,8 +30,8 @@ The constraints are strict:
   | Attendance trend | 3 or more of the last 4 lessons missed | "החסיר/ה 3 מ-4 השיעורים האחרונים" |
   | Weak concept | Mastery < 0.4 on a concept taught 2 or more weeks ago | "40% במושג 'בחירה חמדנית'" |
   | Homework | A due homework not handed in, or a graded total < 55 | "לא הגיש/ה את תרגיל 2" |
-  | Lost often | "I'm lost" in 3 or more of the last 4 attended lessons | "לחץ/ה 'הלכתי לאיבוד' ב-3 שיעורים" |
 
+  - **"I'm lost" is not a signal.** The P1 version listed it. The student's screen says the tap is completely anonymous, so a line that names them for it would break that promise (corrected in P2). It counts only for the whole class.
   - A student is flagged when two signals fire, or when attendance fires alone.
   - The alert lists every sentence that fired.
   - Thresholds live in one place and are documented in the EDD.
