@@ -107,6 +107,7 @@ docs/         the design documents (below)
 | 9 | The app: `apps/`, live at https://classpulse.giladautomation.com |
 | 10 | [Demo plan](docs/10-demo-plan.md) |
 | 11 | [Conclusion](docs/11-conclusion.md) |
+| 12 | [Privacy impact assessment](docs/12-privacy-assessment.md) of the early warning |
 
 ## Deployment
 `deploy/deploy.sh` builds locally, copies the build and the migrations to the server and runs PocketBase, the API and nginx with Docker Compose behind a Cloudflare tunnel ([SDD §5](docs/06-sdd.md#5-deployment), [ADR-007](docs/adr/ADR-007-hosting.md)).

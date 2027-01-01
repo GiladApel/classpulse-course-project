@@ -113,7 +113,7 @@ Actual dates are taken from the Git history. M1–M7 were developed locally and 
 | P1 | This document v2, the new requirements, ADRs for retrieval, the learner model and learning events, SDD update; a UX review that removes clutter from the v1 screens | D-3, D-4, D-6 | Done 2027-01-01 |
 | P2 | Learning events in the action's transaction; OpenAPI contract and generated client | F14, D-12 | Done 2027-01-01 |
 | P3 | Course Copilot with sources, the homework guard, the evaluation set, "what students asked" | F11, D-13 | Planned |
-| P4 | Concepts, mastery (BKT), the explained risk line, the lecturer's and the student's views, privacy impact assessment | F12, D-14 | Planned |
+| P4 | Concepts, mastery (BKT), the explained risk line, the lecturer's and the student's views, privacy impact assessment | F12, D-14 | In review |
 | P5 | Spaced repetition, questions for weak concepts, web push | F13 | Planned |
 | P6 | Teaching-assistant role, department view, Moodle CSV, calendar feed | F15 | Planned |
 | P7 | Hardening: threat model and ASVS, rate limits, metrics and SLOs, deploy with rollback, mutation, property-based, visual and load tests | NFR-11 … NFR-15, D-14, D-15 | Planned |
@@ -216,7 +216,7 @@ gantt
 | R-7 | Scope creep from new requests | Every new request is planned first and goes through this document's scope list | Open |
 | R-8 | One developer: illness or exam weeks | Small independent commits; documentation kept current; CI catches regressions | Open |
 | R-9 | The Copilot states something the material does not say | Answers only from retrieved passages, each with its source; no passage, no answer; measured by the evaluation set | Open |
-| R-10 | The risk line labels a student unfairly | Advisory only, always with its reasons; the student sees their own data; a privacy impact assessment before release | Open |
+| R-10 | The risk line labels a student unfairly | Advisory only, always with its reasons; the student sees their own data; a [privacy impact assessment](12-privacy-assessment.md) lists what must be closed before a real class | Open |
 | R-11 | The shared server runs out of memory | Lean in-process indexes; metrics with an alert; a bigger server before the project replaces the live site | Open |
 | R-12 | New features make the screens busy | NFR-16 is measured on every screen; screenshots of every changed screen are approved before a milestone closes | Open |
 | R-13 | More AI features exhaust the model quota | 40 Copilot questions a day per student; the index waits and goes on when the quota runs out; CI uses the mock and no quota. The free key allows 7–15 Copilot questions a minute for the whole installation; a paid key lifts it | Open |
