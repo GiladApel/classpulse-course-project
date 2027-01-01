@@ -68,7 +68,7 @@ The assistants' routes are in `CourseController`, and the admin's in `AdminContr
 **Who is staff.** `isStaff(course, userId)`: the course's lecturer, or a user in `assistantIds`. There are three places that decide, and they say the same thing:
 1. `requireStaff` lets a lecturer, or a user who assists at least one course, reach a staff route. It answers only "may this person run anything". Owning a course without the lecturer role does not count, so a lecturer whose role an admin took away runs nothing.
 2. The handler calls `staffCourse` or `staffSession` for the course in the address. The two things an assistant may not do call `ownCourse`.
-3. The PocketBase rules: each `lecturer = @request.auth.id` is `(lecturer = @request.auth.id || assistants.id ?= @request.auth.id)`, for reads and for live updates.
+3. The PocketBase rules: each `lecturer = @request.auth.id` is `(lecturer = @request.auth.id || assistants.id ?= @request.auth.id)`, for reads and for live updates. The whole rule also asks for a signed-in user, because a visitor's empty id would match a course without assistants (TC-114).
 
 A lesson that an assistant starts belongs to the course's lecturer. An assistant who tried the check-in is not counted in the class.
 
