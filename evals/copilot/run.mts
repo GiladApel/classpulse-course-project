@@ -8,8 +8,10 @@
  *   npm run eval:copilot -- --retrieval      only the search, without the model that answers
  *   … --retrieval --keywords                 the search without vectors, as when the embedding quota is used up
  *
- * Needs GEMINI_API_KEY in the repo's .env.
+ * Needs GEMINI_API_KEY in the repo's .env. A full run is about 200 model calls. Replies are kept in the temp folder by
+ * their exact request, so a run that the daily quota stopped goes on from there when it is started again.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,22 +32,40 @@ const args = process.argv.slice(2);
 const retrievalOnly = args.includes('--retrieval');
 const only = args.filter((a) => !a.startsWith('--'));
 const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+const CACHE = join(tmpdir(), 'classpulse-eval');
+mkdirSync(CACHE, { recursive: true });
+/** So many refusals in a row are not the quota of a minute but the quota of the day. */
+const MAX_REFUSALS = 20;
+
 /** The free tier allows 15 calls a minute: calls start 4.5 s apart, and one that is refused waits and tries again. */
 class PacedProvider implements LLMProvider {
   private next = 0;
+  private refusals = 0;
+  private readonly file = join(CACHE, 'replies.json');
+  private readonly known: Record<string, { reply: unknown; ms: number }> = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : {};
   constructor(private readonly real: LLMProvider) {}
   async generateStructured<T>(req: StructuredRequest): Promise<T> {
+    const key = createHash('sha1').update(JSON.stringify([model, req])).digest('hex');
+    const keep = ({ reply, ms }: { reply: unknown; ms: number }) => {
+      if (req.task !== 'judge') spent.set(req.prompt, ms);
+      return reply as T;
+    };
+    if (this.known[key]) return keep(this.known[key]);
     for (;;) {
+      if (this.refusals >= MAX_REFUSALS) throw new LLMBusyError();
       const now = Date.now();
       this.next = Math.max(now, this.next) + 4500;
       await new Promise((r) => setTimeout(r, this.next - 4500 - now));
       const t = Date.now();
       try {
         const reply = await this.real.generateStructured<T>(req);
-        if (req.task !== 'judge') spent.set(req.prompt, Date.now() - t);
-        return reply;
+        this.refusals = 0;
+        this.known[key] = { reply, ms: Date.now() - t };
+        writeFileSync(this.file, JSON.stringify(this.known));
+        return keep(this.known[key]);
       } catch (e) {
         if (!(e instanceof LLMBusyError)) throw e;
+        this.refusals++;
         this.next = Date.now() + 15_000;
       }
     }
@@ -57,7 +77,7 @@ const gemini = new PacedProvider(new GeminiProvider(process.env.GEMINI_API_KEY!,
 
 /** The same text is embedded once: vectors are kept in the temp folder between runs. */
 class CachedEmbeddings implements EmbeddingProvider {
-  private readonly file = join(tmpdir(), 'classpulse-eval', 'vectors.json');
+  private readonly file = join(CACHE, 'vectors.json');
   private readonly known: Record<string, number[]> = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : {};
   constructor(private readonly real: EmbeddingProvider) {}
   async embed(texts: string[], as: 'document' | 'question') {
@@ -69,7 +89,6 @@ class CachedEmbeddings implements EmbeddingProvider {
         continue;
       }
       missing.forEach((t, i) => (this.known[`${as}:${t}`] = vectors[i].map((x) => Math.round(x * 1e6) / 1e6)));
-      mkdirSync(join(tmpdir(), 'classpulse-eval'), { recursive: true });
       writeFileSync(this.file, JSON.stringify(this.known));
     }
     return texts.map((t) => this.known[`${as}:${t}`]);
