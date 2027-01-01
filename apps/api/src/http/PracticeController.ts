@@ -118,6 +118,19 @@ export class PracticeController {
     app.openapi(
       createRoute({
         method: 'post',
+        path: '/reminders/status',
+        ...signedIn,
+        tags,
+        summary: 'Whether this browser gets your practice reminders',
+        request: { body: json(z.object({ endpoint: z.string().min(1).max(1000) })) },
+        responses: ok(z.object({ on: z.boolean() })),
+      }),
+      async (c) => c.json({ on: await this.reminder.isOn(c.get('user').id, c.req.valid('json').endpoint) }, 200),
+    );
+
+    app.openapi(
+      createRoute({
+        method: 'post',
         path: '/reminders/off',
         ...signedIn,
         tags,

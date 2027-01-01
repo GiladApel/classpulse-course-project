@@ -163,4 +163,5 @@
 | POST | `/concepts/{id}/quiz/drafts` | lecturer | AI drafts of practice questions, from the course's published material; nothing is saved |
 | DELETE | `/quiz/{id}` | lecturer | Delete a practice question |
 | PUT | `/reminders` | signed in | Turn on practice reminders in this browser |
+| POST | `/reminders/status` | signed in | Whether this browser gets your practice reminders |
 | POST | `/reminders/off` | signed in | Turn off practice reminders in this browser |

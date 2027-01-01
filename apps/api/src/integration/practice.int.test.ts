@@ -27,7 +27,7 @@ describe('Integration: daily practice against real PocketBase', () => {
     const { questions } = await daily();
     expect(questions).toHaveLength(2);
     const both = await Promise.all([answer(questions[0].key, 2), answer(questions[0].key, 2)]);
-    expect(both.map((r) => r.body)).toEqual([{ correct: true, correctIndex: 2, explanation: 'כי' }, { correct: true, correctIndex: 2, explanation: 'כי' }]);
+    expect(both.map((r) => r.body)).toEqual([{ chosenIndex: 2, correct: true, correctIndex: 2, explanation: 'כי' }, { chosenIndex: 2, correct: true, correctIndex: 2, explanation: 'כי' }]);
     await answer(questions[1].key, 2);
     const events = await h.admin.collection('learning_events').getFullList({ filter: `course = "${h.course.id}" && verb = "practiced"`, sort: 'at' });
     expect(events.map((e) => [e.actor, e.object_type, `quiz:${e.object_id}`, e.result])).toEqual(questions.map((q: { key: string }) => [number(), 'question', q.key, { correct: true }]));
@@ -59,7 +59,11 @@ describe('Integration: daily practice against real PocketBase', () => {
     const course = await h.admin.collection('courses').create({ code: `P${h.run}`, name: 'temp', lecturer: h.lecturer.record.id });
     const c = await h.admin.collection('concepts').create({ course: course.id, key: 'x', name: 'X', status: 'accepted' });
     const q = (await h.call(h.lecturer, 'POST', `/concepts/${c.id}/quiz`, { question: 'ש', options: ['א', 'ב'], correctIndex: 0 })).body;
+    await h.admin.collection('enrollments').create({ course: course.id, student_number: number(), name: 'דנה', added_at: new Date().toISOString() });
+    expect((await h.call(dana, 'POST', `/courses/${course.id}/daily`, { key: `quiz:${q.id}`, optionIndex: 0 })).status).toBe(200);
+    const left = async () => Promise.all(['quiz_questions', 'practice_answers', 'learning_events'].map(async (c) => (await h.admin.collection(c).getFullList({ filter: `course = "${course.id}"` })).length));
+    expect(await left()).toEqual([1, 1, 1]);
     await h.admin.collection('courses').delete(course.id);
-    await expect(h.admin.collection('quiz_questions').getOne(q.id)).rejects.toMatchObject({ status: 404 });
+    expect(await left()).toEqual([0, 0, 0]);
   });
 });

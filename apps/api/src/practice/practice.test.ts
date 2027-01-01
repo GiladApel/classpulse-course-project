@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LLMOutputError } from '../ai/LLMProvider.js';
 import { MockProvider } from '../ai/MockProvider.js';
 import { QuizDrafter } from '../ai/QuizDrafter.js';
-import { dayOf, weekTime } from '../infra/israelTime.js';
+import { addDays, dayOf, weekTime } from '../infra/israelTime.js';
 import { DAILY_QUESTIONS, PracticeScheduler } from './PracticeScheduler.js';
 import { isPushService } from './PushSender.js';
 import type { PracticeItem, Review } from './types.js';
@@ -21,7 +21,7 @@ describe('PracticeScheduler', () => {
     return grades.reduce<{ gaps: number[]; reviews: Omit<Review, 'item'>[] }>(
       ({ gaps, reviews }, correct) => {
         const all = [...reviews, { correct, at: now }];
-        const due = scheduler.dueAt(all);
+        const due = new Date(`${scheduler.dueDay(all)}T10:00:00Z`);
         gaps.push((due.getTime() - now.getTime()) / DAY);
         now = due;
         return { gaps, reviews: all };
@@ -36,13 +36,13 @@ describe('PracticeScheduler', () => {
     expect(days(true, true, false)[2]).toBeLessThan(3);
   });
 
-  const history = fc.array(fc.record({ correct: fc.boolean(), day: fc.integer({ min: 0, max: 60 }) }), { minLength: 1, maxLength: 12 }).map((list) => list.map((r) => ({ correct: r.correct, at: at(r.day) })));
+  const history = fc.array(fc.record({ correct: fc.boolean(), day: fc.integer({ min: 0, max: 60 }), hour: fc.integer({ min: 0, max: 23 }) }), { minLength: 1, maxLength: 12 }).map((list) => list.map((r) => ({ correct: r.correct, at: at(r.day + r.hour / 24) })));
 
   it('a question always comes back, after 1 to 30 whole days, whatever order the events were read in', () => {
     fc.assert(
       fc.property(history, (reviews) => {
         const last = Math.max(...reviews.map((r) => r.at.getTime()));
-        const gap = (scheduler.dueAt(reviews).getTime() - last) / DAY;
+        const gap = (Date.parse(scheduler.dueDay(reviews)) - Date.parse(dayOf(new Date(last)))) / DAY;
         expect(Number.isInteger(gap)).toBe(true);
         expect(gap).toBeGreaterThanOrEqual(1);
         expect(gap).toBeLessThanOrEqual(30);
@@ -54,7 +54,7 @@ describe('PracticeScheduler', () => {
     fc.assert(
       fc.property(history, (reviews) => {
         const sorted = [...reviews].sort((a, b) => a.at.getTime() - b.at.getTime());
-        const ending = (correct: boolean) => scheduler.dueAt([...sorted.slice(0, -1), { ...sorted.at(-1)!, correct }]).getTime();
+        const ending = (correct: boolean) => Date.parse(scheduler.dueDay([...sorted.slice(0, -1), { ...sorted.at(-1)!, correct }]));
         expect(ending(false)).toBeLessThanOrEqual(ending(true));
       }),
     );
@@ -72,6 +72,13 @@ describe('PracticeScheduler', () => {
     const keys = (now: string) => scheduler.select([item('x')], reviews, new Map(), new Date(now)).items.length;
     expect(keys('2027-01-03T21:30:00Z')).toBe(0); // 23:30 the same evening
     expect(keys('2027-01-03T22:30:00Z')).toBe(1); // 00:30
+  });
+
+  it('the night the clock changes is one day: a mistake returns the next day, not the same one', () => {
+    // 2026-10-25 has 25 hours in Israel, and 2027-03-26 has 23.
+    expect(scheduler.dueDay([{ correct: false, at: new Date('2026-10-24T21:30:00Z') }])).toBe('2026-10-26');
+    expect(scheduler.dueDay([{ correct: false, at: new Date('2027-03-25T22:30:00Z') }])).toBe('2027-03-27');
+    expect(addDays('2026-10-25', 1)).toBe('2026-10-26');
   });
 
   it('never gives more than what is left of the day, and says when to come back', () => {

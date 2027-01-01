@@ -342,7 +342,7 @@ export const DailyPractice = z
     nextDay: z.string().nullable().openapi({ description: 'When there is nothing left today: the day (YYYY-MM-DD) the next question comes back; null when nothing is scheduled' }),
   })
   .openapi('DailyPractice');
-export const PracticeResult = z.object({ correct: z.boolean(), correctIndex: z.number().int(), explanation: z.string().openapi({ description: 'Empty for a poll of a past lesson' }) }).openapi('PracticeResult');
+export const PracticeResult = z.object({ chosenIndex: z.number().int().openapi({ description: 'The option that counts: the first one sent for this question today' }), correct: z.boolean(), correctIndex: z.number().int(), explanation: z.string().openapi({ description: 'Empty for a poll of a past lesson' }) }).openapi('PracticeResult');
 const quizFields = { question: z.string(), options: z.array(z.string()), correctIndex: z.number().int(), explanation: z.string() };
 export const QuizQuestion = z.object({ id: z.string(), ...quizFields }).openapi('QuizQuestion');
 export const QuizQuestions = z.array(QuizQuestion).openapi('QuizQuestions');

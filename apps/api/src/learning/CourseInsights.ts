@@ -124,11 +124,11 @@ export class CourseInsights {
     });
   }
 
-  /** One student's mastery of each concept, by concept id, as that student may know it. */
-  async masteryOf(courseId: string, studentNumber: string): Promise<Map<string, Mastery>> {
+  /** One student's mastery of each concept, by concept id, as that student may know it. `read` are that student's events, if the caller has them. */
+  async masteryOf(courseId: string, studentNumber: string, read?: LearningEvent[]): Promise<Map<string, Mastery>> {
     this.map.ensure(courseId);
     const { items, sessionIds } = await this.maps.get(courseId);
-    const events = (await this.events.listByStudent(studentNumber, courseId, sessionIds)).filter((e) => e.verb !== 'graded');
+    const events = (read ?? (await this.events.listByStudent(studentNumber, courseId, sessionIds))).filter((e) => e.verb !== 'graded');
     return this.estimator.estimate(answersByStudent(events, items).get(studentNumber) ?? []);
   }
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.js';
 import type { PushMessage, PushSender } from './practice/PushSender.js';
 import { makeTestPorts } from './test/testContainer.js';
@@ -49,6 +49,8 @@ describe('HTTP: daily practice', () => {
     strategy = (await t.container.concepts.list('c1')).find((c) => c.name === 'Strategy')!.id;
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it('the lecturer publishes AI drafts of a concept one by one, and deletes them', async () => {
     const { drafts } = (await call('lect', 'POST', `/concepts/${strategy}/quiz/drafts`)).body;
     expect(drafts).toHaveLength(4);
@@ -74,12 +76,12 @@ describe('HTTP: daily practice', () => {
     expect(set.questions).toHaveLength(5);
     expect(Object.keys(set.questions[0]).sort()).toEqual(['key', 'options', 'question']);
 
-    expect((await answer(set.questions[0].key, 0)).body).toEqual({ correct: true, correctIndex: 0, explanation: 'כי ככה' });
+    expect((await answer(set.questions[0].key, 0)).body).toEqual({ chosenIndex: 0, correct: true, correctIndex: 0, explanation: 'כי ככה' });
     expect((await answer(set.questions[1].key, 2)).body).toMatchObject({ correct: false, correctIndex: 0 });
     // The same question again: the first answer stands, and it is not a second one.
-    expect((await answer(set.questions[1].key, 0)).body.correct).toBe(false);
+    expect((await answer(set.questions[1].key, 0)).body).toMatchObject({ chosenIndex: 2, correct: false });
     expect((await answer(set.questions[1].key, 9)).body.code).toBe('INVALID_OPTION');
-    expect((await answer('quiz:nope', 0)).status).toBe(404);
+    expect((await answer('quiz:nope', 0)).body.code).toBe('QUESTION_GONE');
     expect(await today()).toMatchObject({ done: 2, questions: [{}, {}, {}] });
     for (const q of set.questions.slice(2)) await answer(q.key, 0);
     expect(await today()).toEqual({ questions: [], done: 5, nextDay: expect.any(String) });
@@ -90,6 +92,26 @@ describe('HTTP: daily practice', () => {
     t.clock.advance(DAY);
     expect((await today()).questions.map((q: { key: string }) => q.key)[0]).toBe(set.questions[1].key);
     expect((await today()).questions).toHaveLength(3);
+  });
+
+  it('a question that is not due is refused, so a known answer cannot raise mastery day after day', async () => {
+    const key = `quiz:${await publish(1)}`;
+    await answer(key, 0);
+    t.clock.advance(DAY);
+    expect(await today()).toEqual({ questions: [], done: 0, nextDay: expect.any(String) });
+    expect((await answer(key, 0)).body.code).toBe('NOT_DUE');
+    t.clock.advance(2 * DAY);
+    expect((await answer(key, 0)).status).toBe(200);
+  });
+
+  it('asking for AI drafts has a daily limit per course, and only for an accepted concept', async () => {
+    const drafts = async (id = strategy) => (await call('lect', 'POST', `/concepts/${id}/quiz/drafts`)).body.code;
+    for (let n = 0; n < 30; n++) expect(await drafts()).toBeUndefined();
+    expect(await drafts()).toBe('DRAFT_LIMIT');
+    t.clock.advance(DAY);
+    expect(await drafts()).toBeUndefined();
+    const proposed = await t.ports.conceptRepo.create({ courseId: 'c1', key: 'new', name: 'New', explanation: '', status: 'proposed', sessionId: undefined });
+    expect(await drafts(proposed.id)).toBe('CONCEPT_NOT_ACCEPTED');
   });
 
   it('two taps at the same moment are one answer', async () => {
@@ -124,7 +146,7 @@ describe('HTTP: daily practice', () => {
     expect(await today('dana')).toMatchObject({ questions: [], nextDay: expect.any(String) }); // answered in class today
     t.clock.advance(4 * DAY);
     expect((await today('dana')).questions).toHaveLength(1);
-    expect((await answer(`poll:${closed}`, 1)).body).toEqual({ correct: true, correctIndex: 1, explanation: '' });
+    expect((await answer(`poll:${closed}`, 1)).body).toEqual({ chosenIndex: 1, correct: true, correctIndex: 1, explanation: '' });
   });
 
   it('is for the course’s students and its own lecturer only', async () => {
@@ -188,6 +210,81 @@ describe('HTTP: daily practice', () => {
       t.clock.advance(35 * MIN);
       expect(await tick()).toBe(0);
       expect(await t.ports.pushRepo.listByUser('u2')).toEqual([]);
+    });
+
+    it('one student whose data cannot be read stops nobody else', async () => {
+      await publish(1);
+      await call('dana', 'PUT', '/reminders', subscription);
+      await call('avi', 'PUT', '/reminders', { ...subscription, endpoint: `${ENDPOINT}-avi` });
+      const read = t.ports.eventReader.listByStudent.bind(t.ports.eventReader);
+      t.ports.eventReader.listByStudent = async (n, ...rest) => (n === DANA.studentNumber ? Promise.reject(new Error('database')) : read(n, ...rest));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      t.clock.advance(35 * MIN);
+      expect(await tick()).toBe(1);
+      expect(push.sent.map((s) => s.endpoint)).toEqual([`${ENDPOINT}-avi`]);
+    });
+
+    it('sends nothing when it cannot record the reminder, so a failing database does not repeat it', async () => {
+      await publish(1);
+      await call('dana', 'PUT', '/reminders', subscription);
+      t.ports.pushRepo.update = async () => Promise.reject(new Error('locked'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      t.clock.advance(35 * MIN);
+      expect([await tick(), await tick()]).toEqual([0, 0]);
+      expect(push.sent).toEqual([]);
+    });
+
+    it('tries a busy push service three times and not more', async () => {
+      await publish(1);
+      await call('dana', 'PUT', '/reminders', subscription);
+      push.outcome = 'failed';
+      t.clock.advance(35 * MIN);
+      for (let n = 0; n < 5; n++) {
+        expect(await tick()).toBe(0);
+        t.clock.advance(MIN);
+      }
+      expect(push.sent).toHaveLength(3);
+      t.clock.advance(7 * DAY);
+      push.outcome = 'sent';
+      expect(await tick()).toBe(1);
+    });
+
+    it('looks again after a while at a student who had nothing waiting, and not every minute', async () => {
+      await call('dana', 'PUT', '/reminders', subscription);
+      const practicable = vi.spyOn(t.container.quiz, 'practicable');
+      t.clock.advance(35 * MIN);
+      for (let n = 0; n < 10; n++) {
+        await tick();
+        t.clock.advance(MIN);
+      }
+      expect(practicable).toHaveBeenCalledTimes(1);
+      await publish(1);
+      t.clock.advance(5 * MIN);
+      expect(await tick()).toBe(1);
+    });
+
+    it('only while the term is on', async () => {
+      await publish(1);
+      await call('dana', 'PUT', '/reminders', subscription);
+      t.clock.advance(35 * MIN);
+      const now = t.clock.now().getTime();
+      await t.ports.courseRepo.update('c1', { termStart: new Date(now + DAY) });
+      expect(await tick()).toBe(0);
+      await t.ports.courseRepo.update('c1', { termStart: new Date(now - 90 * DAY), termEnd: new Date(now - 2 * DAY) });
+      expect(await tick()).toBe(0);
+      await t.ports.courseRepo.update('c1', { termEnd: new Date(now + DAY) });
+      expect(await tick()).toBe(1);
+    });
+
+    it('says whose the browser is, and keeps the newest five of a student', async () => {
+      await call('dana', 'PUT', '/reminders', subscription);
+      const on = async (who: string, endpoint = ENDPOINT) => (await call(who, 'POST', '/reminders/status', { endpoint })).body.on;
+      expect([await on('dana'), await on('avi')]).toEqual([true, false]);
+      for (let n = 1; n <= 5; n++) {
+        t.clock.advance(MIN);
+        await call('dana', 'PUT', '/reminders', { ...subscription, endpoint: `${ENDPOINT}-${n}` });
+      }
+      expect([await on('dana'), await on('dana', `${ENDPOINT}-1`), await on('dana', `${ENDPOINT}-5`)]).toEqual([false, true, true]);
     });
 
     it('refuses an address that is not a push service, and is not offered without keys', async () => {
