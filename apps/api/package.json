@@ -18,12 +18,14 @@
     "@google/genai": "^2.32.0",
     "@googleapis/sheets": "^18.1.2",
     "@hono/node-server": "^2.1.6",
-    "hono": "^4.13.16",
+    "@hono/zod-openapi": "^1.8.0",
+    "hono": "^4.13.18",
     "onnxruntime-web": "^1.31.1",
     "pocketbase": "^0.28.2",
     "sharp": "^0.35.5",
     "unpdf": "1.9.1",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
