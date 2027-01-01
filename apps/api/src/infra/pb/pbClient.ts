@@ -1,4 +1,5 @@
-import PocketBase from 'pocketbase';
+import PocketBase, { type SendOptions } from 'pocketbase';
+import { KeyedLock } from '../KeyedLock.js';
 
 export interface UserIdentity {
   id: string;
@@ -8,8 +9,23 @@ export interface UserIdentity {
   studentNumber: string;
 }
 
+const updates = new KeyedLock();
+const recordPath = (collection: string, id: string) => `/api/collections/${collection}/records/${id}`;
+
+/**
+ * Updates of one record run one after another. PocketBase reads a record, changes it and saves all of its fields, so of two
+ * updates at the same moment the second would undo the first, even when they change different fields.
+ */
+export const oneUpdateAtATime = <T>(collection: string, id: string, update: () => Promise<T>): Promise<T> => updates.run(recordPath(collection, id), update);
+
+class SerialUpdatesClient extends PocketBase {
+  override send<T = unknown>(path: string, options: SendOptions): Promise<T> {
+    return options.method === 'PATCH' ? updates.run(path, () => super.send<T>(path, options)) : super.send<T>(path, options);
+  }
+}
+
 export async function createSuperuserClient(url: string, email: string, password: string): Promise<PocketBase> {
-  const pb = new PocketBase(url);
+  const pb = new SerialUpdatesClient(url);
   // The SDK cancels concurrent duplicate requests by default — fatal for a server handling many students at once.
   pb.autoCancellation(false);
   await pb.collection('_superusers').authWithPassword(email, password, { autoRefreshThreshold: 30 * 60 });

@@ -1,6 +1,7 @@
 import { type BatchService, ClientResponseError, type RecordModel, type RecordService } from 'pocketbase';
 import type PocketBase from 'pocketbase';
 import type { LearningEvent } from '../../events/types.js';
+import { oneUpdateAtATime } from './pbClient.js';
 import type { Entity, EventfulRepository, Repository } from '../Repository.js';
 
 export abstract class PbRepository<T extends Entity> implements Repository<T>, EventfulRepository<T> {
@@ -34,7 +35,7 @@ export abstract class PbRepository<T extends Entity> implements Repository<T>, E
   }
 
   updateWithEvent(id: string, data: Partial<Omit<T, 'id'>>, event: LearningEvent): Promise<T> {
-    return this.withEvent(event, (batch) => batch.collection(this.collection).update(id, this.toRecord(data), { expand: this.expand }));
+    return oneUpdateAtATime(this.collection, id, () => this.withEvent(event, (batch) => batch.collection(this.collection).update(id, this.toRecord(data), { expand: this.expand })));
   }
 
   /** One PocketBase batch is one transaction: the record and its learning event are both written, or neither is. */

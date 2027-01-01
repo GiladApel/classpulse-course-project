@@ -9,7 +9,6 @@ import type {
   PostVoteRepository,
 } from '../../engagement/repositories.js';
 import type { FeedPost, LessonFeedback, LostSignal, Poll, PollResults, PollVote, PostVote } from '../../engagement/types.js';
-import { KeyedLock } from '../KeyedLock.js';
 import { compact, PbRepository, toDate } from './PbRepository.js';
 
 export class PbLostSignalRepository extends PbRepository<LostSignal> implements LostSignalRepository {
@@ -46,11 +45,9 @@ export class PbFeedPostRepository extends PbRepository<FeedPost> implements Feed
     return list.map((r) => this.toEntity(r));
   }
 
-  private readonly voteLock = new KeyedLock();
-
-  /** PB's "votes+" is read-modify-write in Go, not atomic SQL: concurrent upvotes lost increments in testing. */
+  /** PB's "votes+" is read-modify-write in Go, not atomic SQL; the client runs the updates of one record one at a time. */
   async incrementVotes(id: string) {
-    await this.voteLock.run(id, () => this.col.update(id, { 'votes+': 1 }));
+    await this.col.update(id, { 'votes+': 1 });
   }
 
   protected toEntity(r: RecordModel): FeedPost {
