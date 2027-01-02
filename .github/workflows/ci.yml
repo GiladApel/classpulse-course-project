@@ -7,6 +7,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   PB_SUPERUSER_EMAIL: ci@classpulse.test
   PB_SUPERUSER_PASSWORD: ci-only-password-123
