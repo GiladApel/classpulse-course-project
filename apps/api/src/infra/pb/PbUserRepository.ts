@@ -2,23 +2,23 @@ import { ClientResponseError, type RecordModel } from 'pocketbase';
 import type PocketBase from 'pocketbase';
 import type { ManagedUser, Role, UserActivity, UserRepository } from '../../admin/types.js';
 
-/** Every relation to users, grouped as UserActivity reports them. */
-const USER_LINKS: Record<keyof UserActivity, [collection: string, field: string][]> = {
+/** What points at a user, grouped as UserActivity reports it: by relation, and by student key in rows that name no account. */
+const USER_LINKS: Record<keyof UserActivity, [collection: string, relation: string, number?: string][]> = {
   courses: [
     ['courses', 'lecturer'],
     ['courses', 'assistants.id'],
   ],
   departments: [['department_heads', 'user']],
-  attendance: [['attendance_records', 'student']],
-  posts: [['feed_posts', 'author']],
-  submissions: [['submissions', 'student']],
+  attendance: [['attendance_records', 'student', 'student_number']],
+  posts: [['feed_posts', 'author', 'author_number']],
+  submissions: [['submissions', 'student', 'student_number']],
   other: [
-    ['post_votes', 'voter'],
-    ['poll_votes', 'student'],
-    ['lost_signals', 'student'],
-    ['lesson_feedback', 'student'],
-    ['challenge_responses', 'student'],
-    ['practice_answers', 'student'],
+    ['post_votes', 'voter', 'voter_number'],
+    ['poll_votes', 'student', 'student_number'],
+    ['lost_signals', 'student', 'student_number'],
+    ['lesson_feedback', 'student', 'student_number'],
+    ['challenge_responses', 'student', 'student_number'],
+    ['practice_answers', 'student', 'student_number'],
   ],
 };
 
@@ -79,8 +79,12 @@ export class PbUserRepository implements UserRepository {
   }
 
   async activity(id: string): Promise<UserActivity> {
-    const count = async ([collection, field]: [string, string]) =>
-      (await this.pb.collection(collection).getList(1, 1, { filter: this.pb.filter(`${field} ?= {:id}`, { id }), fields: 'id' })).totalItems;
+    const key = (await this.get(id))?.studentNumber;
+    const count = async ([collection, relation, number]: [string, string, string?]) => {
+      // A lecturer who adds a student by hand writes the number only. An empty key would equal everybody without one.
+      const byKey = number && key ? this.pb.filter(` || (${relation} = '' && ${number} = {:key})`, { key }) : '';
+      return (await this.pb.collection(collection).getList(1, 1, { filter: this.pb.filter(`${relation} ?= {:id}`, { id }) + byKey, fields: 'id' })).totalItems;
+    };
     const entries = await Promise.all(
       Object.entries(USER_LINKS).map(async ([kind, links]) => [kind, (await Promise.all(links.map(count))).reduce((a, b) => a + b, 0)] as const),
     );

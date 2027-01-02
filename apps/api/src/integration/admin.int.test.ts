@@ -32,6 +32,11 @@ describe('Integration: admin roles against real PocketBase', () => {
     await expect(admins.remove(other.record.id, h.lecturer.record.id)).rejects.toMatchObject({ code: 'USER_HAS_DATA', message: expect.stringContaining('קורס אחד') });
     await expect(admins.remove(h.lecturer.record.id, student.record.id)).rejects.toMatchObject({ message: expect.stringContaining('רשומת נוכחות אחת') });
 
+    // Attendance added by hand carries the student's number and no account.
+    const byHand = await h.makeUser('student', h.studentNo());
+    expect((await h.call(h.lecturer, 'POST', `/sessions/${session.id}/attendance`, { studentNumber: byHand.record.student_id, studentName: 'נוספה ידנית' })).status).toBe(201);
+    await expect(admins.remove(h.lecturer.record.id, byHand.record.id)).rejects.toMatchObject({ message: expect.stringContaining('רשומת נוכחות אחת') });
+
     const unused = await h.makeUser('student');
     await admins.remove(h.lecturer.record.id, unused.record.id);
     await expect(h.admin.collection('users').getOne(unused.record.id)).rejects.toHaveProperty('status', 404);
