@@ -26,6 +26,9 @@ export function rememberMyPost(id: string) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** On signing out: the next person on this browser must not learn which anonymous questions came from it. */
+export const forgetMyPosts = () => localStorage.removeItem(KEY);
+
 /** The ids of the questions this device posted, kept current when another part of the page posts one. */
 export function useMyPosts(): Set<string> {
   const [ids, setIds] = useState(() => new Set(load()));

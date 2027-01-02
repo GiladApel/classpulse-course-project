@@ -1,6 +1,7 @@
 import { ArrowLeft, Building2, Download, LogOut, ShieldCheck, UserRound } from '../lib/icons';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { forgetMyPosts } from '../lib/myPosts';
 import { pb, useUser } from '../lib/pb';
 import { useMe } from '../lib/useMe';
 import { FLIP, Menu } from './ui';
@@ -11,6 +12,7 @@ const SIGN_OUT_WAIT_MS = 2000;
 export async function signOut() {
   const off = import('../lib/reminders').then((m) => m.turnOffReminders()).catch((e) => console.error('reminders', e));
   await Promise.race([off, new Promise((done) => setTimeout(done, SIGN_OUT_WAIT_MS))]);
+  forgetMyPosts();
   pb.authStore.clear();
 }
 
