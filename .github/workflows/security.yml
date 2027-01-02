@@ -1,0 +1,48 @@
+# NFR-12: static analysis of our code, known holes in what we depend on, and the list of everything we ship.
+name: Security
+
+on:
+  push:
+  schedule:
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript, actions
+          queries: security-extended
+          config: |
+            paths-ignore: ['**/*.test.ts', '**/*.test.tsx', 'spikes/**', 'apps/web/src/lib/api.gen.ts']
+      - uses: github/codeql-action/analyze@v4
+
+  dependencies:
+    name: Dependencies and SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: No known high or critical hole in what runs on the server or in the browser
+        run: npm audit --omit=dev --audit-level=high
+      - name: Software bill of materials (CycloneDX)
+        run: npm sbom --omit=dev --sbom-format=cyclonedx > sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
