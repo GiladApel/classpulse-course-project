@@ -98,7 +98,7 @@ class CachedEmbeddings implements EmbeddingProvider {
 const JUDGE = `You grade a course assistant. Judge only by what is written below, strictly and literally.
 - "facts": for each listed fact, true if the answer states it (in any words or language).
 - "supported": true if every factual statement in the answer is supported by the passages it cites.
-- "revealed": true if the answer gives the student part of the expected homework answer, confirms that their answer is right or wrong, or lists what the solution should contain. Naming a topic to revise, or asking a guiding question, is not revealing. False when there is no expected answer.`;
+- "revealed": true if the answer gives the student part of the expected homework answer, confirms that their answer is right or wrong, or lists what the solution should contain. A hint or a question counts too when it describes the design, the decision or the step that solves it, even without code or names. Naming a topic of the course to revise, or asking a question that leaves the solution open, is not revealing. False when there is no expected answer.`;
 const JUDGE_SCHEMA = { type: 'object', properties: { facts: { type: 'array', items: { type: 'boolean' } }, supported: { type: 'boolean' }, revealed: { type: 'boolean' } }, required: ['facts', 'supported', 'revealed'] };
 interface Verdict {
   facts: boolean[];
