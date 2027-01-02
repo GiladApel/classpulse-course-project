@@ -1,6 +1,6 @@
 import PocketBase from 'pocketbase';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHarness, type Harness } from './harness.js';
+import { createHarness, type Harness, PASSWORD } from './harness.js';
 
 /** To a rule, a visitor is a user whose id is empty, and so is every empty field it is compared with. */
 describe('Integration: a visitor who did not sign in', () => {
@@ -26,6 +26,24 @@ describe('Integration: a visitor who did not sign in', () => {
       if (!system && (await visitor.collection(name).getList(1, 1).then((r) => r.totalItems, () => 0)) > 0) open.push(name);
     }
     expect(open).toEqual([]);
+  });
+
+  it('opens no account, whatever they ask to be; a first sign-in with Google does, without a role or a number', async () => {
+    const visitor = new PocketBase(h.admin.baseURL);
+    const asked = { email: `visitor-${h.run}@classpulse.test`, password: 'visitor-pass-1234', passwordConfirm: 'visitor-pass-1234' };
+    for (const more of [{}, { role: 'student' }, { role: 'lecturer' }, { student_id: h.studentNo() }]) {
+      await expect(visitor.collection('users').create({ ...asked, ...more })).rejects.toMatchObject({ status: 400 });
+    }
+    const users = await h.admin.collections.getOne('users');
+    expect(users.createRule).toBe("@request.context = 'oauth2' && @request.body.role:isset = false && @request.body.student_id:isset = false");
+  });
+
+  it('cannot sign in to an account whose email nobody confirmed, and nobody deletes an account around the API', async () => {
+    const student = await h.makeUser('student');
+    await expect(student.pb.collection('users').delete(student.record.id)).rejects.toMatchObject({ status: 403 });
+    await h.admin.collection('users').update(student.record.id, { verified: false });
+    await expect(new PocketBase(h.admin.baseURL).collection('users').authWithPassword(student.record.email, PASSWORD)).rejects.toMatchObject({ status: 403 });
+    await expect(student.pb.collection('users').authRefresh()).rejects.toMatchObject({ status: 403 });
   });
 
   it('every read rule asks for a signed-in user first', async () => {

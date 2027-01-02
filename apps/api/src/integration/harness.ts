@@ -14,7 +14,7 @@ try {
 }
 
 export const cfg = { ...loadConfig(), ai: { provider: 'mock' as const, geminiModel: 'mock' } };
-const PASSWORD = 'int-test-pass-123';
+export const PASSWORD = 'int-test-pass-123';
 
 export interface TestUser {
   record: RecordModel;
