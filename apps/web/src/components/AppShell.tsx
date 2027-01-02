@@ -1,4 +1,4 @@
-import { ArrowLeft, Building2, LogOut, ShieldCheck, UserRound } from '../lib/icons';
+import { ArrowLeft, Building2, Download, LogOut, ShieldCheck, UserRound } from '../lib/icons';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { pb, useUser } from '../lib/pb';
@@ -48,7 +48,7 @@ export default function AppShell({ back, wide = false, children }: { back?: stri
                 variant="ghost"
                 icon={UserRound}
                 label={user.name?.split(' ')[0] || role}
-                items={[{ label: 'המחלקה שלי', icon: Building2, hidden: !department, onSelect: () => navigate('/department') }, { label: `יציאה (${user.name} · ${role})`, icon: LogOut, onSelect: () => void signOut() }]}
+                items={[{ label: 'המחלקה שלי', icon: Building2, hidden: !department, onSelect: () => navigate('/department') }, { label: 'המידע שלי', icon: Download, onSelect: () => navigate('/my-data') }, { label: `יציאה (${user.name} · ${role})`, icon: LogOut, onSelect: () => void signOut() }]}
               />
             )}
           </div>

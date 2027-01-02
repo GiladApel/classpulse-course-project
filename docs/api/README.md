@@ -26,10 +26,12 @@
 | Method | Path | Who | Purpose |
 |--------|------|-----|---------|
 | GET | `/me` | signed in | Is the caller an admin, and the department they head |
+| GET | `/me/data` | signed in | Everything stored about the caller, as a JSON file |
 | GET | `/admin/users` | admin | Find users |
 | POST | `/admin/users/{id}/role` | admin | Make a lecturer or student |
 | PUT | `/admin/users/{id}/department` | admin | Make the head of a department; an empty name takes it away |
 | DELETE | `/admin/users/{id}` | admin | Delete an account with no activity |
+| DELETE | `/admin/users/{id}/data` | admin | Delete a student's account with everything stored about them |
 
 ## Courses
 

@@ -89,6 +89,9 @@ import type { PracticeAnswerRepository, PushSubscriptionRepository, QuizQuestion
 import type { UserResolver } from './http/auth.js';
 import { BackgroundQueue } from './infra/BackgroundQueue.js';
 import { Metrics } from './infra/Metrics.js';
+import { PbPersonalData } from './infra/pb/PbPersonalData.js';
+import { PersonalData } from './privacy/PersonalData.js';
+import type { PersonalDataStore } from './privacy/types.js';
 import type { Clock } from './infra/Clock.js';
 import { SystemClock } from './infra/Clock.js';
 import { CsvExporter } from './infra/export/CsvExporter.js';
@@ -157,6 +160,7 @@ export interface Container {
   daily: DailyPractice;
   reminder: PracticeReminder;
   admins: UserAdminService;
+  personalData: PersonalData;
   /** Background AI jobs (summaries, reviews); tests await queue.idle(). */
   queue: BackgroundQueue;
   resolveUser: UserResolver;
@@ -172,6 +176,7 @@ export interface Ports {
   userRepo: UserRepository;
   departmentHeadRepo: DepartmentHeadRepository;
   adminEmails: string[];
+  personalData: PersonalDataStore;
   headcountRepo: HeadcountRepository;
   challengeRepo: ChallengeRepository;
   responseRepo: ChallengeResponseRepository;
@@ -277,6 +282,7 @@ export function buildContainer(ports: Ports): Container {
   const daily = new DailyPractice(quiz, p.practiceAnswerRepo, p.eventReader, p.sessionRepo, insights, new PracticeScheduler(), p.clock);
   const feedback = new FeedbackService(p.feedbackRepo, courses, p.clock);
   const signals = new LessonSignals(p.sessionRepo, p.postRepo, p.pollRepo, feedback);
+  const admins = new UserAdminService(p.userRepo, p.adminEmails);
   return {
     clock: p.clock,
     limits: {
@@ -331,7 +337,8 @@ export function buildContainer(ports: Ports): Container {
     quiz,
     daily,
     reminder: new PracticeReminder(p.pushRepo, p.slotRepo, p.courseRepo, courses, daily, p.pushSender, p.clock),
-    admins: new UserAdminService(p.userRepo, p.adminEmails),
+    admins,
+    personalData: new PersonalData(p.personalData, p.userRepo, admins, p.clock),
     queue,
     resolveUser: p.resolveUser,
   };
@@ -380,6 +387,7 @@ export async function buildProductionContainer(cfg: Config): Promise<Container> 
     practiceAnswerRepo: new PbPracticeAnswerRepository(pb),
     pushRepo: new PbPushSubscriptionRepository(pb),
     pushSender: cfg.vapid && new WebPushSender(cfg.vapid),
+    personalData: new PbPersonalData(pb),
     uploads: new UploadStore(),
     exporters,
     llm: LLMProviderFactory.create(cfg.ai),

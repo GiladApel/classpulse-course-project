@@ -37,7 +37,7 @@ describe('UserAdminService', () => {
   it('deletes only an account that left nothing behind, and says what the others left', async () => {
     const repo = new InMemoryUserRepository(users(), { b: { attendance: 3, submissions: 1 }, c: { courses: 1, other: 2 } });
     const s = new UserAdminService(repo, ['gilad@example.com']);
-    await expect(s.remove('a', 'b')).rejects.toMatchObject({ code: 'USER_HAS_DATA', message: 'למשתמש יש פעילות במערכת (3 רשומות נוכחות, הגשה אחת), ולכן אי אפשר למחוק אותו.' });
+    await expect(s.remove('a', 'b')).rejects.toMatchObject({ code: 'USER_HAS_DATA', message: 'למשתמש יש פעילות במערכת (3 רשומות נוכחות, הגשה אחת).' });
     await expect(s.remove('a', 'c')).rejects.toMatchObject({ message: expect.stringContaining('קורס אחד, 2 פעולות נוספות') });
     expect(await repo.get('b')).not.toBeNull();
 

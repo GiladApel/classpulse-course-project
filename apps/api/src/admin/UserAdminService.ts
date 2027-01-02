@@ -45,7 +45,7 @@ export class UserAdminService {
     if (this.isAdmin(user.email)) throw new DomainError('ADMIN_USER', 'אי אפשר למחוק מנהל');
     const activity = await this.users.activity(userId);
     const parts = ACTIVITY_WORDS.filter(([k]) => activity[k] > 0).map(([k, one, many]) => (activity[k] === 1 ? one : many(activity[k])));
-    if (parts.length > 0) throw new DomainError('USER_HAS_DATA', `למשתמש יש פעילות במערכת (${parts.join(', ')}), ולכן אי אפשר למחוק אותו.`);
+    if (parts.length > 0) throw new DomainError('USER_HAS_DATA', `למשתמש יש פעילות במערכת (${parts.join(', ')}).`);
     await this.users.delete(userId);
   }
 }

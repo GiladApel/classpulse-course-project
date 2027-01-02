@@ -2,17 +2,20 @@ import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import type { UserAdminService } from '../admin/UserAdminService.js';
 import type { ManagedUser } from '../admin/types.js';
 import type { Departments } from '../department/Departments.js';
+import type { PersonalData } from '../privacy/PersonalData.js';
 import { type AppEnv, requireAdmin } from './auth.js';
-import { createRouter, Id, json, needsRole, ok, optionalText, signedIn } from './contract.js';
+import { createRouter, file, Id, json, needsRole, ok, optionalText, signedIn } from './contract.js';
 import * as S from './schemas.js';
+import { send } from './send.js';
 
 const userDto = (u: ManagedUser, heads: Map<string, string>) => ({ id: u.id, name: u.name, email: u.email, studentNumber: u.studentNumber, role: u.role, department: heads.get(u.id) ?? '' });
 
-/** Who am I, and the admin's user list, role changes and deleting unused accounts. */
+/** Who am I, my data, and the admin's user list, role changes and deleting accounts. */
 export class AdminController {
   constructor(
     private readonly admins: UserAdminService,
     private readonly departments: Pick<Departments, 'byHead' | 'setHead'>,
+    private readonly personalData: PersonalData,
   ) {}
 
   routes(): OpenAPIHono<AppEnv> {
@@ -32,6 +35,18 @@ export class AdminController {
         const { id, email } = c.get('user');
         return c.json({ admin: this.admins.isAdmin(email), department: (await this.departments.byHead()).get(id) ?? '' }, 200);
       },
+    );
+
+    app.openapi(
+      createRoute({
+        method: 'get',
+        path: '/me/data',
+        ...signedIn,
+        tags: ['Admin'],
+        summary: 'Everything stored about the caller, as a JSON file',
+        responses: { 200: { description: 'The file', content: { 'application/json': { schema: file('json') } } }, default: ok(S.Done).default },
+      }),
+      async (c) => send(c, await this.personalData.copy(c.get('user').id)) as never,
     );
 
     app.openapi(
@@ -95,6 +110,23 @@ export class AdminController {
       async (c) => {
         await this.admins.remove(c.get('user').id, c.req.param('id'));
         return c.json({ ok: true }, 200);
+      },
+    );
+
+    app.openapi(
+      createRoute({
+        method: 'delete',
+        path: '/admin/users/{id}/data',
+        ...admin,
+        tags: ['Admin'],
+        summary: "Delete a student's account with everything stored about them",
+        request: { params: Id },
+        responses: ok(z.object({ rows: z.number().int() })),
+      }),
+      async (c) => {
+        const rows = await this.personalData.erase(c.get('user').id, c.req.param('id'));
+        console.info('personal data erased', { by: c.get('user').id, rows });
+        return c.json({ rows }, 200);
       },
     );
 

@@ -73,8 +73,8 @@ export const api = {
   /** Downloads a file response, or returns the JSON body when the server answers with a link. */
   async download<P extends PathOf<'get'>>(route: P, ...[options]: Args<Op<P, 'get'>>): Promise<{ url?: string }> {
     const res = await request('GET', route, options as Sent);
-    if (res.headers.get('content-type')?.includes('application/json')) return res.json();
     const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get('content-disposition') ?? '')?.[1];
+    if (!name && res.headers.get('content-type')?.includes('application/json')) return res.json();
     const href = URL.createObjectURL(await res.blob());
     const a = Object.assign(document.createElement('a'), { href, download: name ? decodeURIComponent(name) : 'export' });
     a.click();

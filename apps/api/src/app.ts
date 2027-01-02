@@ -53,7 +53,7 @@ export function createApp(c: Container, log?: (r: RequestLog) => void): OpenAPIH
 
   app.use('*', requireUser(c.resolveUser, (id) => c.staff.assistsAnyCourse(id), c.limits));
   app.openapi(createRoute({ method: 'get', path: '/config', ...signedIn, tags: ['System'], summary: 'What this server offers: export formats and reminders', responses: ok(FeatureConfig) }), (ctx) => ctx.json({ exportFormats: c.exports.formats(), pushKey: c.reminder.publicKey }, 200));
-  app.route('/', new AdminController(c.admins, c.departments).routes());
+  app.route('/', new AdminController(c.admins, c.departments, c.personalData).routes());
   app.route('/', new CourseController(c.courses, c.sessions, c.linker, c.staff).routes());
   app.route('/', new SessionController(c.sessions, c.attendance, c.exports, c.commentsExport).routes());
   app.route('/', new AttendanceController(c.attendance, c.sessions, c.tokens, c.clock).routes());

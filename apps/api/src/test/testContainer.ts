@@ -26,6 +26,7 @@ import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseReposito
 import { InMemoryDepartmentHeadRepository } from '../infra/memory/InMemoryDepartmentHeadRepository.js';
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
 import { InMemoryConceptRepository, InMemoryConceptTagRepository, InMemoryLearningEventReader } from '../infra/memory/InMemoryLearningRepositories.js';
+import { InMemoryPersonalData } from '../infra/memory/InMemoryPersonalData.js';
 import { InMemoryPracticeAnswerRepository, InMemoryPushSubscriptionRepository, InMemoryQuizQuestionRepository } from '../infra/memory/InMemoryPracticeRepositories.js';
 import { InMemoryCourseSlotRepository, InMemoryEnrollmentRepository } from '../infra/memory/InMemoryEnrollmentRepositories.js';
 import { InMemoryUserRepository } from '../infra/memory/InMemoryUserRepository.js';
@@ -76,6 +77,7 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
     userRepo: new InMemoryUserRepository(Object.values(USERS).map((u) => ({ ...u })), { lect1: { courses: 1 } }),
     departmentHeadRepo: new InMemoryDepartmentHeadRepository(),
     adminEmails: ['boss@x'],
+    personalData: new InMemoryPersonalData(),
     headcountRepo: new InMemoryHeadcountRepository(),
     challengeRepo: new InMemoryChallengeRepository(),
     responseRepo: new InMemoryChallengeResponseRepository(),

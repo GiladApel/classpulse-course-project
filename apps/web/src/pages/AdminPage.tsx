@@ -12,7 +12,7 @@ type AdminUser = Schemas['User'];
 /**
  * Admin: find a registered user and make them a lecturer (or back). Lecturers then create their own courses.
  * They can also make a user the head of a department, who then sees its courses in numbers.
- * An account that left nothing behind (a test or mistaken sign-up) can be deleted; the server refuses the rest.
+ * An account can be deleted. One that left something behind is deleted with all of it, after a second question that says what.
  * Who is an admin is decided by the server (ADMIN_EMAILS); anyone else gets 403 here.
  */
 export default function AdminPage() {
@@ -57,10 +57,17 @@ export default function AdminPage() {
 
   const remove = async (u: AdminUser) => {
     const who = u.name || u.email;
-    if (!(await confirm({ title: `למחוק את ${who}?`, body: 'אפשר למחוק רק משתמש שאין לו פעילות במערכת: לא נרשם לשיעור, לא כתב, לא הגיש ואין לו קורסים.', confirmLabel: 'מחיקה', danger: true })))
+    if (!(await confirm({ title: `למחוק את ${who}?`, body: 'החשבון יימחק. אם יש לו פעילות במערכת, נשאל עוד פעם.', confirmLabel: 'מחיקה', danger: true })))
       return;
     await run(async () => {
-      await api.del('/admin/users/{id}', { path: { id: u.id } });
+      try {
+        await api.del('/admin/users/{id}', { path: { id: u.id } });
+      } catch (e) {
+        if (!(e instanceof ApiError && e.code === 'USER_HAS_DATA')) throw e;
+        const all = await confirm({ title: `למחוק את כל המידע של ${who}?`, body: `${e.message} מחיקה מלאה מוחקת את החשבון ואת כל הפעילות הזאת, בכל הקורסים, ואי אפשר לבטל אותה.`, confirmLabel: 'מחיקת הכול', danger: true });
+        if (!all) return;
+        await api.del('/admin/users/{id}/data', { path: { id: u.id } });
+      }
       setUsers((list) => list?.filter((x) => x.id !== u.id) ?? null);
     });
   };

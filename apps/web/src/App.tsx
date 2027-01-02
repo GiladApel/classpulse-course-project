@@ -13,6 +13,7 @@ import OnboardingPage from './pages/OnboardingPage';
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const DepartmentPage = lazy(() => import('./pages/DepartmentPage'));
 const AssignmentAdminPage = lazy(() => import('./pages/AssignmentAdminPage'));
+const MyDataPage = lazy(() => import('./pages/MyDataPage'));
 const LecturerHomePage = lazy(() => import('./pages/LecturerHomePage'));
 const ProjectorPage = lazy(() => import('./pages/ProjectorPage'));
 const SubmissionPage = lazy(() => import('./pages/SubmissionPage'));
@@ -21,6 +22,7 @@ const router = createBrowserRouter([
   { path: '/', element: <HomePage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/onboarding', element: <OnboardingPage /> },
+  { path: '/my-data', element: <RequireSignedIn><MyDataPage /></RequireSignedIn> },
   { path: '/c/:token', element: <RequireStudent><CheckInPage /></RequireStudent> },
   { path: '/course/:id', element: <RequireSignedIn><CourseHubPage /></RequireSignedIn> },
   { path: '/a/:id', element: <AssignmentForStudent /> },
