@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import type { UserRepository } from '../admin/types.js';
 import { normalizeEmail } from './RosterParser.js';
 import type { EnrollmentRepository } from './repositories.js';
@@ -21,7 +22,7 @@ interface Student {
 }
 
 /** 12 digits, so a generated key never looks like (or collides with) a 9-digit student ID. */
-export const randomStudentKey = () => Array.from({ length: 12 }, () => Math.floor(Math.random() * 10)).join('');
+export const randomStudentKey = () => Array.from({ length: 12 }, () => randomInt(10)).join('');
 
 /**
  * Students are identified by the email they sign in with. Every user gets a student key (their ID when the roster
