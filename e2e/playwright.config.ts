@@ -11,6 +11,9 @@ export default defineConfig({
   timeout: CI ? 90_000 : 240_000, // this OneDrive/Edge machine runs the same steps ~10x slower than CI
   workers: 1,
   retries: CI ? 1 : 0,
+  // A missing picture is a failure in CI, never a silent new baseline; CI offers the new ones as an artifact.
+  updateSnapshots: CI ? 'none' : 'missing',
+  snapshotPathTemplate: CI ? '{testDir}/baselines/{arg}{ext}' : '{testDir}/../.local/baselines/{arg}{ext}',
   reporter: CI ? [['list'], ['html', { open: 'never', outputFolder: '../playwright-report' }]] : [['list']],
   use: {
     baseURL: 'http://localhost:5174',
