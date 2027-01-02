@@ -91,9 +91,10 @@ describe('Integration: attendance against real PocketBase', () => {
       await expect(s.pb.collection('users').update(s.record.id, { role: 'lecturer' })).rejects.toMatchObject({ status: 404 });
     });
 
-    it('a student sets their student ID once, then cannot change it', async () => {
-      const s = await makeUser('student');
-      await s.pb.collection('users').update(s.record.id, { student_id: studentNo() });
+    it('a student cannot choose or change their student ID', async () => {
+      const fresh = await makeUser('student');
+      await expect(fresh.pb.collection('users').update(fresh.record.id, { student_id: studentNo() })).rejects.toMatchObject({ status: 404 });
+      const s = await makeUser('student', studentNo());
       await expect(s.pb.collection('users').update(s.record.id, { student_id: studentNo() })).rejects.toBeTruthy();
     });
 
