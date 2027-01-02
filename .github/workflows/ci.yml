@@ -63,9 +63,13 @@ jobs:
       - run: npm run test:int -w apps/api
 
   e2e:
-    name: Browser E2E (Playwright)
+    name: Browser E2E (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,13 +85,24 @@ jobs:
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:8090/api/health; do sleep 1; done'
           docker compose exec -T pocketbase /usr/local/bin/pocketbase superuser upsert "$PB_SUPERUSER_EMAIL" "$PB_SUPERUSER_PASSWORD" --dir=/pb_data
       - name: Install browsers
-        run: npx playwright install --with-deps chromium webkit
-      - run: npm run e2e
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run e2e -- --project=${{ matrix.browser }}
+      # After a wanted change of a screen: look at these pictures, then copy them to e2e/baselines/.
+      - name: Take new pictures of the screens
+        if: failure() && matrix.browser == 'chromium'
+        run: npx playwright test -c e2e/playwright.config.ts visual.spec.ts --project=chromium --update-snapshots=all --output=visual-results
+      - name: Offer the new pictures
+        if: failure() && matrix.browser == 'chromium'
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-baselines
+          path: e2e/baselines/
+          if-no-files-found: ignore
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: |
             playwright-report/
             e2e/test-results/
