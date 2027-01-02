@@ -1,10 +1,14 @@
 # Production stack on do-server (/opt/classpulse). One public hostname via the Cloudflare tunnel → 127.0.0.1:8092.
 name: classpulse
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
 services:
   pocketbase:
     build: { context: ., dockerfile: pocketbase.Dockerfile }
     image: classpulse-pb
     restart: unless-stopped
+    logging: *logging
     mem_limit: 160m
     volumes:
       - ./pb_data:/pb/pb_data
@@ -18,6 +22,7 @@ services:
     build: { context: ./src, dockerfile: apps/api/Dockerfile }
     image: classpulse-api
     restart: unless-stopped
+    logging: *logging
     mem_limit: 320m
     env_file: .env
     environment:
@@ -31,6 +36,7 @@ services:
   web:
     image: nginx:alpine
     restart: unless-stopped
+    logging: *logging
     mem_limit: 48m
     ports: ["127.0.0.1:8092:80"]
     volumes:

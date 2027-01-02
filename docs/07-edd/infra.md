@@ -47,6 +47,16 @@ classDiagram
   class RateLimiter {
     +take(key) void
   }
+  class Metrics {
+    +request(method, route, status, seconds) void
+    +aiCall(task, outcome, seconds) void
+    +objectives() ObjectivesReport
+    +text() string
+  }
+  class MeasuredProvider
+  class LLMProvider {
+    <<interface>>
+  }
   class ImageProcessor {
     <<interface>>
     +normalize(img: Buffer) Promise~Buffer~
@@ -96,6 +106,9 @@ classDiagram
   PbRepository~T~ <|-- PbFeedPostRepository
   InMemoryRepository~T~ <|-- InMemoryEnrollmentRepository
   PbRepository~T~ ..> KeyedLock : one update of a record at a time
+  LLMProvider <|.. MeasuredProvider
+  MeasuredProvider ..> Metrics
+  Metrics ..> BackgroundQueue : size
   ImageProcessor <|.. SharpImageProcessor
   SpreadsheetExporter <|.. XlsxExporter
   SpreadsheetExporter <|.. CsvExporter
@@ -114,6 +127,9 @@ Records that are also learning actions are written with `createWithEvent` or `up
 - **`KeyedLock`.** PocketBase's `votes+` is a read-modify-write in Go, not an atomic update. An integration test fired 12 concurrent upvotes from 6 students: all 6 were accepted but only 2 counted. The same holds for every update: PocketBase reads the record, changes it and saves all of its fields. In a test, two updates of different fields at the same moment lost one of them in 40 rounds out of 40 (a lecturer's new title for a file, undone by the mark that the file entered the search). So the API's PocketBase client (`createSuperuserClient`) runs the updates of one record one after another, those in a batch too. Valid because the API runs as one instance; scaling out would need a version check in the database.
 - **`RateLimiter`.** A token bucket per user: a burst at once, then the same number again spread over the window. `requireUser` takes one for every request (300 a minute); `limitAi` takes one from each of two buckets (20 in 10 minutes, 100 a day) on every route that calls the AI, because its quota is shared by everybody and the demo lecturer's password is public. Refused requests get `429 TOO_MANY_REQUESTS` and `Retry-After`. In memory, so a restart fills the buckets.
 - **In front of the API** nginx limits each address: 100 requests a second with a burst of 600, because a whole class shares one address, and one password sign-in a second with a burst of 40. It also sends the security headers of `deploy/security-headers.conf`. The browser tests run under the same content policy.
+- **Metrics.** `measured` (`http/operations.ts`) counts and times every request by its route, and `MeasuredProvider` every call to the AI by its task. `GET /metrics` gives them in Prometheus' text format, with the queues, the memory and the event loop's delay. `GET /objectives` says whether the last hour met NFR-13: 503 when at least three requests failed and they are over 0.5 %, or when over 5 % of at least 20 check-ins took more than 0.5 s. Only a 5xx is a failure: a refusal is the API working. Both are for the server itself and answer 404 to a request that came through Cloudflare. They are kept in memory and start again with the process.
+- **Logs.** On the server every line is one JSON object (`jsonLogs.ts`). A request is logged with its route, status, time and the `X-Request-Id` that the client also got, without its address or user. Of an error only the name, message, status and stack are kept, because a PocketBase error also carries what was sent. nginx hides the key of a calendar address in its access log. Docker keeps five files of 10 MB for each service.
+- **Alerts.** `deploy/watch.sh` runs every minute outside the containers, so it also notices that the API is gone. It reports the second miss in a row, and the recovery, once each, to `ALERT_WEBHOOK`.
 - **Exporters.** One `Table` (headers, rows, column widths) goes to any `SpreadsheetExporter`: `.xlsx` with a right-to-left sheet, `.csv` with a UTF-8 BOM so Excel shows Hebrew, or a new tab in a Google Sheet. The file name is `date course title [suffix]`.
 - **Photos.** `SharpImageProcessor.normalize` rotates by EXIF and limits the size before the AI sees the photo; students see the same image ([ADR-016](../adr/ADR-016-clear-class-photo.md)).
 - **Chunked uploads.** `UploadStore.append` writes at the given offset: a repeated chunk returns the current size (ignored), a gap returns `null` (rejected).
@@ -139,6 +155,7 @@ Infrastructure appears inside the other sequences: repositories in all of them, 
 | `PB_URL`, `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD` | env |
 | `GOOGLE_SERVICE_ACCOUNT_FILE`, `GOOGLE_SHEETS_ID` | env (optional) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | env (optional; practice reminders) |
+| `ALERT_WEBHOOK` | env (optional; alerts of `watch.sh`) |
 | Upload chunk | 50 MB |
 | Container memory | PocketBase 160 MB, API 320 MB, nginx 48 MB |
 
@@ -148,8 +165,9 @@ Infrastructure appears inside the other sequences: repositories in all of them, 
 |-------------|---------|
 | Calling the PocketBase SDK from services | Ties the domain to PocketBase and makes unit tests need a database |
 | An ORM over SQLite | PocketBase already owns the database and its access rules |
+| A Prometheus and Grafana stack | Needs more memory than the server has left; the format is theirs, so they can be added without a change in the API |
 | A Redis job queue | One more service on a 1 GB server; one API instance is enough |
 
 ## 8. Testing
-- **Unit:** `exporters.test.ts` (CSV escaping and BOM, RTL workbook, email column), `Clock.test.ts`; every domain test uses the `InMemory*` repositories. `RateLimiter.test.ts` checks the bucket with generated bursts, windows and pauses, and `app.limits.test.ts` every route that the contract marks as calling the AI.
+- **Unit:** `exporters.test.ts` (CSV escaping and BOM, RTL workbook, email column), `Clock.test.ts`; every domain test uses the `InMemory*` repositories. `RateLimiter.test.ts` checks the bucket with generated bursts, windows and pauses, and `app.limits.test.ts` every route that the contract marks as calling the AI. `Metrics.test.ts` checks the objectives with generated counts, and `app.operations.test.ts` what is logged and who may read it.
 - **Integration:** the `Pb*` repositories against a real PocketBase (all `*.int.test.ts`), including concurrent upvotes and two updates of one record at the same moment (`update.int.test.ts`).
