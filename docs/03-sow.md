@@ -112,7 +112,7 @@ Actual dates are taken from the Git history. M1–M7 were developed locally and 
 | P0 | A new repository that continues the v1 history; CI green | D-1 | Done 2027-01-01 |
 | P1 | This document v2, the new requirements, ADRs for retrieval, the learner model and learning events, SDD update; a UX review that removes clutter from the v1 screens | D-3, D-4, D-6 | Done 2027-01-01 |
 | P2 | Learning events in the action's transaction; OpenAPI contract and generated client | F14, D-12 | Done 2027-01-01 |
-| P3 | Course Copilot with sources, the homework guard, the evaluation set, "what students asked" | F11, D-13 | Planned |
+| P3 | Course Copilot with sources, the homework guard, the evaluation set, "what students asked" | F11, D-13 | Done 2027-01-02 |
 | P4 | Concepts, mastery (BKT), the explained risk line, the lecturer's and the student's views, privacy impact assessment | F12, D-14 | Planned |
 | P5 | Spaced repetition, questions for weak concepts, web push | F13 | Planned |
 | P6 | Teaching-assistant role, department view, Moodle CSV, calendar feed | F15 | Planned |
