@@ -24,7 +24,7 @@ export function handleError(thrown: Error, c: Context) {
     : err instanceof DomainError ? 409
     : 500;
   if (status === 500) {
-    console.error(err);
+    console.error('Request failed', { requestId: c.get('requestId') }, err);
     return c.json({ code: 'INTERNAL', message: 'Unexpected error' }, 500);
   }
   if (err instanceof RateLimitError) c.header('Retry-After', String(err.retryAfterSec));

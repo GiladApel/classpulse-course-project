@@ -1,4 +1,5 @@
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
+import { requestId } from 'hono/request-id';
 import type { Container } from './container.js';
 import { AdminController } from './http/AdminController.js';
 import { AttendanceController } from './http/AttendanceController.js';
@@ -15,6 +16,7 @@ import { HomeworkController } from './http/HomeworkController.js';
 import { InstitutionController } from './http/InstitutionController.js';
 import { LearningController } from './http/LearningController.js';
 import { LectureContentController } from './http/LectureContentController.js';
+import { measured, operations, type RequestLog } from './http/operations.js';
 import { PollController } from './http/PollController.js';
 import { PracticeController } from './http/PracticeController.js';
 import { FeatureConfig } from './http/schemas.js';
@@ -28,9 +30,10 @@ export const openApiDocument = (app: OpenAPIHono<AppEnv>) =>
     servers: [{ url: '/api' }],
   });
 
-export function createApp(c: Container): OpenAPIHono<AppEnv> {
+export function createApp(c: Container, log?: (r: RequestLog) => void): OpenAPIHono<AppEnv> {
   const app = createRouter();
   app.onError(handleError);
+  app.use('*', requestId(), measured(c.metrics, log));
   // Replies are data, never a page: nothing in them runs, even if a browser is made to open one.
   app.use('*', async (ctx, next) => {
     await next();
@@ -42,6 +45,8 @@ export function createApp(c: Container): OpenAPIHono<AppEnv> {
   app.openAPIRegistry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer', description: 'The PocketBase token of the signed-in user' });
   app.get('/openapi.json', (ctx) => ctx.json(openApiDocument(app)));
   app.get('/docs', (ctx) => ctx.html(docsPage, 200, { 'Content-Security-Policy': DOCS_POLICY }));
+
+  app.route('/', operations(c.metrics));
 
   const institution = new InstitutionController(c.departments, c.grades, c.calendar, c.courses, c.sessions);
   app.route('/', institution.publicRoutes());

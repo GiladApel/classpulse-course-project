@@ -12,6 +12,7 @@ import { HomeworkReviewer } from './ai/HomeworkReviewer.js';
 import { LectureCoach } from './ai/LectureCoach.js';
 import { LectureSummarizer } from './ai/LectureSummarizer.js';
 import type { LLMProvider } from './ai/LLMProvider.js';
+import { MeasuredEmbeddings, MeasuredProvider } from './ai/Measured.js';
 import { LLMProviderFactory } from './ai/LLMProviderFactory.js';
 import { McqGenerator } from './ai/McqGenerator.js';
 import { PracticeQuestionGenerator } from './ai/PracticeQuestionGenerator.js';
@@ -87,6 +88,7 @@ import { QuizBank } from './practice/QuizBank.js';
 import type { PracticeAnswerRepository, PushSubscriptionRepository, QuizQuestionRepository } from './practice/repositories.js';
 import type { UserResolver } from './http/auth.js';
 import { BackgroundQueue } from './infra/BackgroundQueue.js';
+import { Metrics } from './infra/Metrics.js';
 import type { Clock } from './infra/Clock.js';
 import { SystemClock } from './infra/Clock.js';
 import { CsvExporter } from './infra/export/CsvExporter.js';
@@ -125,6 +127,7 @@ import { UploadStore } from './infra/UploadStore.js';
 export interface Container {
   clock: Clock;
   limits: RequestLimits;
+  metrics: Metrics;
   tokens: QrTokenService;
   sessions: SessionService;
   courses: CourseService;
@@ -207,7 +210,13 @@ export interface Ports {
 }
 
 /** Composition root: the only place that knows concrete classes. */
-export function buildContainer(p: Ports): Container {
+export function buildContainer(ports: Ports): Container {
+  const queue = new BackgroundQueue();
+  // Their own queues: a long lecture in the AI queue must not keep new material out of the search (FR-CP-05).
+  const libraryQueue = new BackgroundQueue();
+  const conceptQueue = new BackgroundQueue();
+  const metrics = new Metrics(ports.clock, { ai: queue, library: libraryQueue, concepts: conceptQueue });
+  const p: Ports = { ...ports, llm: new MeasuredProvider(ports.llm, metrics), embeddings: new MeasuredEmbeddings(ports.embeddings, metrics) };
   const tokens = new QrTokenService(p.clock, p.qrWindowSec);
   // Duplicate first: a student already present who reopens a stale link should see their record, not "expired".
   const rules = [
@@ -223,16 +232,14 @@ export function buildContainer(p: Ports): Container {
   // The forum, polls and "I'm lost" are open to the whole course; attendance and challenges stay with those in the room.
   const lesson = new LessonAccess(attendance, p.sessionRepo, courses);
   const confusion = new ConfusionMeter(p.lostRepo, { requireParticipant: (s, n) => lesson.requireParticipant(s, n), presentCount: (s) => attendance.presentCount(s) }, p.clock);
-  const queue = new BackgroundQueue();
   const extractor = new TextExtractor();
   const clusterer = new FeedClusterer(p.llm);
-  // Its own queue: a long lecture in the AI queue must not keep new material out of the search (FR-CP-05).
   const library = new CourseLibrary(
     p.passageRepo,
     new CourseMaterial(p.sessionRepo, p.recordingRepo, p.materialRepo, p.practiceRepo, p.pollRepo, extractor),
     p.embeddings,
     p.sessionRepo,
-    new BackgroundQueue(),
+    libraryQueue,
   );
   const concepts = new ConceptMap(
     p.conceptRepo,
@@ -241,7 +248,7 @@ export function buildContainer(p: Ports): Container {
     p.recordingRepo,
     p.sessionRepo,
     new ConceptTagger(p.llm),
-    new BackgroundQueue(),
+    conceptQueue,
     p.clock,
   );
   const material: MaterialWatcher = {
@@ -276,6 +283,7 @@ export function buildContainer(p: Ports): Container {
       requests: new RateLimiter(p.clock, REQUESTS_PER_MINUTE, 60_000),
       ai: [new RateLimiter(p.clock, AI_LIMITS.per10Minutes, 600_000), new RateLimiter(p.clock, AI_LIMITS.perDay, 86_400_000)],
     },
+    metrics,
     tokens,
     sessions: new SessionService(p.sessionRepo, p.courseRepo, tokens, p.clock, p.headcountRepo, p.challengeRepo),
     courses,

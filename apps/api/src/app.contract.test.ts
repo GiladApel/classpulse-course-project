@@ -16,8 +16,8 @@ interface Operation {
 describe('API contract', () => {
   it('describes every route the server answers, and nothing else', () => {
     const served = new Set(app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${r.path.replace(/:(\w+)/g, '{$1}')}`));
-    // The contract's own two pages are not part of the API.
-    for (const own of ['GET /openapi.json', 'GET /docs']) expect(served.delete(own)).toBe(true);
+    // The contract's own two pages are not part of the API, nor the two that only the server itself can ask.
+    for (const own of ['GET /openapi.json', 'GET /docs', 'GET /metrics', 'GET /objectives']) expect(served.delete(own)).toBe(true);
     expect(operations.map((o) => o.name).sort()).toEqual([...served].sort());
     expect(operations.length).toBeGreaterThan(70);
   });
