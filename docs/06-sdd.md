@@ -138,7 +138,7 @@ One controller per area (Session, Attendance, Course, Challenge, Engagement, Pol
 Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`), manual approval, and the attendance export (`AttendanceExportService`).
 
 ### 2.4 Courses and identity (`attendance/` + `admin/`)
-Courses, rosters and the weekly timetable (`CourseService`, `RosterParser`); linking a signed-in student to roster rows by email (`StudentLinker`); who may take part in a live lesson (`LessonAccess`); admins appoint lecturers and delete unused accounts (`UserAdminService`).
+Courses, rosters and the weekly timetable (`CourseService`, `RosterParser`); linking a signed-in student to roster rows by email (`StudentLinker`); who may take part in a live lesson (`LessonAccess`); admins appoint lecturers and delete accounts (`UserAdminService`); a person's copy of their data and its deletion (`privacy/`, `PersonalData`).
 
 ### 2.5 Anti-fraud (`challenge/`)
 Headcount from a class photo and the lecturer's corrections to its boxes, the challenge lifecycle (`ChallengeManager`, `Challenge` with `VisualPingChallenge`), and labelling taps against person boxes (`SeatHitTester`).

@@ -57,22 +57,26 @@ The collections behind it have no read rules, so only the API can read them, and
 | 3 | The tagging is wrong, so an answer counts for the wrong concept | The lecturer can correct every question; a question without a concept does not count | Low |
 | 4 | Another student sees it | Each student's route returns their own map only; tested over HTTP and on the real database | Low |
 | 5 | An anonymous signal is traced back | Those events are not read at all; tested | Low |
-| 6 | A student does not know that the system does this | The card with the student's own map says what it is based on and that the lecturer sees a name when help may be needed | **Open:** the card appears only once there is an estimate, so a student flagged for attendance alone may never have read it |
+| 6 | A student does not know that the system does this | "My data" in everybody's menu says what is stored, who sees it, and that the staff sees a name when several signs show difficulty; the card with the student's own map says it again | Low to medium: nobody is made to read the page, so the lecturer should mention it in the first lesson |
 | 7 | A lecturer uses it for grading | The screen and the guide say what it is for; no export, no history of flags | Low to medium: a rule for people, not for code |
 | 8 | Someone else sees the reminder on the phone's lock screen | Off until the student turns it on; it names the course and a number, no result | Low |
 | 9 | The reminder goes to the next person who uses the browser | Signing out turns it off. If the earlier student did not sign out, it stops when the next student opens a course | Low: until then the course's name may appear on a shared browser |
 | 10 | An assistant is a fellow student and sees more than they should | Only the lecturer adds them, never from the course's own students; removing closes everything at once | Medium: inside the course an assistant sees all of it |
 | 11 | The department's averages are used to judge a lecturer, or reveal a student | The lecturer decides course by course and can stop; at least 5 students; no estimate is included | Low for students. For lecturers it is a question of trust that code cannot answer |
 | 12 | Grades leave the system in a file | Only the course's staff can download it; the screen says that the grades are the AI's suggestion | Medium: the file is then in the lecturer's hands |
+| 13 | Hand-ins, class photos and questions go to Google's model | The system sends no name; a student can write one inside a file, and a photo shows faces | **Open:** on the free tier of the Gemini API Google may use the content to improve its products. A real class needs the paid tier, or a model the institution approved |
+| 14 | Somebody gets another student's rows by using their number | The server gives the number, by the email on the roster; no user can type or change it | Low |
 
 ## 6. Retention and rights
 - Events are deleted with their lesson, homework or course. Practice answers are deleted with the course.
 - A push address is deleted when the student turns reminders off or signs out, and when the browser drops it.
-- Downloading and deleting one student's data is planned for P7 (FR-EV-03).
+- Everybody can download their data from "My data" at any time. It leaves out the AI's draft grade of a hand-in and says so.
+- An admin deletes a student's account with all their rows, at the student's request. Totals without a person stay. A copy in an older backup goes when the backup does.
 - A student who thinks an estimate is wrong can ask the lecturer, who sees the reasons and can correct tags and attendance.
 
 ## 7. Decision
 Acceptable for development and for demonstration with made-up students. **Before a real class uses it:**
-1. Close risk 6: a page every student can open at any time that says what is collected and who sees it (P7).
-2. Finish download and deletion (FR-EV-03, P7).
-3. Review by the institution.
+1. Close risk 13: the paid tier of the Gemini API, or a model the institution approved.
+2. Review by the institution.
+
+Closed in P7: the page that says what is stored (risk 6), and download and deletion (FR-EV-03).

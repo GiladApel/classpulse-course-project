@@ -65,9 +65,10 @@ flowchart LR
     UC33[UC-33 See the department in numbers]
     UC34[UC-34 Export grades to Moodle]
     UC35[UC-35 Put a course in a calendar]
+    UC36[UC-36 See and download my data]
     SIGN[Sign in and link by email]
   end
-  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24 & UC28 & UC29 & UC35
+  S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC24 & UC28 & UC29 & UC35 & UC36
   L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23 & UC25 & UC26 & UC27 & UC30 & UC31 & UC34
   A --- UC22
   TA --- UC32
@@ -284,6 +285,17 @@ flowchart LR
 - **Alternative flows:** 3a. The lecturer changes the timetable: the calendar app shows it the next time it reads the feed.
 - **Postconditions:** none in the system.
 - **Covers:** FR-IN-04
+
+#### UC-36: See and download my data
+- **Actor:** Student, lecturer, teaching assistant.
+- **Preconditions:** they are signed in.
+- **Main flow:**
+  1. From the menu with their name they pick "המידע שלי".
+  2. The page says what is stored, who sees it, when the staff sees a name, and what is sent to the AI.
+  3. They tap "הורדת המידע שלי" and get a file with everything stored about them.
+- **Alternative flows:** 3a. They ask for deletion: an admin deletes the account with all its rows (UC-22).
+- **Postconditions:** none.
+- **Covers:** FR-EV-03
 
 ### Lecturer
 
@@ -566,7 +578,7 @@ flowchart LR
   1. The admin opens "manage users".
   2. The admin types part of a name, email or ID.
   3. The admin taps "make lecturer"; the user's next visit opens the lecturer home.
-- **Alternative flows:** 1a. Not an admin: refused. 3a. "Back to student" reverses it; an admin cannot change their own role. 3b. The admin picks "delete user" in the row's menu and confirms: an account with no activity is deleted; one with activity is kept and the admin is told what it has (for example "3 attendance records, one hand-in"); their own account and other admins' are never deleted. 3c. "Head of department" in the same menu makes the user the head of a department, or takes it away with an empty name (UC-33).
+- **Alternative flows:** 1a. Not an admin: refused. 3a. "Back to student" reverses it; an admin cannot change their own role. 3b. The admin picks "delete user" in the row's menu and confirms: an account with no activity is deleted; one with activity is kept, the admin is told what it has (for example "3 attendance records, one hand-in") and is asked again whether to delete all of it, which is refused for somebody who teaches, assists or heads a department; their own account and other admins' are never deleted. 3c. "Head of department" in the same menu makes the user the head of a department, or takes it away with an empty name (UC-33).
 - **Postconditions:** the user's role is changed, or an unused account is gone.
 - **Covers:** FR-AD-01, FR-AD-04, FR-IN-02
 

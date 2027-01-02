@@ -143,13 +143,18 @@ classDiagram
 
 **Admins.** Not a database role: `ADMIN_EMAILS` in the server configuration lists them, so nobody can make themselves an admin, and the `users` update rule stops users from changing their own `role`. An admin cannot change their own role, so the last admin cannot lock themselves out.
 
-**Deleting a user.** `remove` deletes only an account that left nothing behind, such as a test or mistaken sign-up. `UserRepository.activity` counts the records that point at the user in every collection with a relation to `users` (courses as lecturer, attendance, forum posts, hand-ins, and as "other": post and poll votes, "I'm lost" signals, lesson feedback, photo-check answers). None of these relations cascade, so deleting a user with activity would leave rows without a person in the lecturer's reports (or fail, for a course's required lecturer); instead the admin gets `USER_HAS_DATA` with the counts in words. Roster rows are matched by email or key, not by relation, so they stay. An admin cannot delete their own account (`OWN_ACCOUNT`) or another admin's (`ADMIN_USER`).
+**Deleting a user.** `remove` deletes only an account that left nothing behind, such as a test or mistaken sign-up. `UserRepository.activity` counts the records that point at the user in every collection with a relation to `users`, or that carry their student key and name no account, as attendance added by hand does (courses as lecturer, attendance, forum posts, hand-ins, and as "other": post and poll votes, "I'm lost" signals, lesson feedback, photo-check answers). None of these relations cascade, so deleting a user with activity would leave rows without a person in the lecturer's reports (or fail, for a course's required lecturer); instead the admin gets `USER_HAS_DATA` with the counts in words. Roster rows are matched by email or key, not by relation, so they stay. An admin cannot delete their own account (`OWN_ACCOUNT`) or another admin's (`ADMIN_USER`).
+
+**A person's data (FR-EV-03).** `PersonalData.copy` gives every signed-in user one JSON file with all their rows, by kind, with the names of courses and lessons instead of ids. It leaves out the AI's draft grade of a hand-in, which only the staff sees, and says so in the file. `PersonalData.erase` is the second step of deleting an account that has activity: an admin confirms again, and the rows go collection by collection and the account last, so a run that failed in the middle can be started again. Somebody who teaches, assists or heads a department is refused (`USER_TEACHES`).
+- `PbPersonalData.PERSONAL` lists every collection that says something about a person. An integration test compares it with the schema, so a new collection cannot be forgotten.
+- A row is found by its relation to the account, or by the student key when it names no account. An empty key finds nothing: it would equal the empty key of everybody who has not signed in yet.
+- What stays says nothing about a person: a poll's stored totals, the number of hand-ins and the common mistakes of a homework, the votes of a question. Pairs of similar hand-ins that include the student are removed.
 
 ## 3. Data
 
 | Collection | Key fields | Rules |
 |------------|-----------|-------|
-| users | email, name, student_id (unique when set), role | A user reads themselves, lecturers read users (to show who signed in); a user cannot change their own `role`, and may set `student_id` only while it is empty |
+| users | email, name, student_id (unique when set), role | A user reads only themselves, and changes their name but not `role` or `student_id`: the key comes from `StudentLinker`. A typed number could be that of a student who had not signed in yet, whose rows it would open |
 | courses | code, name, lecturer, assistants, department, term_start, term_end, calendar_key (hidden) | Unique (lecturer, code) |
 | enrollments | course, email, student_number, name, added_at | Unique (course, email) and (course, student_number), each when not empty; the course's staff read all, a student only their own linked row |
 | course_slots | course, weekday, starts, ends, room | Read by members and the lecturer |
