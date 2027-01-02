@@ -63,4 +63,18 @@ describe('RosterParser', () => {
       skipped: [],
     });
   });
+
+  it('refuses a small Excel file that unpacks to a huge one, and one that is broken', () => {
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['dana@x.com', 'דנה']]), 'Roster');
+    const zip = XLSX.CFB.read(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) as Buffer, { type: 'buffer' });
+    const withPart = (bytes: number) => {
+      XLSX.CFB.utils.cfb_add(zip, '/xl/media/image1.bin', Buffer.alloc(bytes));
+      return XLSX.CFB.write(zip, { type: 'buffer', fileType: 'zip', compression: true }) as Buffer;
+    };
+    expect(parser.fromFile(withPart(5_000_000)).rows).toHaveLength(1);
+    const bomb = withPart(12_000_000);
+    expect(bomb.length).toBeLessThan(200_000);
+    for (const file of [bomb, bomb.subarray(0, 500)]) expect(() => parser.fromFile(file)).toThrow(expect.objectContaining({ code: 'UNREADABLE_FILE' }));
+  });
 });

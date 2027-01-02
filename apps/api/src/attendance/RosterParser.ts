@@ -1,4 +1,6 @@
+import { inflateRawSync } from 'node:zlib';
 import * as XLSX from 'xlsx';
+import { DomainError } from '../shared/errors.js';
 
 /** A roster row has an email, a student ID or both; students are matched by the email they sign in with. */
 export interface RosterRow {
@@ -34,6 +36,27 @@ export const isEmail = (email: string) => email.length <= MAX_EMAIL && EMAIL.tes
 const isSpreadsheet = (b: Buffer) =>
   (b[0] === 0x50 && b[1] === 0x4b) || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0);
 
+/** A sheet of 1,000 students unpacks to less than 1 MB. */
+const MAX_UNPACKED_BYTES = 10 * 1024 * 1024;
+const MAX_ROWS = 5000;
+
+/**
+ * An .xlsx is a zip, and half a megabyte of it can unpack to gigabytes that end the process. So every part is unpacked
+ * here first, with a limit, whatever size the file says it has.
+ */
+function refuseZipBomb(zip: Buffer): void {
+  let left = MAX_UNPACKED_BYTES;
+  const end = zip.lastIndexOf(Buffer.from('PK\x05\x06'));
+  let at = zip.readUInt32LE(end + 16);
+  for (let n = zip.readUInt16LE(end + 10); n > 0; n--) {
+    const [method, packed, name, extra, comment, local] = [zip.readUInt16LE(at + 10), zip.readUInt32LE(at + 20), zip.readUInt16LE(at + 28), zip.readUInt16LE(at + 30), zip.readUInt16LE(at + 32), zip.readUInt32LE(at + 42)];
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    left -= method === 8 ? inflateRawSync(zip.subarray(start, start + packed), { maxOutputLength: Math.max(1, left) }).length : packed;
+    if (left < 0) throw new RangeError('the unpacked file is too large');
+    at += 46 + name + extra + comment;
+  }
+}
+
 /** Excel's "CSV UTF-8" is UTF-8; its plain "CSV" on a Hebrew Windows is Windows-1255. */
 function decodeText(b: Buffer): string {
   try {
@@ -56,7 +79,13 @@ export class RosterParser {
   /** The first sheet of an .xlsx/.xls file, or a CSV/text file. */
   fromFile(data: Buffer, assistants?: Set<string>): RosterParseResult {
     if (!isSpreadsheet(data)) return this.fromText(decodeText(data), assistants);
-    const book = XLSX.read(data, { type: 'buffer', raw: false });
+    let book: XLSX.WorkBook;
+    try {
+      if (data[0] === 0x50) refuseZipBomb(data);
+      book = XLSX.read(data, { type: 'buffer', raw: false, sheets: 0, sheetRows: MAX_ROWS });
+    } catch {
+      throw new DomainError('UNREADABLE_FILE', 'לא הצלחנו לקרוא את הקובץ. שמרו אותו כ-CSV ונסו שוב');
+    }
     const sheet = book.Sheets[book.SheetNames[0]];
     if (!sheet) return { rows: [], skipped: [] };
     const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: true, defval: '' });
