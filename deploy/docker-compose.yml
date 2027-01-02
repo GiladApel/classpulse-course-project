@@ -1,26 +1,33 @@
-# Production stack on do-server (/opt/classpulse). One public hostname via the Cloudflare tunnel → 127.0.0.1:8092.
-name: classpulse
+# The production stack. release.sh runs it from the folder of one release: RELEASE names that folder and the images, so
+# the release before it stays complete and can take over again. Data, secrets and backups are beside the releases.
+# One public hostname via the Cloudflare tunnel → 127.0.0.1:8092.
+name: ${STACK:-classpulse}
 x-logging: &logging
   driver: json-file
   options: { max-size: 10m, max-file: "5" }
 services:
   pocketbase:
-    build: { context: ., dockerfile: pocketbase.Dockerfile }
-    image: classpulse-pb
+    build: { context: "./releases/${RELEASE}", dockerfile: pocketbase.Dockerfile }
+    image: ${STACK:-classpulse}-pb:${RELEASE}
     restart: unless-stopped
     logging: *logging
     mem_limit: 160m
     volumes:
       - ./pb_data:/pb/pb_data
-      - ./pb_migrations:/pb/pb_migrations:ro
+      - ./backups:/backups
+      - ./releases/${RELEASE}/pb_migrations:/pb/pb_migrations:ro
+      - ./releases/${RELEASE}/backup.sh:/backup.sh:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/api/health"]
       interval: 10s
       retries: 6
+      start_period: 30s
+      start_interval: 1s
 
   api:
-    build: { context: ./src, dockerfile: apps/api/Dockerfile }
-    image: classpulse-api
+    build: { context: "./releases/${RELEASE}/src", dockerfile: apps/api/Dockerfile }
+    image: ${STACK:-classpulse}-api:${RELEASE}
+    init: true # Node as the first process ignores the request to stop, which cost 10 s in every release
     restart: unless-stopped
     logging: *logging
     mem_limit: 320m
@@ -32,15 +39,22 @@ services:
       - ./secrets/google-sa.json:/run/secrets/google-sa.json:ro
     depends_on:
       pocketbase: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/health"]
+      interval: 10s
+      retries: 6
+      start_period: 30s
+      start_interval: 1s
 
   web:
     image: nginx:alpine
+    stop_grace_period: 2s # open live connections would hold it; the browsers connect again by themselves
     restart: unless-stopped
     logging: *logging
     mem_limit: 48m
-    ports: ["127.0.0.1:8092:80"]
+    ports: ["127.0.0.1:${WEB_PORT:-8092}:80"]
     volumes:
-      - ./web:/usr/share/nginx/html:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./security-headers.conf:/etc/nginx/security-headers.conf:ro
+      - ./releases/${RELEASE}/web:/usr/share/nginx/html:ro
+      - ./releases/${RELEASE}/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./releases/${RELEASE}/security-headers.conf:/etc/nginx/security-headers.conf:ro
     depends_on: [api, pocketbase]
