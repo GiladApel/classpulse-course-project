@@ -32,6 +32,19 @@ test('1 · happy check-in appears on the dashboard within 1 s, then 6 · export'
   await endLesson(lp);
 });
 
+test('1b · a lecturer whose live connection failed catches up by itself', async ({ browser }) => {
+  const lp = await lecturerPage(browser, klass.lecturer);
+  await lp.route('**/api/realtime', (r) => r.abort());
+  const sessionId = await startSession(lp);
+  await expect(lp.getByText('עדיין אין נרשמים')).toBeVisible();
+  const avi = klass.students[1];
+  await checkIn(await phone(browser, avi, 1), await qrToken(lp, sessionId));
+  await expect(lp.getByRole('cell', { name: avi.name, exact: true })).toHaveCount(0);
+  await lp.unroute('**/api/realtime');
+  await expect(lp.getByRole('cell', { name: avi.name, exact: true })).toBeVisible({ timeout: 10_000 });
+  await endLesson(lp);
+});
+
 test('2 · an expired token is rejected with a clear message', async ({ browser }) => {
   const lp = await lecturerPage(browser, klass.lecturer);
   const sessionId = await startSession(lp);

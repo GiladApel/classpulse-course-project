@@ -95,7 +95,7 @@ The classes of the [EDD](07-edd/README.md), with their test cases. Type: **U** u
 | Unit | Test cases | Type | Requirements |
 |---|---|---|---|
 | `useAction`, `errorMessage` | busy while an action runs and its result returned; a failure kept as a Hebrew message, not thrown; the next action clears the old error; the API's own message for a rule, a generic one for 5xx and network errors | U | NFR-09 |
-| `useLiveList` | loading until the first list arrives (no false "empty"); an event that arrives during the load is kept; updates and deletes applied; a failed load shows an error and `retry` loads again; a cancelled request is not an error; nothing loads while disabled; unsubscribes on unmount | U | NFR-09 |
+| `useLiveList` | loading until the first list arrives (no false "empty"); an event that arrives during the load is kept; updates and deletes applied; a failed load shows an error and `retry` loads again; loads only once subscribed, and again after a lost connection or a long sleep; a cancelled request is not an error; nothing loads while disabled; unsubscribes on unmount | U | NFR-09 |
 | `DialogProvider` | confirm resolves true on its button and false on cancel; prompt resolves the trimmed text, or null when closed | U | NFR-09 |
 | `DataTable`, `Tabs`, `FilePicker` | a skeleton while loading, then the empty message or the rows; the left arrow moves to the next tab in RTL and wraps; only the selected tab is in the tab order; the chosen file is handed over and the same file can be picked again | U | NFR-09 |
 

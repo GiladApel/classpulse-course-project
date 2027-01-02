@@ -1,6 +1,7 @@
 import type { RecordModel } from 'pocketbase';
 import { useEffect, useState } from 'react';
 import { parseDate } from './device';
+import { keepFresh } from './keepFresh';
 import { pb } from './pb';
 
 export type ChallengeRecord = RecordModel & {
@@ -19,26 +20,33 @@ export function useLatestChallenge(sessionId: string): ChallengeRecord | null {
   useEffect(() => {
     if (!sessionId) return;
     let cancelled = false;
+    let changes = 0;
     const col = pb.collection('challenges');
     const filter = pb.filter('session = {:s}', { s: sessionId });
 
-    const unsubscribe = col.subscribe<ChallengeRecord>(
-      '*',
-      ({ action, record }) => {
-        if (action === 'delete') return setChallenge((c) => (c?.id === record.id ? null : c));
-        setChallenge((c) => (!c || c.id === record.id || record.started_at >= c.started_at ? record : c));
+    const stop = keepFresh(
+      'challenges',
+      () =>
+        col.subscribe<ChallengeRecord>(
+          '*',
+          ({ action, record }) => {
+            changes++;
+            if (action === 'delete') return setChallenge((c) => (c?.id === record.id ? null : c));
+            setChallenge((c) => (!c || c.id === record.id || record.started_at >= c.started_at ? record : c));
+          },
+          { filter },
+        ),
+      () => {
+        const before = changes;
+        col
+          .getList<ChallengeRecord>(1, 1, { filter, sort: '-started_at' })
+          .then((r) => !cancelled && changes === before && setChallenge(r.items[0] ?? null))
+          .catch((e) => console.error('challenges', e));
       },
-      { filter },
     );
-    col
-      .getList<ChallengeRecord>(1, 1, { filter, sort: '-started_at' })
-      .then((r) => !cancelled && setChallenge((c) => c ?? r.items[0] ?? null))
-      .catch((e) => console.error('challenges', e));
-
     return () => {
       cancelled = true;
-      // Unsubscribing after the connection dropped can fail; there is nothing left to clean up then.
-      unsubscribe.then((fn) => fn()).catch(() => undefined);
+      stop();
     };
   }, [sessionId]);
 

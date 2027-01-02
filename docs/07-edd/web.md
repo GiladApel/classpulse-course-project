@@ -86,7 +86,8 @@ classDiagram
 | Part | Role |
 |------|------|
 | `components/ui/` | The 15 primitives. Tokens from `index.css` (`@theme`): zinc neutrals, black accent, `ok`/`warn`/`bad` for status only |
-| `lib/useLiveRecords.ts` | `useLiveList`: first load + realtime subscription, with `loading` (so no false "empty"), `error` and `retry` |
+| `lib/useLiveRecords.ts` | `useLiveList`: a list and its realtime subscription, with `loading` (so no false "empty"), `error` and `retry` |
+| `lib/keepFresh.ts` | When the live hooks load: once the subscription is active (or after 1.5 s, so a slow connection does not hold the screen), and again after the connection came back, after the phone slept and when the network returns, because PocketBase sends only what happens while it is connected |
 | `lib/useSession.ts` | One lesson record, loaded once with its course and kept live, for the whole lesson page |
 | `lib/useAction.ts` | `useAction` and `errorMessage`: one busy flag and one Hebrew message per action |
 | `lib/api.ts` | Calls to the API, typed from `api.gen.ts` (generated from the contract): the route decides which path values, query and body a call takes and what it returns |
@@ -185,7 +186,7 @@ sequenceDiagram
 | Dark projector | Washed out on real projectors |
 
 ## 8. Testing
-- **Unit (Vitest + Testing Library, jsdom):** `useAction.test.ts` (busy, errors kept as messages), `useLiveRecords.test.ts` (loading, merge of early events, update/delete, retry, cancelled requests, unsubscribe), `components/ui/ui.test.tsx` (confirm and prompt, table loading/empty/rows, tabs with arrow keys in RTL, file picker).
+- **Unit (Vitest + Testing Library, jsdom):** `useAction.test.ts` (busy, errors kept as messages), `useLiveRecords.test.ts` (loading, merge of early events, catching up after a lost connection or a sleep, update/delete, retry, cancelled requests, unsubscribe), `components/ui/ui.test.tsx` (confirm and prompt, table loading/empty/rows, tabs with arrow keys in RTL, file picker).
 - **E2E:** every scenario in `e2e/` drives these screens on Chromium and WebKit; `e2e/a11y.spec.ts` runs axe-core on the main screens (TC-078) and checks the one-primary-action rule on every tab and dialog (TC-084).
 - **Budget:** `npm run budget` after the build (TC-079).
 - **Screenshots:** `npm run screens` captures the main screens with their axe report, before and after a UI change.

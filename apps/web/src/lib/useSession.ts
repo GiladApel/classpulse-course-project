@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { keepFresh } from './keepFresh';
 import { pb } from './pb';
 import type { CourseRecord, SessionRecord } from './timetable';
 import { errorMessage } from './useAction';
@@ -23,21 +24,35 @@ export function useSession(id: string): LiveSession {
     setSession(null);
     setError('');
     let cancelled = false;
+    let loaded = false;
+    let changes = 0;
     const col = pb.collection('sessions');
-    col
-      .getOne<SessionRecord>(id, { expand: 'course' })
-      .then((s) => {
-        if (cancelled) return;
-        setCourse(s.expand?.course as CourseRecord | undefined);
-        setSession(s);
-      })
-      .catch((e) => !cancelled && setError(e?.status === 404 ? 'השיעור לא נמצא' : errorMessage(e)));
-    // Realtime events carry the record without its expanded course, which never changes anyway.
-    const unsubscribe = col.subscribe<SessionRecord>(id, ({ record }) => !cancelled && setSession(record));
-    unsubscribe.catch((e) => console.error('subscribe(sessions)', e));
+    const load = () => {
+      const before = changes;
+      col
+        .getOne<SessionRecord>(id, { expand: 'course' })
+        .then((s) => {
+          if (cancelled) return;
+          loaded = true;
+          setError('');
+          setCourse(s.expand?.course as CourseRecord | undefined);
+          if (changes === before) setSession(s); // a change that came meanwhile is newer
+        })
+        .catch((e) => !cancelled && !loaded && setError(e?.status === 404 ? 'השיעור לא נמצא' : errorMessage(e)));
+    };
+    const stop = keepFresh(
+      'sessions',
+      () =>
+        // A live change carries the record without its expanded course, which never changes anyway.
+        col.subscribe<SessionRecord>(id, ({ record }) => {
+          changes++;
+          if (!cancelled) setSession(record);
+        }),
+      load,
+    );
     return () => {
       cancelled = true;
-      unsubscribe.then((fn) => fn()).catch(() => undefined);
+      stop();
     };
   }, [id]);
 

@@ -1,6 +1,7 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { useEffect, useState } from 'react';
 import { parseDate } from './device';
+import { keepFresh } from './keepFresh';
 import { pb } from './pb';
 import { errorMessage } from './useAction';
 
@@ -29,39 +30,52 @@ export function useLiveList<T extends RecordModel>(collection: string, filter: s
     setLoading(enabled);
     if (!enabled) return;
     let cancelled = false;
+    let loaded = false;
+    let latest = 0;
+    // What changed while a list was on its way: the change is newer than the list. Null for a deleted record.
+    let changed = new Map<string, T | null>();
     const col = pb.collection(collection);
-    const unsubscribe = col.subscribe<T>(
-      '*',
-      ({ action, record }) => {
-        setItems((prev) => {
-          const rest = prev.filter((r) => r.id !== record.id);
-          return action === 'delete' ? rest : [...rest, record];
-        });
-      },
-      { filter },
+
+    const load = () => {
+      const mine = ++latest;
+      changed = new Map();
+      col
+        .getFullList<T>({ filter, sort: sort || undefined })
+        .then((list) => {
+          if (cancelled || mine !== latest) return;
+          loaded = true;
+          setError('');
+          setItems([...list.filter((r) => !changed.has(r.id)), ...[...changed.values()].filter((r) => r !== null)]);
+        })
+        .catch((e) => {
+          // A request cancelled by a newer one (PocketBase auto-cancellation) is not a failure, and when a refresh fails
+          // the screen keeps what it has.
+          if (cancelled || (e instanceof ClientResponseError && e.isAbort)) return;
+          console.error(`useLiveList(${collection})`, e);
+          if (!loaded) setError(errorMessage(e));
+        })
+        .finally(() => !cancelled && mine === latest && setLoading(false));
+    };
+
+    const stop = keepFresh(
+      collection,
+      () =>
+        col.subscribe<T>(
+          '*',
+          ({ action, record }) => {
+            changed.set(record.id, action === 'delete' ? null : record);
+            setItems((prev) => {
+              const rest = prev.filter((r) => r.id !== record.id);
+              return action === 'delete' ? rest : [...rest, record];
+            });
+          },
+          { filter },
+        ),
+      load,
     );
-    col
-      .getFullList<T>({ filter, sort: sort || undefined })
-      .then((list) => {
-        if (cancelled) return;
-        // Keep events that arrived while the list was loading.
-        setItems((prev) => {
-          const seen = new Set(prev.map((p) => p.id));
-          return [...list.filter((r) => !seen.has(r.id)), ...prev];
-        });
-      })
-      .catch((e) => {
-        // A request cancelled by a newer one (PocketBase auto-cancellation) is not a failure.
-        if (cancelled || (e instanceof ClientResponseError && e.isAbort)) return;
-        console.error(`useLiveList(${collection})`, e);
-        setError(errorMessage(e));
-      })
-      .finally(() => !cancelled && setLoading(false));
-    unsubscribe.catch((e) => console.error(`subscribe(${collection})`, e));
     return () => {
       cancelled = true;
-      // Unsubscribing after the connection dropped can fail; there is nothing left to clean up then.
-      unsubscribe.then((fn) => fn()).catch(() => undefined);
+      stop();
     };
   }, [collection, filter, sort, enabled, attempt]);
 
