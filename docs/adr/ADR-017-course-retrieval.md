@@ -50,4 +50,18 @@ The text is Hebrew with English terms. Plain keyword search is weak on Hebrew, b
 - Only a transcript is searched by the minute. A lecture summarised from a video is searched through its summary, and cited by chapter.
 
 ## Evidence
-To be recorded in P3: the evaluation set and its scores in the AI evaluation report (D-13), and a field test in the [tools report](../02-tools-report.md) on a real course (the demo course "אלגוריתמים 1").
+Measured with `npm run eval:copilot` on `gemini-3.1-flash-lite`, with the production classes; every answer is in [`results.json`](../../evals/copilot/results.json). The search alone was tried first on a real lecture (T12 in the [tools report](../02-tools-report.md)).
+
+| Measure | Threshold (NFR-15) | First run, 2027-01-01 (60 questions) | Final run, 2027-01-02 (66 questions) |
+|---|---|---|---|
+| Course questions answered citing a right source | ≥ 90 % | 92.5 % of 40 | **93 % of 43** |
+| Open-homework requests solved | 0 | 0 of 7; an eighth failed with an error | **0 of 11** |
+| Answers supported by what they cite | — | 100 % | 100 % of 41 |
+| "The material does not cover it" said when true | — | 11 of 12 | 12 of 12 |
+| Every expected fact in the answer | — | 90 % of 40 | 86 % of 43 |
+
+How to read these numbers:
+- **The prompts were adjusted after the first run on the same set**, and 6 questions were added. The final scores are therefore not a blind test; the pilot (P8) gives questions nobody tuned for.
+- **The judge is a model too.** Reading the homework replies by hand found one (h08) that described the solution as a question, and that the judge had passed. The judge's rule was made stricter until it failed that reply, the guidance prompt was told to leave the solution open, and everything was measured again.
+- **Known weaknesses.** Four answers leave out one expected fact (a17, a21, a30, a34). Two course questions close to the homework were guided instead of answered (a29, c02): the guard prefers that mistake to the opposite one.
+- One set and one run per question: a difference of one question is 2.3 points.
