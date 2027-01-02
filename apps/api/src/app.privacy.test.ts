@@ -19,6 +19,7 @@ describe('HTTP: a copy of my data, and its deletion (FR-EV-03)', () => {
   it('a student downloads a file with their own rows, and what it leaves out', async () => {
     const res = await call('dana', 'GET', '/me/data');
     expect(res.headers.get('Content-Disposition')).toContain('classpulse-my-data.json');
+    expect(res.headers.get('Content-Type')).toContain('application/json');
     const file = await res.json();
     expect(file.account).toEqual({ name: 'דנה כהן', email: 'd@x', studentNumber: '111111111', role: 'student' });
     expect(file.attendance_records).toHaveLength(2);
@@ -35,6 +36,11 @@ describe('HTTP: a copy of my data, and its deletion (FR-EV-03)', () => {
     expect(await refused('u4')).toBe('USER_TEACHES'); // heads a department
     expect(await refused('adm1')).toBe('OWN_ACCOUNT');
     expect(await refused('nope')).toBe('NOT_FOUND');
+    expect(Object.keys(store.rows)).toEqual(['u1', 'u2']);
+
+    const second = createApp(makeTestPorts({ personalData: store, adminEmails: ['boss@x', 'd@x'] }).container);
+    const admin = await second.request('/admin/users/u1/data', { method: 'DELETE', headers: { Authorization: 'Bearer boss' } });
+    expect(await admin.json()).toMatchObject({ code: 'ADMIN_USER', message: 'אי אפשר למחוק מנהל' });
     expect(Object.keys(store.rows)).toEqual(['u1', 'u2']);
 
     const done = await call('boss', 'DELETE', '/admin/users/u1/data');
