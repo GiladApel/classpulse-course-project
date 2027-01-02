@@ -28,8 +28,9 @@ describe('HTTP: operations', () => {
   });
 
   it('counts the calls to the AI by task', async () => {
-    await t.container.copilot['guard']['llm'].generateStructured({ task: 'tag_concepts', prompt: '', schema: {} }).catch(() => {});
-    expect(await (await get('/metrics')).text()).toMatch(/ai_call_duration_seconds_count\{task="tag_concepts",outcome="\w+"\} 1/);
+    const homework = [{ id: 'a1', title: 'תרגיל', sections: [{ id: 'q1', text: 'ממשו State' }] }];
+    await t.container.copilot['guard'].sectionAskedFor('מה זה State?', [], homework).catch(() => {});
+    expect(await (await get('/metrics')).text()).toMatch(/ai_call_duration_seconds_count\{task="guard_homework",outcome="\w+"\} 1/);
   });
 
   it('a visitor from the internet does not find the numbers', async () => {
