@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "mutate": [
+    "src/{admin,attendance,challenge,content,copilot,department,engagement,events,learning,practice,privacy}/**/*.ts",
+    "!src/**/*.test.ts",
+    "!src/**/{types,repositories}.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "concurrency": 4,
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "clearTextReporter": {
+    "allowColor": false,
+    "logTests": false
+  },
+  "jsonReporter": {
+    "fileName": "mutation/report.json"
+  },
+  "tempDirName": ".stryker-tmp",
+  "thresholds": {
+    "high": 85,
+    "low": 70,
+    "break": 70
+  }
+}

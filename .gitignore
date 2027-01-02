@@ -29,3 +29,7 @@ demo-video/
 
 # Local tools that write to production (demo seed)
 .local/
+
+# Mutation testing (npm run mutation)
+.stryker-tmp/
+mutation/
