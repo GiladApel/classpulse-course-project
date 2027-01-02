@@ -1,0 +1,37 @@
+name: Deploy drill
+
+# NFR-13: a release that fails returns to the one before it by itself, and a backup can be restored. The drill runs the
+# real scripts on an empty stack (deploy/drill.sh), on every change of what is deployed and once a month.
+on:
+  push:
+    paths: [deploy/**, pocketbase/**, apps/api/Dockerfile, package-lock.json, .github/workflows/deploy-drill.yml]
+  schedule:
+    - cron: "0 4 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    name: Release, rollback, backup, restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check the shell scripts
+        run: shellcheck -S warning deploy/*.sh
+      - name: Build what is deployed
+        run: |
+          npm run build -w apps/api
+          VITE_PB_URL=/pb VITE_API_URL=/api npm run build -w apps/web
+      # As root, like on the server: the database files belong to the container's root.
+      - name: The drill
+        run: |
+          sudo bash deploy/drill.sh | tee drill.log
+          sed -n '/^The drill passed/,$p' drill.log >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
