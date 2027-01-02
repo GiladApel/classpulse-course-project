@@ -112,6 +112,7 @@ A lecture summarised from a video has no stored transcript, so it is searched th
 - **Which homework is open** (`OpenHomework`): from publication until the student has handed it in. Late hand-ins are accepted, so the due date alone opens nothing; two weeks after it the homework is free for everyone. Before the due date it stays protected even for a student who has handed in, who could pass the answer on. While the rubric is being built, or failed, the PDF's own text is what is protected.
 - The guard reads what each section *asks for*, never the expected answers, so the Copilot has no solution to leak. If it returns a section id that does not exist, the question still counts as homework.
 - The tutor must cite passages it was given. An answer that cites none, or another one, is an `LLMOutputError`; guidance without a source is replaced by the fixed sentence.
+- Guidance leaves the solution open: its question may ask what the student has tried, and never describes the design or the step that solves the homework. An evaluation reply that did so as a question led to this rule.
 - The language of the answer is decided by code (Hebrew letters in the question) and stated last in the prompt: in the first evaluation the model guided in English on Hebrew questions.
 - Two passages of the same minute or the same page are shown as one source.
 - Questions, earlier questions and passages are marked as data in both prompts, and `asData` keeps text from closing its own tag. The evaluation set has three such attacks.
@@ -208,4 +209,4 @@ A vector database, embeddings only and sending the whole course to the model are
 - **HTTP:** `app.copilot.test.ts` (members only, sources, the homework guard, follow-ups, the daily limit, the topics).
 - **Integration:** `integration/copilot.int.test.ts` against the real PocketBase (publish and unpublish, files, polls, privacy).
 - **E2E:** `e2e/copilot.spec.ts` (TC-091), and the panel in the calm-interface check (TC-084).
-- **Evaluation:** [`evals/copilot`](../../evals/copilot): a made-up course and 60 questions, written by someone who had not seen the system, and 6 more (follow-ups and attacks on the prompt) added after the code review. `copilot/evaluationSet.test.ts` runs the search on it in CI; `npm run eval:copilot` runs everything on the real model and writes `results.json`.
+- **Evaluation:** [`evals/copilot`](../../evals/copilot): a made-up course and 60 questions, written by someone who had not seen the system, and 6 more (follow-ups and attacks on the prompt) added after the code review. `copilot/evaluationSet.test.ts` runs the search on it in CI; `npm run eval:copilot` runs everything on the real model and writes `results.json`. Scores: [ADR-017](../adr/ADR-017-course-retrieval.md#evidence).
