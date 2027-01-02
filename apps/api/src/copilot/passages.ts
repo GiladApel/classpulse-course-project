@@ -19,11 +19,14 @@ const seconds = (clock: string) =>
     .map((p) => Number.parseFloat(p.replace(',', '.')))
     .reduce((total, p) => total * 60 + p, 0);
 
+/** What a VTT or SRT file marks inside a line: <b>, <v Name>, <00:12.500>. Code that was dictated, such as List<String>, stays. */
+const CUE_TAG = /<\/?(?:[bciuv]|ruby|rt|lang|font)(?:[.\s][^<>]*)?>|<[\d:.]+>/g;
+
 /** The timed lines of a VTT or SRT file, or of a text whose lines start with [MM:SS]; any other text gives its paragraphs. */
 export function transcriptCues(transcript: string): Cue[] {
   const text = transcript.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
   const timed = [...text.matchAll(/^((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d+)?) --> .*\n((?:.+\n?)*)/gm)];
-  if (timed.length > 0) return timed.map((m) => ({ startSec: Math.floor(seconds(m[1])), text: clean(m[2].replace(/<[^>]+>/g, '')) })).filter((c) => c.text);
+  if (timed.length > 0) return timed.map((m) => ({ startSec: Math.floor(seconds(m[1])), text: clean(m[2].replace(CUE_TAG, '')) })).filter((c) => c.text);
   // A stamp holds until the next one; what comes before the first has no time.
   const [before, ...stamped] = text.split(/^\[((?:\d+:)?\d{1,2}:\d{2})\]/gm);
   if (stamped.length > 0) {

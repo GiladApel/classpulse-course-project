@@ -33,6 +33,12 @@ describe('hebrewTokens', () => {
 });
 
 describe('passages', () => {
+  it('drops the marks of a caption file and keeps code that was said in the lesson', () => {
+    const line = (text: string) => transcriptCues(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${text}\n`)[0].text;
+    expect(line('<v Dana Levi><b>List<String></b> <00:00:01.500><c.yellow>names</c></v>')).toBe('List<String> names');
+    expect(line('if a < b and c > d')).toBe('if a < b and c > d');
+  });
+
   it('reads VTT, SRT, [MM:SS] lines and plain paragraphs', () => {
     expect(transcriptCues('WEBVTT\n\n00:01:05.000 --> 00:01:09.000\n<v Dana>שלום\nלכולם\n\n01:00:00.000 --> 01:00:02.000\nסוף\n')).toEqual([
       { startSec: 65, text: 'שלום לכולם' },
