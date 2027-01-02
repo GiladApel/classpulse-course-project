@@ -107,10 +107,11 @@ docs/         the design documents (below)
 | 9 | The app: `apps/`, live at https://classpulse.giladautomation.com |
 | 10 | [Demo plan](docs/10-demo-plan.md) |
 | 11 | [Conclusion](docs/11-conclusion.md) |
-| 12 | [Privacy impact assessment](docs/12-privacy-assessment.md) of the early warning |
+| 12 | [Privacy impact assessment](docs/12-privacy-assessment.md) |
+| 13 | [Operations runbook](docs/13-runbook.md): deploy, rollback, alerts, backup and restore |
 
 ## Deployment
-`deploy/deploy.sh` builds locally, copies the build and the migrations to the server and runs PocketBase, the API and nginx with Docker Compose behind a Cloudflare tunnel ([SDD §5](docs/06-sdd.md#5-deployment), [ADR-007](docs/adr/ADR-007-hosting.md)).
+`HOST=… ROOT=… deploy/deploy.sh` builds locally, copies one release folder to the server and runs PocketBase, the API and nginx with Docker Compose behind a Cloudflare tunnel. A release that fails its smoke test returns to the one before it by itself ([runbook](docs/13-runbook.md), [SDD §5](docs/06-sdd.md#5-deployment), [ADR-007](docs/adr/ADR-007-hosting.md)).
 
 ## Contributing
 Small commits, one part each (a class with its tests, a migration, a page, a document), with messages like `feat(api): …`, `docs(srs): …`, pushed after each part. A change to a domain class updates its EDD diagram in the same change; a renamed test updates its test case in the STD (`npm run trace` checks it).

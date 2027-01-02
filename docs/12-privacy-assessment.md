@@ -71,7 +71,7 @@ The collections behind it have no read rules, so only the API can read them, and
 - Events are deleted with their lesson, homework or course. Practice answers are deleted with the course.
 - A push address is deleted when the student turns reminders off or signs out, and when the browser drops it.
 - Everybody can download their data from "My data" at any time. It leaves out the AI's draft grade of a hand-in and says so.
-- An admin deletes a student's account with all their rows, at the student's request. Totals without a person stay. A copy in an older backup goes when the backup does.
+- An admin deletes a student's account with all their rows, at the student's request. Totals without a person stay. A copy in a backup goes within 7 days, and a restore is followed by deleting them again ([runbook](13-runbook.md#5-restore)). Class photos are never in a backup.
 - A student who thinks an estimate is wrong can ask the lecturer, who sees the reasons and can correct tags and attendance.
 
 ## 7. Decision

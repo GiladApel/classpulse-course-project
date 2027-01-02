@@ -274,7 +274,7 @@ flowchart LR
 - One public hostname, so the browser sees one origin (no CORS); the web build uses `VITE_PB_URL=/pb`.
 - Nothing listens on a public port; HTTPS (needed for the camera) ends at Cloudflare.
 - The PocketBase admin UI is refused through Cloudflare and used only through an SSH tunnel.
-- `deploy/deploy.sh` builds locally, ships the build and the migrations, and runs `docker compose up`; secrets live only in the server's `.env`.
+- `deploy/deploy.sh` builds locally and ships one release folder; `release.sh` starts it, tests it, and returns to the release before it when it fails ([ADR-024](adr/ADR-024-releases.md)). Daily backups, alerts and the restore are in the [runbook](13-runbook.md). Secrets live only in the server's `.env`.
 - The API is single-instance by design (in-memory job queue and locks).
 
 ## 6. Rationale
