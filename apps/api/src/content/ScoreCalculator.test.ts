@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ScoreCalculator } from './ScoreCalculator.js';
 import type { GuideOutline, SectionMark } from './types.js';
@@ -40,5 +41,48 @@ describe('ScoreCalculator', () => {
   it('places: highest first, equal scores share a place', () => {
     expect(ScoreCalculator.places([80, 90, 70, 80])).toEqual([2, 1, 4, 2]);
     expect(ScoreCalculator.places([])).toEqual([]);
+  });
+});
+
+describe('ScoreCalculator: what always holds', () => {
+  const homework = fc
+    .array(fc.array(fc.record({ answered: fc.boolean(), score: fc.integer({ min: -50, max: 200 }) }), { minLength: 1, maxLength: 6 }), { minLength: 1, maxLength: 6 })
+    .map((questions) => ({
+      outline: { questions: questions.map((s, q) => ({ id: `${q}`, title: '', sections: s.map((_, i) => ({ id: `${q}.${i}`, asked: '', requirements: [] })) })) } as GuideOutline,
+      marks: questions.flatMap((s, q) => s.map((m, i) => mark(`${q}.${i}`, m.score, m.answered))),
+    }));
+
+  it('the total is 1 to 100, whatever the model wrote and in whatever order', () => {
+    fc.assert(
+      fc.property(homework, ({ outline, marks }) => {
+        const total = ScoreCalculator.total(outline, marks);
+        expect(Number.isInteger(total) && total >= 1 && total <= 100).toBe(true);
+        expect(ScoreCalculator.total(outline, [...marks].reverse())).toBe(total);
+        const questions = ScoreCalculator.questions(outline, marks).map((q) => q.score);
+        expect(total).toBeGreaterThanOrEqual(Math.max(1, Math.min(...questions)));
+        expect(total).toBeLessThanOrEqual(Math.max(1, ...questions));
+      }),
+    );
+  });
+
+  it('a better section never lowers the total, and a perfect solution gets 100', () => {
+    fc.assert(
+      fc.property(homework, fc.nat(), fc.integer({ min: 1, max: 100 }), ({ outline, marks }, pick, more) => {
+        const i = pick % marks.length;
+        const better = marks.map((m, j) => (j === i ? { ...m, answered: true, score: ScoreCalculator.section(m) + more } : m));
+        expect(ScoreCalculator.total(outline, better)).toBeGreaterThanOrEqual(ScoreCalculator.total(outline, marks));
+        expect(ScoreCalculator.total(outline, marks.map((m) => ({ ...m, answered: true, score: 100 })))).toBe(100);
+      }),
+    );
+  });
+
+  it('a higher score never gets a worse place, and somebody is always first', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 40 }), (scores) => {
+        const places = ScoreCalculator.places(scores);
+        expect(Math.min(...places)).toBe(1);
+        scores.forEach((a, i) => scores.forEach((b, j) => expect(Math.sign(places[i] - places[j])).toBe(Math.sign(b - a) + 0)));
+      }),
+    );
   });
 });
