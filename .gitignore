@@ -33,3 +33,6 @@ demo-video/
 # Mutation testing (npm run mutation)
 .stryker-tmp/
 mutation/
+
+# Replies of the real model, kept between evaluation runs
+evals/copilot/.cache/

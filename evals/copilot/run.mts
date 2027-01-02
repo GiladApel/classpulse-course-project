@@ -8,12 +8,11 @@
  *   npm run eval:copilot -- --retrieval      only the search, without the model that answers
  *   … --retrieval --keywords                 the search without vectors, as when the embedding quota is used up
  *
- * Needs GEMINI_API_KEY in the repo's .env. A full run is about 200 model calls. Replies are kept in the temp folder by
+ * Needs GEMINI_API_KEY in the repo's .env. A full run is about 200 model calls. Replies are kept in .cache by
  * their exact request, so a run that the daily quota stopped goes on from there when it is started again.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CourseTutor } from '../../apps/api/src/ai/CourseTutor.js';
 import type { EmbeddingProvider } from '../../apps/api/src/ai/EmbeddingProvider.js';
@@ -32,7 +31,7 @@ const args = process.argv.slice(2);
 const retrievalOnly = args.includes('--retrieval');
 const only = args.filter((a) => !a.startsWith('--'));
 const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
-const CACHE = join(tmpdir(), 'classpulse-eval');
+const CACHE = join(import.meta.dirname, '.cache');
 mkdirSync(CACHE, { recursive: true });
 /** So many refusals in a row are not the quota of a minute but the quota of the day. */
 const MAX_REFUSALS = 20;
@@ -75,7 +74,7 @@ class PacedProvider implements LLMProvider {
 const spent = new Map<string, number>();
 const gemini = new PacedProvider(new GeminiProvider(process.env.GEMINI_API_KEY!, model));
 
-/** The same text is embedded once: vectors are kept in the temp folder between runs. */
+/** The same text is embedded once: vectors are kept in .cache between runs. */
 class CachedEmbeddings implements EmbeddingProvider {
   private readonly file = join(CACHE, 'vectors.json');
   private readonly known: Record<string, number[]> = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : {};
