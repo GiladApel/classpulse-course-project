@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { type Browser, type BrowserContext, devices, expect, type Page, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import PocketBase from 'pocketbase';
@@ -166,4 +167,11 @@ export const publishHomework = (lecturer: Page, courseId: string, title: string,
 export async function checkIn(student: Page, token: string) {
   await student.goto(`/c/${token}`);
   await expect(student.getByText('הנוכחות נרשמה')).toBeVisible({ timeout: 15_000 });
+}
+
+/** WCAG 2.2 A/AA violations on the page, each with its first element. A colour is judged once it stopped changing. */
+export async function violations(page: Page, impacts?: string[]): Promise<string[]> {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  const found = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations;
+  return found.filter((v) => !impacts || impacts.includes(v.impact ?? '')).map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target}`);
 }

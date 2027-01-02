@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { lecturerPage, makeClass, openTab, phone } from './support';
+import { lecturerPage, makeClass, openTab, phone, violations } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 let lesson: string;
@@ -20,8 +19,7 @@ test('18 · My data: a student sees what is stored and takes a copy, and an admi
   await sp.getByRole('menuitem', { name: 'המידע שלי' }).click();
   await expect(sp.getByRole('heading', { name: 'המידע שלי' })).toBeVisible();
   await expect(sp.getByText('צוות הקורס רואה את שמכם')).toBeVisible();
-  const { violations } = await new AxeBuilder({ page: sp }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  expect(await violations(sp)).toEqual([]);
   if (process.env.E2E_SHOTS) await sp.screenshot({ path: `${process.env.E2E_SHOTS}/my-data-phone.png`, fullPage: true });
   const download = sp.waitForEvent('download');
   await sp.getByRole('button', { name: 'הורדת המידע שלי' }).click();

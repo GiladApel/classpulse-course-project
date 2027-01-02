@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { apiAs, checkIn, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from './support';
+import { apiAs, checkIn, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken, violations } from './support';
 
 // NFR-09: the main screens have no serious or critical WCAG 2.2 A/AA violation (axe-core), for students and the lecturer.
 let klass: Awaited<ReturnType<typeof makeClass>>;
@@ -11,9 +10,7 @@ test.afterAll(async () => klass?.cleanup());
 
 async function expectAccessible(page: Page, screen: string) {
   await page.waitForLoadState('networkidle');
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  const blocking = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target}`);
-  expect(blocking, `${screen}: serious or critical accessibility violations`).toEqual([]);
+  expect(await violations(page, ['serious', 'critical']), `${screen}: serious or critical accessibility violations`).toEqual([]);
 }
 
 test('accessibility: login, home, live lesson, attendance, questions, projector and course screens', async ({ browser }) => {

@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { lecturerPage, makeClass, openTab, phone } from './support';
+import { lecturerPage, makeClass, openTab, phone, violations } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 let other: Awaited<ReturnType<typeof makeClass>>;
@@ -34,7 +33,6 @@ test.afterAll(async () => {
 const shot = async (page: Page, name: string) => {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` });
 };
-const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 
 test('16 · Department: an admin appoints a head, a lecturer shares a course, and the head sees numbers only', async ({ browser }) => {
   const head = other.lecturer;

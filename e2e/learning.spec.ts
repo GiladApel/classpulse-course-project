@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { lecturerPage, makeClass, phone } from './support';
+import { lecturerPage, makeClass, phone, violations } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 const CONCEPTS = [
@@ -36,7 +35,6 @@ test.afterAll(async () => klass?.cleanup());
 const shot = async (page: Page, name: string) => {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` });
 };
-const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 const primary = (page: Page) => page.locator('dialog[open] [data-variant=primary]').count();
 
 test('13 · Early warning: the lecturer approves the concepts, sees who needs attention and why; a student sees only their own map', async ({ browser }) => {

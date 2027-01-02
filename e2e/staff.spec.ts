@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { checkIn, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from './support';
+import { checkIn, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken, violations } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 /** The assistant: a student at the university who is not in this class. */
@@ -18,7 +17,6 @@ test.afterAll(async () => {
 const shot = async (page: Page, name: string) => {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png`, fullPage: true });
 };
-const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 
 test('15 · Teaching assistant: added by email, runs the lesson and the homework, and cannot delete the course', async ({ browser }) => {
   const noam = other.students[0];

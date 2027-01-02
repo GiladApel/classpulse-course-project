@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { apiAs, checkIn, lecturerPage, makeClass, phone, qrToken } from './support';
+import { apiAs, checkIn, lecturerPage, makeClass, phone, qrToken, violations } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 test.beforeAll(async () => {
@@ -16,7 +15,6 @@ const ask = async (page: Page, question: string) => {
 const shot = async (page: Page, name: string) => {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` });
 };
-const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
 
 test('12 · Course Copilot: a student asks about the material, follows the source, and is told when it is not covered; the lecturer sees the topics', async ({ browser }) => {
   const lp = await lecturerPage(browser, klass.lecturer);
