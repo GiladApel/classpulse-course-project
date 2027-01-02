@@ -20,7 +20,7 @@ if grep -q 'Program Files' apps/web/dist/assets/*.js; then echo "Web build conta
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/src/apps/api" "$STAGE/src/apps/web"
-cp deploy/{docker-compose.yml,pocketbase.Dockerfile,nginx.conf,security-headers.conf,release.sh,smoke.sh,backup.sh,watch.sh} "$STAGE/"
+cp deploy/{docker-compose.yml,pocketbase.Dockerfile,nginx.conf,security-headers.conf,proxy-headers.conf,release.sh,smoke.sh,backup.sh,watch.sh} "$STAGE/"
 cp -R pocketbase/pb_migrations "$STAGE/pb_migrations"
 cp -R apps/web/dist "$STAGE/web"
 echo "$RELEASE" > "$STAGE/web/release.txt"

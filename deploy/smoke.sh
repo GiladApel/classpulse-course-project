@@ -19,4 +19,13 @@ check "a calendar that does not exist"     404 "$(get "$URL/api/calendar/smoke-t
 check "the API without signing in"         401 "$(get "$URL/api/me")"
 check "a visitor's list of courses"        200 "$(get "$URL/pb/api/collections/courses/records")"
 check "courses a visitor sees"             0   "$(grep -o '"totalItems":[0-9]*' "$BODY" | cut -d: -f2)"
+for REPLY in "$URL/pb/api/health" "$URL/api/me"; do
+  get "$REPLY" > /dev/null
+  check "$REPLY is not stored on the way"  1   "$(grep -ci '^cache-control: no-store' "$HEAD")"
+  check "$REPLY only over HTTPS"           1   "$(grep -ci '^strict-transport-security: max-age=31536000' "$HEAD")"
+  check "$REPLY readable by other sites"   0   "$(grep -ci '^access-control-allow-origin' "$HEAD")"
+done
+# A visitor who could open an account by themselves could also choose its role.
+get "$URL/pb/api/collections/users/records" -H 'Content-Type: application/json' -d '{"email":"smoke@classpulse.test","password":"smoke-test-1234","passwordConfirm":"smoke-test-1234","role":"lecturer"}' > /dev/null
+check "a visitor who opens an account"     0   "$(grep -c '"id":' "$BODY")"
 exit $BAD
